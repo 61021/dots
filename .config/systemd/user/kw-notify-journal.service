@@ -1,5 +1,5 @@
 [Unit]
-Description=Toasts for finished torrents and the fan watchdog
+Description=Toasts for finished torrents
 
 [Service]
 ExecStart=%h/.local/bin/kw-notify-journal
