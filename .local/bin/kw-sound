@@ -67,6 +67,7 @@ PRELOAD=(
   '0.85 battery-low message'
   '0.85 power-plug'                          # charge-sound.sh routes here
   '0.85 power-unplug'
+  "0.85 $HOME/.local/share/sounds/kw/power-boing.oga" # physical power button
 )
 
 resolve() { # <event|path>... -> prints first matching file
@@ -122,7 +123,7 @@ case "${1:-}" in
     for entry in "${PRELOAD[@]}"; do
       set -- $entry # word-splitting intended
       vol=$(scaled_vol "$1"); shift
-      ensure_sample "kw.$1@$vol" "$vol" "$@"
+      ensure_sample "kw.${1//\//_}@$vol" "$vol" "$@"
     done
     exit 0
     ;;
