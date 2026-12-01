@@ -359,7 +359,7 @@ hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = tr
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play or pause" })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play or pause" })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true, description = "Previous track" })
-hl.bind("XF86PowerOff", hl.dsp.exec_cmd("~/.local/bin/kw-sound -v .85 -g 250 ~/.local/share/sounds/kw/power-boing.oga"), { locked = true, description = "Power button: boing" })
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("~/.local/bin/kw-sound -v 3 -g 250 ~/.local/share/sounds/kw/power-boing.oga"), { locked = true, description = "Power button: boing" })
 
 
 --------------------------------
