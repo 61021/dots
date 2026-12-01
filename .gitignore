@@ -65,6 +65,13 @@ stuff/*
 !.local/bin/kw-*
 !.local/bin/clear-execstack
 
+# ── .local/share/sounds/kw (my own UI sounds; themes come from packages) ─
+!.local/share
+.local/share/*
+!.local/share/sounds
+.local/share/sounds/*
+!.local/share/sounds/kw
+
 # ─────────────────────────────────────────────────────────────
 # Defensive ignores: drop noise inside allow-listed folders
 # ─────────────────────────────────────────────────────────────
