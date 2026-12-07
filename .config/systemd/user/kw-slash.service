@@ -1,0 +1,9 @@
+[Unit]
+Description=Lid Slash bar and keyboard RGB follow charging, music, power profile, notifications and jobs (kw-slash)
+
+[Service]
+ExecStart=%h/.local/bin/kw-slash daemon
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""kw-slash: the G14's lid Slash bar and keyboard RGB follow system events.
+
+  kw-slash daemon                        arbiter (kw-slash.service)
+  kw-slash flash notify|attention|done|fail
+  kw-slash busy <id> on|off [pid]        held while <pid> lives
+  kw-slash run <cmd...>                  busy while cmd runs, then done/fail
+  kw-slash claude [attention|idle]       Claude Code hook, event JSON on stdin
+  kw-slash status
+  dunst `script =` (no subcommand)       flash on each notification
+
+The highest active layer wins: flash > busy > charging > music > profile.
+Edit LOOKS to restyle a layer; slash modes come from `asusctl slash list`.
+"""
+
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "kw-slash.sock")
+
+RED = "a60000"
+LOOKS = {
+    "power-saver": ("Phantom", ["static", "-c", RED]),
+    "balanced": ("Bounce", ["static", "-c", RED]),
+    "performance": ("Spectrum", ["static", "-c", RED]),
+    "music": ("Flow", ["rainbow-wave", "--direction", "right", "--speed", "low"]),
+    "charging": ("Loading", ["breathe", "--colour", RED, "--colour2", "00c853", "--speed", "low"]),
+    "busy": ("Transmission", ["breathe", "--colour", RED, "--colour2", "000000", "--speed", "med"]),
+    "notify": ("Buzzer", ["pulse", "-c", "ffffff"]),
+    "attention": ("Hazard", ["pulse", "-c", "ffab00"]),
+    "done": ("Start", ["static", "-c", "00c853"]),
+    "fail": ("GameOver", ["pulse", "-c", "ff1744"]),
+}
+FLASH_SECONDS = {"notify": 3, "attention": 6, "done": 4, "fail": 6}
+SHELLS = {"sh", "bash", "dash", "zsh", "fish"}
+
+
+def send(msg: dict) -> None:
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+        s.sendto(json.dumps(msg).encode(), SOCK)
+    except OSError:
+        pass  # daemon not running: events are best-effort
+    finally:
+        s.close()
+
+
+def parent_pid(pid: int) -> int:
+    with open(f"/proc/{pid}/stat") as f:
+        return int(f.read().rsplit(")", 1)[1].split()[1])
+
+
+def owner_pid() -> int:
+    """The process that invoked us, skipping wrapper shells."""
+    pid = os.getppid()
+    try:
+        while open(f"/proc/{pid}/comm").read().strip() in SHELLS:
+            pid = parent_pid(pid)
+    except OSError:
+        pass
+    return pid
+
+
+def claude_hook(kind: str) -> None:
+    """kind is set by the Notification matcher in settings.json: attention or idle."""
+    try:
+        ev = json.load(sys.stdin)
+    except ValueError:
+        return
+    name = ev.get("hook_event_name", "")
+    sid = "claude-" + str(ev.get("session_id", "?"))
+    if name == "UserPromptSubmit":
+        send({"busy": sid, "on": True, "pid": owner_pid()})
+    elif name in ("Stop", "StopFailure"):
+        send({"busy": sid, "on": False})
+        send({"flash": "done" if name == "Stop" else "fail"})
+    elif name == "Notification" and kind == "attention":
+        send({"flash": "attention"})
+    # Esc fires no Stop; the idle notification is the first sign the turn ended.
+    elif name == "SessionEnd" or kind == "idle":
+        send({"busy": sid, "on": False})
+
+
+def run(cmd: list[str]) -> int:
+    bid = f"run-{os.getpid()}"
+    send({"busy": bid, "on": True, "pid": os.getpid()})
+    try:
+        rc = subprocess.call(cmd)
+    except KeyboardInterrupt:
+        rc = 130
+    send({"busy": bid, "on": False})
+    if rc != 130:
+        send({"flash": "done" if rc == 0 else "fail"})
+    return rc
+
+
+def dunst() -> None:
+    if os.environ.get("DUNST_URGENCY") == "LOW" or os.environ.get("DUNST_APP_NAME") == "battery":
+        return
+    send({"flash": "notify"})
+
+
+class Daemon:
+    def __init__(self) -> None:
+        from gi.repository import Gio, GLib
+
+        self.Gio, self.GLib = Gio, GLib
+        self.sys = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+        self.ses = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.profile = "balanced"
+        self.charging = False
+        self.playing = False
+        self.busy: dict[str, int] = {}
+        self.flash: str | None = None
+        self.flash_timer = 0
+        self.applied: tuple[str | None, list[str] | None] = (None, None)
+
+    def prop(self, bus, name: str, path: str, iface: str, key: str):
+        try:
+            v = bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get",
+                              self.GLib.Variant("(ss)", (iface, key)),
+                              None, self.Gio.DBusCallFlags.NONE, 2000, None)
+            return v.unpack()[0]
+        except self.GLib.Error:
+            return None
+
+    def read_power(self, *_args) -> None:
+        state = self.prop(self.sys, "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/DisplayDevice",
+                          "org.freedesktop.UPower.Device", "State")
+        self.charging = state == 1
+        self.profile = self.prop(self.sys, "net.hadess.PowerProfiles", "/net/hadess/PowerProfiles",
+                                 "net.hadess.PowerProfiles", "ActiveProfile") or "balanced"
+        self.apply()
+
+    def read_players(self, *_args) -> None:
+        try:
+            names = self.ses.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                                       "ListNames", None, None, self.Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
+        except self.GLib.Error:
+            names = []
+        self.playing = any(
+            self.prop(self.ses, n, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "PlaybackStatus") == "Playing"
+            for n in names if n.startswith("org.mpris.MediaPlayer2.")
+        )
+        self.apply()
+
+    def layer(self) -> str:
+        if self.flash:
+            return self.flash
+        if self.busy:
+            return "busy"
+        if self.charging:
+            return "charging"
+        if self.playing:
+            return "music"
+        return self.profile if self.profile in LOOKS else "balanced"
+
+    def apply(self) -> None:
+        mode, kbd = LOOKS[self.layer()]
+        last_mode, last_kbd = self.applied
+        if mode != last_mode:
+            subprocess.run(["asusctl", "slash", "set", "--mode", mode], capture_output=True, timeout=5)
+        if kbd != last_kbd:
+            subprocess.run(["asusctl", "aura", "effect", *kbd], capture_output=True, timeout=5)
+        self.applied = (mode, kbd)
+
+    def end_flash(self) -> bool:
+        self.flash, self.flash_timer = None, 0
+        self.apply()
+        return False
+
+    def on_message(self, sock: socket.socket, *_args) -> bool:
+        try:
+            msg = json.loads(sock.recv(4096))
+        except (OSError, ValueError):
+            return True
+        if msg.get("flash") in FLASH_SECONDS:
+            if self.flash_timer:
+                self.GLib.source_remove(self.flash_timer)
+            self.flash = msg["flash"]
+            self.flash_timer = self.GLib.timeout_add_seconds(FLASH_SECONDS[self.flash], self.end_flash)
+        elif "busy" in msg:
+            if msg.get("on"):
+                self.busy[msg["busy"]] = int(msg.get("pid") or 0)
+            else:
+                self.busy.pop(msg["busy"], None)
+        elif msg.get("status"):
+            reply = {"layer": self.layer(), "busy": sorted(self.busy), "charging": self.charging,
+                     "playing": self.playing, "profile": self.profile, "flash": self.flash}
+            try:
+                sock.sendto(json.dumps(reply).encode(), msg["status"])
+            except OSError:
+                pass
+        self.apply()
+        return True
+
+    def prune(self) -> bool:
+        dead = [k for k, pid in self.busy.items() if pid and not os.path.exists(f"/proc/{pid}")]
+        for k in dead:
+            del self.busy[k]
+        if dead:
+            self.apply()
+        return True
+
+    def stop(self) -> bool:
+        self.flash, self.busy, self.playing, self.charging = None, {}, False, False
+        self.apply()
+        self.loop.quit()
+        return False
+
+    def main(self) -> None:
+        Gio, GLib = self.Gio, self.GLib
+        props = "org.freedesktop.DBus.Properties"
+        self.sys.signal_subscribe("org.freedesktop.UPower", props, "PropertiesChanged",
+                                  "/org/freedesktop/UPower/devices/DisplayDevice", None,
+                                  Gio.DBusSignalFlags.NONE, self.read_power)
+        self.sys.signal_subscribe("net.hadess.PowerProfiles", props, "PropertiesChanged",
+                                  "/net/hadess/PowerProfiles", None, Gio.DBusSignalFlags.NONE, self.read_power)
+        self.ses.signal_subscribe(None, props, "PropertiesChanged", "/org/mpris/MediaPlayer2",
+                                  "org.mpris.MediaPlayer2.Player", Gio.DBusSignalFlags.NONE, self.read_players)
+        self.ses.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+                                  "/org/freedesktop/DBus", "org.mpris.MediaPlayer2",
+                                  Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE, self.read_players)
+
+        if os.path.exists(SOCK):
+            os.unlink(SOCK)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        sock.bind(SOCK)
+        GLib.io_add_watch(sock.fileno(), GLib.IO_IN, lambda *_: self.on_message(sock))
+        GLib.timeout_add_seconds(15, self.prune)
+        from gi.repository import GLibUnix
+
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, self.stop)
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self.stop)
+
+        self.read_players()
+        self.read_power()
+        self.loop = GLib.MainLoop()
+        self.loop.run()
+
+
+def status() -> None:
+    me = f"{SOCK}.{os.getpid()}"
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    s.bind(me)
+    s.settimeout(2)
+    try:
+        s.sendto(json.dumps({"status": me}).encode(), SOCK)
+        print(s.recv(4096).decode())
+    except OSError:
+        print("kw-slash daemon is not running", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        s.close()
+        os.unlink(me)
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    cmd = args[0] if args else ""
+    if cmd == "daemon":
+        Daemon().main()
+    elif cmd == "flash" and len(args) == 2 and args[1] in FLASH_SECONDS:
+        send({"flash": args[1]})
+    elif cmd == "busy" and len(args) in (3, 4) and args[2] in ("on", "off"):
+        send({"busy": args[1], "on": args[2] == "on", "pid": int(args[3]) if len(args) == 4 else 0})
+    elif cmd == "run" and len(args) > 1:
+        sys.exit(run(args[1:]))
+    elif cmd == "claude":
+        claude_hook(args[1] if len(args) > 1 else "")
+    elif cmd == "status":
+        status()
+    elif "DUNST_URGENCY" in os.environ:
+        dunst()
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
