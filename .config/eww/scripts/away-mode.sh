@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Away mode: leave the laptop working (Claude sessions, downloads) with the lid
 # shut, at home or in the car. Screen off and locked, sleep and lid-suspend
-# blocked, keyboard light, Bluetooth and toasts off, TLP's battery profile
-# (quiet platform profile, no turbo, Wi-Fi power save) even on AC, which also
-# keeps a closed lid cooler. Everything but the lock is restored on exit.
+# blocked, keyboard light, Bluetooth and toasts off, the power-saver profile
+# (quiet platform profile) even on AC, which also keeps a closed lid cooler.
+# Everything but the lock is restored on exit.
 # A watcher runs suspend-then-hibernate once nothing is left to run: downloads done and
 # imported (or nothing came in for STALL_LIMIT) and no Claude session working
 # for IDLE minutes. At BATTERY_MIN% on battery it hibernates instead, before
