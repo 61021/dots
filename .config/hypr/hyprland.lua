@@ -308,11 +308,11 @@ hl.bind(mainMod .. " + CTRL + L", hl.dsp.window.resize({ x = 40,  y = 0,   relat
 -- Reload Hyprland config
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
 hl.bind("CTRL + SHIFT + Space", hl.dsp.exec_cmd(menu), { description = "App launcher" })
-hl.bind("CTRL + F12", hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --notify"), { description = "Screenshot a region to file" })
--- clipboard-only has no notification, so the shutter plays from the bind; the --notify ones get it via dunst
+hl.bind("CTRL + F12", hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
+-- no toast on any of these (--silent; clipboard-only never has one), so the shutter plays from the bind
 hl.bind("CTRL + SHIFT + F12", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
-hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --notify"), { description = "Screenshot the screen" })
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --notify"), { description = "Screenshot a window" })
+hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot the screen" })
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a window" })
 
 -- Alt+Tab cycles windows on the current workspace. The second bind on each
 -- key shows the overview strip (it hides itself 1.2s after the last press);
