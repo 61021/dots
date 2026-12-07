@@ -48,9 +48,8 @@ mkdir -p "$STATE_DIR"
 
 write_threshold() {
     local val="$1"
-    # The sysfs file is root-owned; the sudoers drop-in at
-    # /etc/sudoers.d/tv-mode-charge allows this exact command without password.
-    echo "$val" | sudo -n tee "$THRESH_FILE" >/dev/null
+    # asusd owns the charge limit and takes it from the local user, no root.
+    asusctl battery limit "$val" >/dev/null
 }
 
 current_threshold() {

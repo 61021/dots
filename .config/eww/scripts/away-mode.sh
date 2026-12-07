@@ -154,7 +154,7 @@ on() {
     # Per-device, so a half-blocked pair (asus-bluetooth + hci0) comes back as it was.
     rfkill -n -o ID,TYPE,SOFT | awk '$2 == "bluetooth" && $3 == "unblocked" { print $1 }' > "$DIR/bt"
     rfkill block bluetooth
-    sudo -n /usr/sbin/tlp bat >/dev/null 2>&1 && touch "$DIR/tlp"
+    powerprofilesctl get > "$DIR/ppd" 2>/dev/null && powerprofilesctl set power-saver
     touch "$DIR/on"
     setsid -f "$0" watch >/dev/null 2>&1
 
@@ -181,12 +181,12 @@ off() {
     [ -f "$DIR/watch.pid" ] && kill "$(cat "$DIR/watch.pid")" 2>/dev/null
     [ "${1:-}" = quiet ] || hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null 2>&1
     [ -f "$DIR/inhibit.pid" ] && kill "$(cat "$DIR/inhibit.pid")" 2>/dev/null
-    [ -f "$DIR/tlp" ] && sudo -n /usr/sbin/tlp start >/dev/null 2>&1
+    [ -s "$DIR/ppd" ] && powerprofilesctl set "$(cat "$DIR/ppd")"
     [ -f "$DIR/bt" ] && xargs -r -n1 rfkill unblock < "$DIR/bt"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
     [ -f "$DIR/dnd-was-on" ] || dunstctl set-paused false
     pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
-    rm -f "$DIR"/{inhibit.pid,watch.pid,tlp,bt,kbd,dnd-was-on,cpu}
+    rm -f "$DIR"/{inhibit.pid,watch.pid,ppd,bt,kbd,dnd-was-on,cpu}
     [ "${1:-}" = quiet ] && return
     local left
     left=$(summary)
