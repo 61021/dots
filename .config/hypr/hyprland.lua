@@ -91,9 +91,6 @@ hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 -- Mozilla
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 
--- VA-API: pin the Meteor Lake media driver (intel-media-driver) for HW video decode
-hl.env("LIBVA_DRIVER_NAME", "iHD")
-
 -- Set the cursor theme + size for xcursor / hyprcursor
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_SIZE", "24")
