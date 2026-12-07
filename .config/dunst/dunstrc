@@ -74,3 +74,8 @@
 [kw-sound]
     summary = ".*"
     script = /home/khaled/.local/bin/kw-notif-sound
+
+# Flash the lid Slash bar and keyboard (kw-slash skips low urgency and battery).
+[kw-slash]
+    summary = ".*"
+    script = /home/khaled/.local/bin/kw-slash
