@@ -35,6 +35,9 @@ local menu     = "~/.local/bin/kw-sound -v .55 -g 300 completion-rotation & rofi
 -- hl.exec_cmd runs through `sh -c` and only fires once at startup
 -- (`hyprland.start` is not re-emitted on config reloads).
 hl.on("hyprland.start", function()
+    -- X11 apps draw at native resolution (zero scaling below); 192 dpi makes Steam and other Xft apps 2x
+    hl.exec_cmd("echo 'Xft.dpi: 192' | xrdb -merge")
+
     -- Wallpaper daemon (awww)
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("sleep 1 && ~/stuff/constants/scripts/wallpaper/restore-wallpaper.sh")
@@ -105,9 +108,8 @@ hl.env("OZONE_PLATFORM", "wayland")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
 
 -- XWayland
--- X11 apps get the panel's real pixels; each scales itself (Steam below), others show at 1x
+-- X11 apps get the panel's real pixels and scale themselves from Xft.dpi (set at start)
 hl.config({ xwayland = { force_zero_scaling = true } })
-hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "2")
 
 
 ---------------------
