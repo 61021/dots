@@ -7,7 +7,7 @@ set -gx SSH_AUTH_SOCK /run/user/(id -u)/ssh-agent.socket
 fish_add_path --global ~/.local/bin
 
 if status is-interactive
-  set fish_greeting "Welcome to the Batcave, Master Wayne. How can I assist you today?"
+  set fish_greeting "Welcome to the Batcave, Master Wayne."
 
   # general: wrappers that add flags stay aliases
   alias cp='cp -iv'
