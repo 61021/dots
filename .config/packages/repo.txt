@@ -1,3 +1,4 @@
+7zip
 aegisub
 aircrack-ng
 alsa-utils
@@ -16,6 +17,7 @@ bluez
 bluez-utils
 brightnessctl
 btop
+calf
 cliphist
 cmatrix
 dkms
@@ -24,6 +26,7 @@ dosfstools
 dotnet-sdk
 dunst
 earlyoom
+easyeffects
 efibootmgr
 eog
 ex-vi-compat
@@ -79,6 +82,7 @@ linux-firmware
 linux-headers
 linux-lts
 linux-lts-headers
+lsp-plugins-lv2
 luarocks
 ly
 man-db
@@ -115,6 +119,7 @@ power-profiles-daemon
 powertop
 python-brotli
 python-pip
+python-scipy
 qbittorrent
 qbittorrent-nox
 qt5-wayland
