@@ -87,6 +87,9 @@ stuff/*
 **/__pycache__/
 **/*.pyc
 
+# packages built here from a local PKGBUILD; pkgsync leaves them out of aur.txt
+.config/packages/local.txt
+
 # fish: per-machine state
 .config/fish/fish_history
 .config/fish/fish_variables
