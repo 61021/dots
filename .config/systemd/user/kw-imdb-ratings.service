@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the film log's IMDb scores from IMDb's daily ratings file
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/khaled/stuff/code/personal/khaledwaleed.com
+Environment=PATH=/home/khaled/.vite-plus/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/khaled/.vite-plus/bin/node scripts/imdb-ratings.ts
+TimeoutStartSec=10min
