@@ -10,17 +10,6 @@ case "${1:-toggle}" in
     *) if [ "$animations" = "true" ]; then want=on; else want=off; fi ;;
 esac
 
-# XWayland only picks up a zero-scaling change when an output is re-sent: nudge each
-# scaled monitor's scale and put it back.
-resend_outputs() {
-    hyprctl monitors -j | jq -r '.[] | select(.scale != 1) | "\(.name) \(.width)x\(.height)@\(.refreshRate) \(.x)x\(.y) \(.scale) \(if .vrr then 1 else 0 end)"' |
-        while read -r name mode pos scale vrr; do
-            for s in 1 "$scale"; do
-                hyprctl eval "hl.monitor({ output = \"$name\", mode = \"$mode\", position = \"$pos\", scale = $s, vrr = $vrr })" >/dev/null
-            done
-        done
-}
-
 if [ "$want" = on ]; then
     hyprctl eval '
         hl.config({
@@ -36,15 +25,11 @@ if [ "$want" = on ]; then
                 gaps_out = 0,
                 border_size = 1,
             },
-            -- games get the panel at 2880x1800 instead of 1440x900 scaled up
-            xwayland = { force_zero_scaling = true },
         })
         hl.animation({ leaf = "borderangle", enabled = false })
     ' >/dev/null
-    resend_outputs
     hyprctl notify 1 5000 "rgb(40a02b)" "Gamemode [ON]"
 else
     hyprctl notify 1 5000 "rgb(d20f39)" "Gamemode [OFF]"
     hyprctl reload
-    resend_outputs
 fi

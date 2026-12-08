@@ -105,7 +105,9 @@ hl.env("OZONE_PLATFORM", "wayland")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
 
 -- XWayland
--- hl.config({ xwayland = { force_zero_scaling = true } })  -- disabled; breaks XWayland apps on HiDPI
+-- X11 apps get the panel's real pixels; each scales itself (Steam below), others show at 1x
+hl.config({ xwayland = { force_zero_scaling = true } })
+hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "2")
 
 
 ---------------------
