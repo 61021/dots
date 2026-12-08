@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# While a Steam game runs: no idle lock, and the Performance profile when on AC.
+# Steam wraps every game it launches in a `reaper` process, native and Proton alike.
+set -u
+
+ac=/sys/class/power_supply/ACAD/online
+boosted=0 settled=0 previous='' inhibitor=''
+
+release() {
+  [[ -n $inhibitor ]] && kill "$inhibitor" 2>/dev/null
+  inhibitor=''
+  if ((boosted)) && [[ $(powerprofilesctl get) == performance ]]; then
+    powerprofilesctl set "$previous"
+  fi
+  boosted=0 settled=0
+}
+trap 'release; exit 0' TERM INT
+
+while :; do
+  if pgrep -x reaper >/dev/null; then
+    if [[ -z $inhibitor ]]; then
+      systemd-inhibit --what=idle --who=kw-game-power --why='A game is running' sleep infinity &
+      inhibitor=$!
+    fi
+    if [[ $(<"$ac") == 1 ]]; then
+      # one poll after plugging in, so asusd's own switch to the AC profile lands first
+      if ((!boosted && settled)); then
+        previous=$(powerprofilesctl get)
+        powerprofilesctl set performance && boosted=1
+      fi
+      settled=1
+    else
+      # asusd has already dropped to the battery profile on unplug
+      boosted=0 settled=0
+    fi
+  else
+    release
+  fi
+  sleep 5 &
+  wait $!
+done

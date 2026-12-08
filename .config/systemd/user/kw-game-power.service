@@ -1,0 +1,9 @@
+[Unit]
+Description=Performance profile and no idle lock while a Steam game runs (kw-game-power)
+
+[Service]
+ExecStart=%h/.local/bin/kw-game-power
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
