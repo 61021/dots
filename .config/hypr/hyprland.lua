@@ -286,6 +286,12 @@ hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-keys.sh
 hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
 hl.bind(mainMod .. " + G", hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile window" })
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Maximize window" })  -- was `fullscreen, 1`
+-- client = 0: the app is told nothing, so a game set to windowed can't undo it
+hl.bind(mainMod .. " + SHIFT + F", function()
+    local w = hl.get_active_window()
+    if not w then return end
+    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = w.fullscreen == 2 and 0 or 2, client = 0 }))
+end, { description = "Fullscreen window" })
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.layout("swapwithmaster"), { description = "Swap with master" })
 hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
 -- TV mode toggle; also the way OUT while the screen is off (binds still fire under dpms off).
