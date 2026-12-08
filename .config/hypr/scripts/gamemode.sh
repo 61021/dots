@@ -1,9 +1,16 @@
 #!/usr/bin/env sh
-# Gamemode toggle: strip animations/blur/shadows/gaps for performance.
+# Game mode: strip animations/blur/shadows/gaps for performance.
+# Usage: gamemode.sh [on|off|toggle]  (default toggle; kw-game-power calls on/off)
 # Runtime tweaks go through `hyprctl eval`/`repl`: the Lua config manager
 # rejects `hyprctl keyword`/`getoption`-style paths.
-HYPRGAMEMODE=$(hyprctl repl 'hl.get_config("animations.enabled")' 2>/dev/null)
-if [ "$HYPRGAMEMODE" = "true" ]; then
+animations=$(hyprctl repl 'hl.get_config("animations.enabled")' 2>/dev/null)
+case "${1:-toggle}" in
+    on) [ "$animations" = "true" ] || exit 0; want=on ;;
+    off) [ "$animations" = "true" ] && exit 0; want=off ;;
+    *) if [ "$animations" = "true" ]; then want=on; else want=off; fi ;;
+esac
+
+if [ "$want" = on ]; then
     hyprctl eval '
         hl.config({
             animations = { enabled = false },
@@ -22,9 +29,7 @@ if [ "$HYPRGAMEMODE" = "true" ]; then
         hl.animation({ leaf = "borderangle", enabled = false })
     ' >/dev/null
     hyprctl notify 1 5000 "rgb(40a02b)" "Gamemode [ON]"
-    exit
 else
     hyprctl notify 1 5000 "rgb(d20f39)" "Gamemode [OFF]"
     hyprctl reload
-    exit 0
 fi

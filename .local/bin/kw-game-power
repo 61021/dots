@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# While a Steam game runs: no idle lock, and the Performance profile when on AC.
+# While a Steam game runs: Hyprland game mode, its window fullscreened once, no idle lock,
+# and the Performance profile when on AC.
 # Steam wraps every game it launches in a `reaper` process, native and Proton alike.
 set -u
 
 ac=/sys/class/power_supply/ACAD/online
-boosted=0 settled=0 previous='' inhibitor=''
+gamemode=~/.config/hypr/scripts/gamemode.sh
+boosted=0 settled=0 previous='' inhibitor='' fullscreened=' '
 
 release() {
-  [[ -n $inhibitor ]] && kill "$inhibitor" 2>/dev/null
-  inhibitor=''
+  if [[ -n $inhibitor ]]; then
+    kill "$inhibitor" 2>/dev/null
+    "$gamemode" off
+  fi
+  inhibitor='' fullscreened=' '
   if ((boosted)) && [[ $(powerprofilesctl get) == performance ]]; then
     powerprofilesctl set "$previous"
   fi
@@ -16,12 +21,27 @@ release() {
 }
 trap 'release; exit 0' TERM INT
 
+# Proton windows map before their class is set, so a Hyprland window rule never sees them.
+# Each window is fullscreened once; leaving fullscreen by hand sticks.
+fullscreen_games() {
+  local address
+  for address in $(hyprctl clients -j | jq -r '.[]
+      | select((.class | test("^steam_app_[0-9]+$")) and .fullscreen == 0
+        and .title != "" and .title != "Rockstar Games Launcher") | .address'); do
+    [[ $fullscreened == *" $address "* ]] && continue
+    hyprctl eval "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"set\", window = \"address:$address\" }))" >/dev/null
+    fullscreened+="$address "
+  done
+}
+
 while :; do
   if pgrep -x reaper >/dev/null; then
     if [[ -z $inhibitor ]]; then
       systemd-inhibit --what=idle --who=kw-game-power --why='A game is running' sleep infinity &
       inhibitor=$!
+      "$gamemode" on
     fi
+    fullscreen_games
     if [[ $(<"$ac") == 1 ]]; then
       # one poll after plugging in, so asusd's own switch to the AC profile lands first
       if ((!boosted && settled)); then
