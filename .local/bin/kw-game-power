@@ -21,17 +21,20 @@ release() {
 }
 trap 'release; exit 0' TERM INT
 
-# Proton windows map before their class is set, so a Hyprland window rule never sees them.
+# Proton windows map before their class is set, so a Hyprland window rule never sees them;
+# instead pick every window whose process Steam started (SteamAppId in its environment).
+# Fullscreen on Hyprland's side only (client state 0), so a game set to windowed can't undo it.
 # Each window is fullscreened once; leaving fullscreen by hand sticks.
 fullscreen_games() {
-  local address
-  for address in $(hyprctl clients -j | jq -r '.[]
-      | select((.class | test("^steam_app_[0-9]+$")) and .fullscreen == 0
-        and .title != "" and .title != "Rockstar Games Launcher") | .address'); do
+  local address pid
+  while read -r address pid; do
     [[ $fullscreened == *" $address "* ]] && continue
-    hyprctl eval "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"set\", window = \"address:$address\" }))" >/dev/null
+    grep -qz '^SteamAppId=' "/proc/$pid/environ" 2>/dev/null || continue
+    hyprctl eval "hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 2, client = 0, window = \"address:$address\" }))" >/dev/null
     fullscreened+="$address "
-  done
+  done < <(hyprctl clients -j | jq -r '.[]
+      | select(.fullscreen == 0 and .title != "" and .title != "Rockstar Games Launcher" and .class != "steam")
+      | "\(.address) \(.pid)"')
 }
 
 while :; do
