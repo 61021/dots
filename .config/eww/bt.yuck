@@ -21,6 +21,7 @@
 (defwidget bt-row [d mine]
   (eventbox :cursor "pointer"
     (button :class "bt-row${d.conn ? " conn" : ""}${bt.busy == d.path ? " busy" : ""}${kw-bt-forget == d.path ? " armed" : ""}"
+            :tooltip {mine && kw-bt-forget != d.path ? "Right-click to forget" : ""}
             :onclick "~/.config/eww/scripts/bt/bt-action.sh ${!mine ? "pair" : d.conn ? "disconnect" : "connect"} '${d.path}' &"
             :onrightclick "${mine ? "~/.config/eww/scripts/bt/bt-action.sh forget '${d.path}' &" : ""}"
       (box :orientation "h" :space-evenly false :spacing 12

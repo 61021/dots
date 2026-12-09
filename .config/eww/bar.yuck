@@ -63,7 +63,7 @@
   (box :orientation "h" :space-evenly false :spacing 6 :halign "end" :valign "center"
     (systray :class "bar-tray" :spacing 8 :icon-size 16 :prepend-new true)
     (eventbox :cursor "pointer" :visible {bar-audio.mic_muted}
-      (button :class "bar-stat-btn bar-mic"
+      (button :class "bar-stat-btn bar-mic" :tooltip "Microphone is muted. Click to unmute."
               :onclick "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
         (box :class "bar-icon" :valign "center"
              :style "background-image: url('${EWW_CONFIG_DIR}/icons/microphone-slash-alert.svg');")))
@@ -85,8 +85,10 @@
             (for d in {drives}
               (box :tooltip "${d.name}, ${d.sub}"
                 (bar-glyph :icon "${EWW_CONFIG_DIR}/icons/hard-drive.svg"))))
-          (bar-glyph :icon {net.icon})
-          (bar-glyph :icon {bar-audio.icon})
+          (box :tooltip {net.tip}
+            (bar-glyph :icon {net.icon}))
+          (box :tooltip "Volume ${bar-audio.label}"
+            (bar-glyph :icon {bar-audio.icon}))
           (box :class "bar-bat ${bar-bat.state}"
             (bar-stat :icon {bar-bat.icon} :text {bar-bat.label})))))))
 

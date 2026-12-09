@@ -36,14 +36,18 @@ window {
   background-color: transparent;
 }
 
-/* No hover tooltips anywhere (Khaled, 2026-12-09). The widgets set none, but
-   the tray gives every icon its app's title, so tooltips draw nothing. */
-tooltip,
-tooltip * {
-  background: none;
-  border: none;
+/* Tooltips only where a widget hides its meaning: icon-only buttons, device
+   names, right-click actions (Khaled, 2026-12-09). */
+tooltip {
+  background-color: $bg-1;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
   box-shadow: none;
-  color: transparent;
-  text-shadow: none;
+}
+
+tooltip label {
+  color: $fg-0;
+  font-family: $font-sans;
+  font-size: 12px;
 }
 
