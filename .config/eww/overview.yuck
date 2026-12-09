@@ -1,6 +1,6 @@
 ;; -----------------------------------------------------------------------------
 ;; Overview strip: the occupied workspaces as thumbnails under the bar, shown
-;; while ALT+Tab cycles (kw-overview.sh). Each window is a tile at its real
+;; on Super+Tab (kw-overview.sh). Each window is a tile at its real
 ;; place with its app icon; data from scripts/overview-data.py.
 ;; -----------------------------------------------------------------------------
 

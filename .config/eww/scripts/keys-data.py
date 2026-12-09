@@ -14,6 +14,7 @@ MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
 KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG"}
 # keys that send their own modifiers: the cap replaces the whole combo
 CODES = {201: "Copilot"}
+HIDDEN = {"End window switch"}
 
 # (pattern on the description, row label, key cap that replaces the family)
 FAMILIES = [
@@ -40,7 +41,7 @@ COLUMNS = [
     ("Windows", ["Close window", "Maximize window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",
                  "Move with the mouse", "Resize with the mouse"]),
-    ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
+    ("Workspaces", ["Workspace overview", "Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
     ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
                 "Lock screen", "Next power profile", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
@@ -55,6 +56,8 @@ def main() -> None:
         if key.startswith("XF86") and key not in KEYS:
             continue  # the keys print their own job
         desc = b["description"] if b.get("has_description") else "(no description)"
+        if desc in HIDDEN:
+            continue
         caps = [name for bit, name in MODS if b["modmask"] & bit]
         if b.get("keycode") in CODES:
             caps, key = [], CODES[b["keycode"]]

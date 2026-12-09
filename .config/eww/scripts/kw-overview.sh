@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Overview strip under the bar: the occupied workspaces as thumbnails.
-#   show      refresh the strip, open it if needed, hide it 1.2s after the last call (ALT+Tab)
+#   show      refresh the strip, open it if needed, hide it 1.2s after the last call (Super+Tab)
 #   go <id>   jump to that workspace and close
 #   close
 # The window is not focusable and holds no keyboard grab; it only shows.

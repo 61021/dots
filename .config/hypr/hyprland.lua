@@ -331,14 +331,28 @@ hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   r
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, description = "Drag to move window" })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Drag to resize window" })
 
--- Alt+Tab cycles windows on the current workspace. The second bind on each
--- key shows the overview strip (it hides itself 1.2s after the last press);
--- it shares the description so the keys sheet lists the pair once.
-local overview = hl.dsp.exec_cmd("~/.config/eww/scripts/kw-overview.sh show")
-hl.bind("ALT + Tab", hl.dsp.window.cycle_next(), { description = "Next window" })
-hl.bind("ALT + Tab", overview, { description = "Next window" })
-hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { description = "Previous window" })
-hl.bind("ALT + SHIFT + Tab", overview, { description = "Previous window" })
+-- Alt+Tab, Windows style: windows across every workspace in most-recently-used
+-- order. A tap goes to the last window; holding Alt and pressing Tab again walks
+-- further back on the list taken at the first press, and releasing Alt ends it.
+local altTab = nil
+local function switchWindow(step)
+    if not altTab then
+        local list = {}
+        for _, w in ipairs(hl.get_windows({ mapped = true })) do
+            if not w.hidden then list[#list + 1] = w end
+        end
+        table.sort(list, function(x, y) return x.focus_history_id < y.focus_history_id end)
+        altTab = { list = list, i = 0 }
+    end
+    local n = #altTab.list
+    if n < 2 then return end
+    altTab.i = (altTab.i + step) % n
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. altTab.list[altTab.i + 1].address }))
+end
+hl.bind("ALT + Tab", function() switchWindow(1) end, { description = "Next window" })
+hl.bind("ALT + SHIFT + Tab", function() switchWindow(-1) end, { description = "Previous window" })
+hl.bind("ALT + Alt_L", function() altTab = nil end, { release = true, non_consuming = true, description = "End window switch" })
+hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-overview.sh show"), { description = "Workspace overview" })
 
 -- Workspaces: Super+[0-9] goes there, Super+Shift+[0-9] sends the window
 for i = 1, 10 do
