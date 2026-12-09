@@ -1,0 +1,11 @@
+[Unit]
+Description=Critical toast when the CPU stays at 95°C or hotter (kw-heat)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/kw-heat
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

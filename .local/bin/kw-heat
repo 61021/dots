@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# kw-heat: a critical toast when the CPU stays at HOT °C or above for HOLD seconds, once per hot
+# spell (it re-arms below COOL). Critical toasts also pulse the keyboard red through kw-slash.
+HOT=95 COOL=85 HOLD=30 STEP=5
+
+sensor=
+for h in /sys/class/hwmon/hwmon*; do
+    [ "$(cat "$h/name")" = k10temp ] && sensor=$h/temp1_input  # Tctl; hwmon numbers move between boots
+done
+[ -n "$sensor" ] || exit 0
+
+hot=0 armed=1
+while sleep "$STEP"; do
+    t=$(( $(cat "$sensor") / 1000 ))
+    if [ "$t" -ge "$HOT" ]; then
+        hot=$((hot + STEP))
+        if [ "$armed" = 1 ] && [ "$hot" -ge "$HOLD" ]; then
+            notify-send -u critical -a kw-heat -i "$HOME/.config/dunst/icons/thermometer-hot.svg" \
+                "CPU overheating (${t}°C)" "Above ${HOT}°C for ${HOLD} seconds. Close heavy apps or check the vents."
+            armed=0
+        fi
+    else
+        hot=0
+        [ "$t" -lt "$COOL" ] && armed=1
+    fi
+done
