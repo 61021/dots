@@ -58,10 +58,6 @@ hl.on("hyprland.start", function()
     -- Startup chime (kw-sound routes all UI event sounds; Ocean theme w/ freedesktop fallback)
     hl.exec_cmd("sleep 2 && ~/.local/bin/kw-sound desktop-login service-login")
 
-    -- Monitor profile watcher: applies the right layout on startup and on every
-    -- monitor add/remove. Also starts the eww daemon and bar via kw-bar-launch.sh.
-    hl.exec_cmd("~/.config/hypr/scripts/monitor-watch.py")
-
     -- Speaker Dolby tuning (presets autoload on the speaker route only)
     hl.exec_cmd("easyeffects --hide-window")
 end)

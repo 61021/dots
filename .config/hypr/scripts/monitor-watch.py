@@ -68,10 +68,11 @@ def main():
 
     sock_path = f"{runtime}/hypr/{sig}/.socket2.sock"
 
-    apply()  # initial layout
-
+    # Listen first: a screen plugged in during the initial apply would otherwise go unseen.
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(sock_path)
+    apply()  # initial layout
+
     buf = b""
     while True:
         chunk = s.recv(4096)

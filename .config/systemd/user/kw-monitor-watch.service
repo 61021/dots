@@ -1,0 +1,12 @@
+[Unit]
+Description=Screen layout follows hotplugs and config reloads; also starts the eww bar (monitor-watch.py)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/monitor-watch.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
