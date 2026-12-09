@@ -1,4 +1,4 @@
-# KW notifications: cards under the right end of the bar, title over body.
+# KW notifications: banners under the bar's clock, like GNOME, title over body.
 # Palette: ~/stuff/constants/colors/palette.md
 
 [global]
@@ -18,8 +18,8 @@
     # Rules below match with POSIX regex, not globs.
     enable_posix_regex = true
 
-    origin = top-right
-    offset = (18, 10)
+    origin = top-center
+    offset = (0, 10)
     width = 360
     height = (0, 96)
     padding = 12
@@ -80,3 +80,22 @@
 [kw-slash]
     summary = ".*"
     script = /home/khaled/.local/bin/kw-slash
+
+# eww menus: off by default, switched on by the scripts while a menu is open.
+# Quick settings (kw-qs.sh): it already shows Bluetooth connecting and dropping.
+[kw-qs-quiet]
+    appname = "^blueman$"
+    skip_display = true
+    history_ignore = true
+    enabled = false
+
+# Date menu (kw-datemenu.sh): toasts go straight into its list instead of over it.
+[kw-dm-quiet]
+    summary = ".*"
+    skip_display = true
+    enabled = false
+
+# ...except critical ones, which always show.
+[kw-critical-shows]
+    msg_urgency = critical
+    skip_display = false
