@@ -6,9 +6,9 @@
 
 (defvar kw-cal '{"month":"","year":"","sub":"","off":0,"days":[],"weeks":[]}')
 
-(defwidget kw-cal-nav [icon cmd tip]
+(defwidget kw-cal-nav [icon cmd]
   (eventbox :cursor "pointer" :valign "center"
-    (button :class "kw-cal-nav" :tooltip tip
+    (button :class "kw-cal-nav"
             :onclick "~/.config/eww/scripts/bar/calendar-data.py ${cmd}"
       (box :class "kw-cal-nav-icon" :valign "center"
            :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');"))))
@@ -22,11 +22,11 @@
           (label :class "kw-cal-year" :text {kw-cal.year}))
         (label :class "kw-cal-sub" :halign "start" :text {kw-cal.sub}))
       (eventbox :cursor "pointer" :valign "center"
-        (button :class "kw-cal-today${kw-cal.off != 0 ? " away" : ""}" :tooltip "Back to today"
+        (button :class "kw-cal-today${kw-cal.off != 0 ? " away" : ""}"
                 :onclick "~/.config/eww/scripts/bar/calendar-data.py reset"
           (label :text "Today")))
-      (kw-cal-nav :icon "caret-left" :cmd "prev" :tip "Previous month")
-      (kw-cal-nav :icon "caret-right" :cmd "next" :tip "Next month"))
+      (kw-cal-nav :icon "caret-left" :cmd "prev")
+      (kw-cal-nav :icon "caret-right" :cmd "next"))
     (box :orientation "v" :space-evenly false :spacing 3
       (box :class "kw-cal-dow" :orientation "h" :space-evenly true
         (for d in {kw-cal.days}

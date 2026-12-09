@@ -35,3 +35,15 @@ window {
 .kw-backdrop {
   background-color: transparent;
 }
+
+/* No hover tooltips anywhere (Khaled, 2026-12-09). The widgets set none, but
+   the tray gives every icon its app's title, so tooltips draw nothing. */
+tooltip,
+tooltip * {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
+}
+

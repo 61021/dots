@@ -19,7 +19,7 @@
     (box :class "bar-icon" :valign "center" :style "background-image: url('${icon}');")
     (label :class "bar-text" :text text :show-truncated false)))
 
-;; Icon-only status chip: the value lives in the button's tooltip.
+;; Icon-only status chip.
 (defwidget bar-glyph [icon]
   (box :class "bar-stat" :valign "center"
     (box :class "bar-icon" :valign "center" :style "background-image: url('${icon}');")))
@@ -30,7 +30,6 @@
       (for ws in bar-workspaces
         (eventbox :cursor "pointer" :visible {ws.monitor == monitor}
           (button :class "bar-ws-btn${ws.active ? " active" : ws.urgent ? " urgent" : ""}"
-                  :tooltip "Workspace ${ws.id} - ${arraylength(ws.icons)} window${arraylength(ws.icons) == 1 ? "" : "s"}"
                   :onclick "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
             (box :orientation "h" :space-evenly false :spacing 5 :halign "center" :valign "center"
               (for icon in {ws.icons}
@@ -42,7 +41,6 @@
   (box :orientation "h" :space-evenly false :spacing 6 :halign "start" :valign "center"
     (eventbox :cursor "pointer"
       (button :class "bar-launcher"
-              :tooltip "Apps"
               :onclick "rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi &"
         (label :class "bar-launcher-text" :text "KW" :show-truncated false)))
     (bar-workspaces :monitor monitor)))
@@ -65,7 +63,6 @@
     (systray :class "bar-tray" :spacing 8 :icon-size 16 :prepend-new true)
     (eventbox :cursor "pointer" :visible {bar-audio.mic_muted}
       (button :class "bar-stat-btn bar-mic"
-              :tooltip "Microphone is muted (click to unmute)"
               :onclick "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
         (box :class "bar-icon" :valign "center"
              :style "background-image: url('${EWW_CONFIG_DIR}/icons/microphone-slash-alert.svg');")))
@@ -77,16 +74,14 @@
               :onrightclick "pavucontrol &"
         (box :orientation "h" :space-evenly false :spacing 12 :valign "center"
           ;; Connected game controllers with their battery (scripts/bt/bt-listen.py).
-          (box :orientation "h" :space-evenly false :spacing 10 :visible {arraylength(bt.pads) > 0} :tooltip {bt.pad_tip}
+          (box :orientation "h" :space-evenly false :spacing 10 :visible {arraylength(bt.pads) > 0}
             (for p in {bt.pads}
               (box :class "bar-pad ${p.state}"
                 (bar-stat :icon "${EWW_CONFIG_DIR}/icons/bt-game-controller.svg" :text {p.bat >= 0 ? "${p.bat}%" : ""}))))
-          (box :visible {bt.count > arraylength(bt.pads)} :tooltip {bt.summary}
+          (box :visible {bt.count > arraylength(bt.pads)}
             (bar-glyph :icon "${EWW_CONFIG_DIR}/icons/bluetooth.svg"))
-          (box :tooltip {net.tip}
-            (bar-glyph :icon {net.icon}))
-          (box :tooltip "Volume ${bar-audio.label}"
-            (bar-glyph :icon {bar-audio.icon}))
+          (bar-glyph :icon {net.icon})
+          (bar-glyph :icon {bar-audio.icon})
           (box :class "bar-bat ${bar-bat.state}"
             (bar-stat :icon {bar-bat.icon} :text {bar-bat.label})))))))
 

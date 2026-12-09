@@ -27,11 +27,11 @@
 ;; GNOME quick toggle: a pill whose main part toggles and, for toggles with a
 ;; menu, a separate arrow that opens it. `icon` is a file name in icons/ without
 ;; .svg; the on state swaps in its green -active twin.
-(defwidget qs-toggle [icon title sub on onclick ?menu ?busy ?tip ?onrightclick]
+(defwidget qs-toggle [icon title sub on onclick ?menu ?busy ?onrightclick]
   (box :class "qs-toggle${on ? " on" : ""}${(busy ?: false) ? " busy" : ""}${qs-view != "" && qs-view == menu ? " open" : ""}${(menu ?: "") != "" ? " has-menu" : ""}"
        :orientation "h" :space-evenly false :hexpand true
     (eventbox :cursor "pointer" :hexpand true
-      (button :class "qs-toggle-main" :tooltip {tip ?: ""}
+      (button :class "qs-toggle-main"
               :onclick onclick
               :onrightclick {onrightclick ?: "true"}
         (box :orientation "h" :space-evenly false :spacing 12
@@ -42,15 +42,14 @@
             (label :class "qs-toggle-sub" :xalign 0 :limit-width 15 :text sub)))))
     (eventbox :cursor "pointer" :visible {(menu ?: "") != ""}
       (button :class "qs-toggle-arrow"
-              :tooltip {qs-view == menu ? "Close" : "More"}
               :onclick "~/.config/eww/scripts/kw-qs.sh view ${menu} &"
         (box :class "qs-arrow-glyph" :valign "center"
              :style "background-image: url('${EWW_CONFIG_DIR}/icons/caret-${qs-view == menu ? "down" : "right"}.svg');")))))
 
 ;; Round icon button in the top row.
-(defwidget qs-round [icon tip onclick ?open]
+(defwidget qs-round [icon onclick ?open]
   (eventbox :cursor "pointer" :valign "center"
-    (button :class "qs-round${(open ?: false) ? " open" : ""}" :tooltip tip :onclick onclick
+    (button :class "qs-round${(open ?: false) ? " open" : ""}" :onclick onclick
       (box :class "qs-round-glyph" :valign "center"
            :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');"))))
 
@@ -104,15 +103,14 @@
 (defwidget qs-top []
   (box :class "qs-top" :orientation "h" :space-evenly false :spacing 8
     (box :class "qs-bat" :orientation "h" :space-evenly false :spacing 10 :hexpand true :valign "center"
-         :tooltip {bat-detail.health > 0 ? "Battery health ${bat-detail.health}%" : ""}
       (box :class "qs-bat-icon" :valign "center" :style "background-image: url('${bar-bat.icon}');")
       (box :orientation "v" :space-evenly false :valign "center"
         (label :class "qs-bat-pct${bat-detail.charging ? " charging" : ""}" :xalign 0 :text {bar-bat.label})
         (label :class "qs-bat-sub" :xalign 0 :limit-width 28
                :text {bat-detail.time != "" ? bat-detail.time : bat-detail.status})))
-    (qs-round :icon "lock-key" :tip "Lock screen"
+    (qs-round :icon "lock-key"
               :onclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.local/bin/kw-lock) &")
-    (qs-round :icon "power" :tip "Suspend, restart or power off" :open {qs-view == "power"}
+    (qs-round :icon "power" :open {qs-view == "power"}
               :onclick "~/.config/eww/scripts/kw-qs.sh view power &")))
 
 ;; --- menus -------------------------------------------------------------------------
@@ -144,7 +142,7 @@
       (label :class "qs-sub-hint" :valign "center"
              :text {net.scanning && (kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "Scanning…" : ""})
       (eventbox :cursor "pointer" :valign "center" :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
-        (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}" :tooltip "Scan again"
+        (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}"
                 :onclick "~/.config/eww/scripts/wifi/wifi-action.sh rescan &"
           (box :class "wifi-icon-btn-glyph" :valign "center"
                :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
@@ -174,7 +172,7 @@
       (box :class "bt-pulse${bt.scanning ? " on" : ""}" :valign "center")
       (label :class "qs-sub-hint" :valign "center" :text {bt.scanning ? "Searching…" : ""})
       (eventbox :cursor "pointer" :valign "center" :visible {bt.on}
-        (button :class "wifi-icon-btn" :tooltip "Search again"
+        (button :class "wifi-icon-btn"
                 :onclick "~/.config/eww/scripts/bt/bt-action.sh rescan &"
           (box :class "wifi-icon-btn-glyph" :valign "center"
                :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
@@ -209,7 +207,6 @@
                    :on {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
                    :busy {net.busy != "" || kw-wifi-busy != ""}
                    :sub {!(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "Off" : (net.busy != "" || kw-wifi-busy != "") ? "Connecting…" : net.conn.ssid != "" ? net.conn.ssid : "Not connected"}
-                   :tip {net.tip}
                    :onclick "~/.config/eww/scripts/wifi/wifi-action.sh toggle-radio ${(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "off" : "on"} &")
         (qs-toggle :icon "bt-bluetooth" :title "Bluetooth" :menu "bt"
                    :on {bt.on}
@@ -227,31 +224,26 @@
         (qs-toggle :icon "moon" :title "Eye comfort"
                    :on {eye-state.state == "connected"}
                    :sub {eye-state.state == "connected" ? (eye-state.detail ?: "On") : "Off"}
-                   :tip "Warm screen, no blue light"
                    :onclick "~/.config/eww/scripts/eye-comfort-toggle.sh; sleep 0.2 && ~/.config/eww/scripts/kw-refresh.sh eye"))
       (box :visible {qs-view == "profile"} :orientation "v" (qs-profile-menu))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "shield-check" :title "VPN"
                    :on {vpn.class == "connected"} :busy {vpn.class == "connecting"}
                    :sub {vpn.class == "connecting" ? "Connecting…" : vpn.class == "connected" ? (vpn.detail ?: "On") : "Off"}
-                   :tip "${vpn.tooltip} (right-click: settings)"
                    :onclick "~/.config/eww/scripts/vpn-toggle.sh; ~/.config/eww/scripts/kw-refresh.sh vpn"
                    :onrightclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/vpn.sh settings) &")
         (qs-toggle :icon "cloud-check" :title "WARP"
                    :on {warp.class == "connected"} :busy {warp.class == "connecting"}
                    :sub {warp.class == "connecting" ? "Connecting…" : warp.class == "connected" ? "On" : "Off"}
-                   :tip {warp.tooltip}
                    :onclick "~/.config/eww/scripts/warp-toggle.sh"))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "gauge" :title "Data saver"
                    :on {metered.class == "connected"}
                    :sub {metered.class == "connected" ? "On" : "Off"}
-                   :tip {metered.tooltip}
                    :onclick "~/.config/eww/scripts/metered.sh toggle &")
         (qs-toggle :icon "monitor" :title "TV mode"
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
-                   :tip "Screen off, stay awake, stop charging. Super+Shift+T exits"
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))))
 
 ;; --- windows -------------------------------------------------------------------------

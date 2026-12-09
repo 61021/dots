@@ -356,8 +356,6 @@ class BtWatch:
         # Connected controllers for the bar chip; battery tint follows the laptop's (bar/battery.sh).
         pads = [{"bat": r["bat"], "state": "critical" if 0 <= r["bat"] <= 10 else "low" if 0 <= r["bat"] <= 25 else ""}
                 for r in connected if r["icon"] == "game-controller"]
-        pad_tip = "\n".join(f"{r['name']}: {r['bat']}%" if r["bat"] >= 0 else r["name"]
-                             for r in connected if r["icon"] == "game-controller")
         hot = {
             "on": on,
             "scanning": bool(self.scanning and on),
@@ -367,7 +365,6 @@ class BtWatch:
             "count": len(connected),
             "summary": connected[0]["name"] if len(connected) == 1 else f"{len(connected)} devices" if connected else "",
             "pads": pads,
-            "pad_tip": pad_tip,
         }
         return hot, {"mine": mine, "nearby": nearby[:NEARBY_MAX]}
 

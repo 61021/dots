@@ -24,15 +24,15 @@
                :visible {bar-player.artist != ""}))
       (box :class "kw-media-controls" :orientation "h" :space-evenly false :spacing 4 :halign "start"
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn" :tooltip "Previous"
+          (button :class "kw-media-btn"
                   :onclick "playerctl previous &"
                   :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-back.svg');"))
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn kw-media-play" :tooltip {bar-player.status == "Playing" ? "Pause" : "Play"}
+          (button :class "kw-media-btn kw-media-play"
                   :onclick "playerctl play-pause &"
                   :style "background-image: url('${EWW_CONFIG_DIR}/icons/${bar-player.status == "Playing" ? "pause" : "play"}-ink.svg');"))
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn" :tooltip "Next"
+          (button :class "kw-media-btn"
                   :onclick "playerctl next &"
                   :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-forward.svg');"))))))
 
@@ -40,7 +40,7 @@
 ;; Click dismisses the group from history.
 (defwidget dm-notif [n]
   (eventbox :cursor "pointer"
-    (button :class "dm-notif" :tooltip "Dismiss"
+    (button :class "dm-notif"
             :onclick "(for id in ${n.ids}; do dunstctl history-rm $id; done; ~/.config/eww/scripts/kw-refresh.sh notif) &"
       (box :orientation "v" :space-evenly false :spacing 2
         (box :orientation "h" :space-evenly false :spacing 6
@@ -71,12 +71,11 @@
         (label :class "dm-foot-sub" :xalign 0
                :text {dnd-state.state == "connected" ? "Showing" : dnd-state.detail != "" ? "Paused, ${dnd-state.detail}" : "Paused"}))
       (eventbox :cursor "pointer" :valign "center" :visible {arraylength(notif-hist) > 0}
-        (button :class "dm-clear" :tooltip "Clear all notifications"
+        (button :class "dm-clear"
                 :onclick "(dunstctl history-clear; ~/.config/eww/scripts/kw-refresh.sh notif) &"
           (label :text "Clear")))
       (eventbox :cursor "pointer" :valign "center"
         (button :class "kw-switch${dnd-state.state == "connected" ? " on" : ""}"
-                :tooltip {dnd-state.state == "connected" ? "Pause notifications" : "Show notifications"}
                 :onclick "dunstctl set-paused toggle; ~/.config/eww/scripts/kw-refresh.sh dnd"
           (box :class "kw-switch-knob" :halign "start" :valign "center"))))))
 

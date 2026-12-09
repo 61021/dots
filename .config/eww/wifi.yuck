@@ -22,7 +22,6 @@
 (defwidget wifi-row [ap busy]
   (eventbox :cursor "pointer"
     (button :class "wifi-row${busy ? " busy" : ""}${kw-wifi-forget == ap.ssid ? " armed" : ""}"
-            :tooltip {kw-wifi-forget == ap.ssid ? "Right-click again to forget" : ap.saved ? "Right-click to forget this network" : ""}
             :onclick "~/.config/eww/scripts/wifi/wifi-action.sh row-click '${replace(ap.ssid, "'", "'\"'\"'")}' ${ap.saved} ${ap.sec} ${ap.eap} '${ap.uuid}' &"
             :onrightclick "~/.config/eww/scripts/wifi/wifi-action.sh forget '${replace(ap.ssid, "'", "'\"'\"'")}' ${ap.saved} ${ap.uuids} &"
       (box :orientation "h" :space-evenly false :spacing 10
@@ -35,14 +34,14 @@
 
 (defwidget wifi-connected []
   (box :orientation "v" :space-evenly false
-    (box :class "wifi-conn" :visible {net.conn.ssid != ""} :tooltip {net.tip}
+    (box :class "wifi-conn" :visible {net.conn.ssid != ""}
          :orientation "h" :space-evenly false :spacing 10
       (wifi-signal :icon {net.conn.icon} :active true)
       (box :orientation "v" :space-evenly false :halign "start" :hexpand true :valign "center"
         (label :class "wifi-conn-name" :halign "start" :limit-width 24 :text {net.conn.ssid})
         (label :class "wifi-conn-sub" :halign "start" :text {net.conn.sub}))
       (eventbox :cursor "pointer" :valign "center"
-        (button :class "wifi-icon-btn" :tooltip "Disconnect"
+        (button :class "wifi-icon-btn"
                 :onclick "~/.config/eww/scripts/wifi/wifi-action.sh disconnect '${net.conn.uuid}' &"
           (box :class "wifi-icon-btn-glyph" :valign "center"
                :style "background-image: url('${EWW_CONFIG_DIR}/icons/x.svg');"))))

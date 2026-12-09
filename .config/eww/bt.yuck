@@ -5,7 +5,7 @@
 ;; never rebuilds the list.
 ;; -----------------------------------------------------------------------------
 
-(deflisten bt :initial '{"on":false,"scanning":false,"busy":"","act":"","err":"","count":0,"summary":"","pads":[],"pad_tip":""}'
+(deflisten bt :initial '{"on":false,"scanning":false,"busy":"","act":"","err":"","count":0,"summary":"","pads":[]}'
   "~/.config/eww/scripts/bt/bt-listen.py")
 (defvar bt-list '{"mine":[],"nearby":[]}')
 ;; Device armed for forgetting: the first right-click arms, a second within 3s forgets.
@@ -21,7 +21,6 @@
 (defwidget bt-row [d mine]
   (eventbox :cursor "pointer"
     (button :class "bt-row${d.conn ? " conn" : ""}${bt.busy == d.path ? " busy" : ""}${kw-bt-forget == d.path ? " armed" : ""}"
-            :tooltip {kw-bt-forget == d.path ? "Right-click again to forget" : !mine ? "Pair and connect" : d.conn ? "Click to disconnect, right-click to forget" : "Click to connect, right-click to forget"}
             :onclick "~/.config/eww/scripts/bt/bt-action.sh ${!mine ? "pair" : d.conn ? "disconnect" : "connect"} '${d.path}' &"
             :onrightclick "${mine ? "~/.config/eww/scripts/bt/bt-action.sh forget '${d.path}' &" : ""}"
       (box :orientation "h" :space-evenly false :spacing 12
