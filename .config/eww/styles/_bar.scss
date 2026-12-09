@@ -7,7 +7,9 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   margin: 8px 18px 0 18px;
-  padding: 0 5px;
+  /* No inset: the pills already fill the bar's height, so the end pills sit
+     flush as its caps (radius 11 = the bar's 12 minus its border). */
+  padding: 0;
   color: $fg-0;
   font-family: $font-sans;
   font-size: 13px;
@@ -56,7 +58,7 @@
   background: rgba(255, 255, 255, 0.04);
   background-image: none;
   border: none;
-  border-radius: 9px;
+  border-radius: 11px;
   box-shadow: none;
   outline: none;
   padding: 5px 12px;
@@ -105,7 +107,7 @@
 }
 
 .bar-launcher {
-  @include chip(9px, 0 11px);
+  @include chip(11px, 0 11px);
   background: rgba(255, 255, 255, 0.04);
   min-height: 28px;
   &:hover {
