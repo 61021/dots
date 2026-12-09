@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Bluetooth state for the kw-bt panel, straight from BlueZ over D-Bus.
 
-Event-driven: BlueZ's object-manager signals, no polling and no bluetoothctl.
+Event-driven: BlueZ's object-manager signals, no polling and no bluetoothctl. The one
+exception is a gamepad's battery, which its kernel driver reports and nothing signals:
+it is re-read once a minute while such a pad is connected.
 The bar's device chips use `bt` too, so this runs as long as the bar does.
 Two outputs, like nm-listen.py, so a busy flag or RSSI tick never rebuilds rows:
 
@@ -31,6 +33,8 @@ DEBOUNCE_MS = 100
 SCAN_CAP_S = 180
 ERR_CLEAR_S = 5
 NEARBY_MAX = 8
+PSU = "/sys/class/power_supply"
+BAT_POLL_S = 60
 
 ICONS = {
     "input-gaming": ("game-controller", "Game controller"),
@@ -59,6 +63,19 @@ AGENT_XML = """
 """
 
 
+def kernel_battery(address):
+    """Charge of a pad whose driver (hid-playstation, hid-nintendo, hid-sony) names its battery after the address."""
+    addr = address.lower()
+    for name in os.listdir(PSU) if addr else []:
+        if addr in name:
+            try:
+                with open(os.path.join(PSU, name, "capacity")) as f:
+                    return int(f.read())
+            except (OSError, ValueError):
+                return None
+    return None
+
+
 def nearness(rssi):
     """RSSI bucket: rows sort strongest first without reshuffling on every tick."""
     if rssi is None:
@@ -84,6 +101,8 @@ class BtWatch:
         self.err_timer = None
         self.pairing = ""
         self.pending = None
+        self.kernel_bat = False
+        self.bat_tick = None
         self.last_hot = self.last_list = None
         self.register_agent()
         self.open_fifo()
@@ -307,6 +326,8 @@ class BtWatch:
         if hot["on"] and self.panel_open and not self.scanning and not self.capped:
             self.start_scan()  # adapter came up (or back) while the panel is open
             hot, rows = self.compute()
+        if self.kernel_bat and self.bat_tick is None:
+            self.bat_tick = GLib.timeout_add_seconds(BAT_POLL_S, self.on_bat_tick)
         if hot != self.last_hot:
             self.last_hot = hot
             print(json.dumps(hot, separators=(",", ":"), ensure_ascii=False), flush=True)
@@ -316,12 +337,20 @@ class BtWatch:
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return False
 
+    def on_bat_tick(self):
+        if not self.kernel_bat:
+            self.bat_tick = None
+            return False
+        self.schedule()
+        return True
+
     def compute(self):
         adapter = self.adapter()
         on = bool(adapter is not None and self.prop(adapter, "Powered", False))
         if not on and self.scanning:
             self.stop_scan()
         mine, nearby = [], []
+        self.kernel_bat = False
         for obj in self.manager.get_objects() if on else []:
             dev = obj.get_interface("org.bluez.Device1")
             if dev is None:
@@ -329,6 +358,9 @@ class BtWatch:
             icon, kind = ICONS.get(self.prop(dev, "Icon", ""), ("bluetooth", "Device"))
             connected = bool(self.prop(dev, "Connected", False))
             battery = self.prop(obj.get_interface("org.bluez.Battery1"), "Percentage")
+            if battery is None and connected:
+                battery = kernel_battery(self.prop(dev, "Address", ""))
+                self.kernel_bat |= battery is not None
             row = {
                 "path": obj.get_object_path(),
                 "name": self.prop(dev, "Alias", "") or self.prop(dev, "Address", ""),
