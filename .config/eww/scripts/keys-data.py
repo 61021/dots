@@ -11,12 +11,14 @@ import re
 import subprocess
 
 MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
-KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG", "XF86Launch3": "Aura", "XF86Launch4": "Fan"}
+KEYS = {"XF86Sleep": "F11", "XF86TouchpadToggle": "F10", "slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG", "XF86Launch3": "Aura", "XF86Launch4": "Fan"}
 # keys that send their own modifiers: the cap replaces the whole combo
 CODES = {201: "Copilot"}
 # a lone modifier tap: the modifier cap alone says it
 TAPS = {"Super_L"}
 OR = "or"
+# top-row keys that need Fn on the G14
+FN_KEYS = {"XF86Sleep", "XF86TouchpadToggle"}
 MAX_COMBOS = 2
 
 # (pattern on the description, row label, key cap that replaces the family)
@@ -46,7 +48,7 @@ COLUMNS = [
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
     ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
-                "Lock screen", "Next power profile", "Keyboard light on or off", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
+                "Lock screen", "Touchpad on or off", "Next power profile", "Keyboard light on or off", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
 ]
 
 
@@ -69,7 +71,13 @@ def main() -> None:
         else:
             desc = LABELS.get(desc, desc)
             key = KEYS.get(key, key)
+        if key == "S" and {"Super", "Shift"} <= set(caps) and len(caps) > 2:
+            caps, key = [c for c in caps if c not in ("Super", "Shift")] + ["Fn"], "F6"  # the snip key sends Super+Shift+S
+        if b["key"] in FN_KEYS:
+            caps = caps + ["Fn"]
         combo = caps if key in TAPS else caps + [key]
+        if key == "S" and caps == ["Shift", "Super"]:
+            combos.setdefault(desc, []).append(["Fn", "F6"])  # the snip key itself
         if combo not in combos.setdefault(desc, []):
             combos[desc].append(combo)
     # a bind with a second way in (Super and the older ALT/Ctrl+Shift keys) lists both

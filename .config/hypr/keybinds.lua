@@ -150,9 +150,25 @@ hl.bind(mainMod .. " + CTRL + S",   hl.dsp.window.move({ workspace = "special:ma
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
 -- no toast on any of these (--silent; clipboard-only never has one), so the shutter plays from the bind
 hl.bind("CTRL + F12",    hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
+-- The G14 has no Print key. Its snip key (Fn+F6) sends Super+Shift+S, so modifiers on it pick
+-- the other shots: Ctrl+Fn+F6 region to file, Alt+Fn+F6 the screen, Ctrl+Alt+Fn+F6 a window.
+-- Print and Shift+Print below stay for external keyboards.
+hl.bind("CTRL + SUPER + SHIFT + S",       hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
+hl.bind("ALT + SUPER + SHIFT + S",        hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot the screen" })
+hl.bind("CTRL + ALT + SUPER + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a window" })
 hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot the screen" })
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a window" })
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
+-- The Sleep key (Fn+F11 on the G14) locks: logind ignores it (/etc/systemd/logind.conf.d/20-sleep-key.conf),
+-- so a stray press never suspends the laptop.
+hl.bind("XF86Sleep", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
+-- Touchpad key (Fn+F10): off and on again; a config reload turns it back on.
+local touchpadOn = true
+hl.bind("XF86TouchpadToggle", function()
+    touchpadOn = not touchpadOn
+    hl.device({ name = "asce1206:00-04f3:3315-touchpad", enabled = touchpadOn })
+    hl.exec_cmd("notify-send -a kw-notify -h string:x-dunst-stack-tag:touchpad \"Touchpad " .. (touchpadOn and "on" or "off") .. "\"")
+end, { description = "Touchpad on or off" })
 hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
 -- TV mode toggle; also the way OUT while the screen is off (binds still fire under dpms off).
 -- Three keys on purpose: it turns the screen off and stops charging.
