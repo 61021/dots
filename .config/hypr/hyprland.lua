@@ -359,7 +359,6 @@ end
 hl.bind("ALT + Tab", function() switchWindow(1) end, { description = "Next window" })
 hl.bind("ALT + SHIFT + Tab", function() switchWindow(-1) end, { description = "Previous window" })
 hl.bind("ALT + Alt_L", function() altTab = nil end, { release = true, non_consuming = true, description = "End window switch" })
-hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-overview.sh show"), { description = "Workspace overview" })
 
 -- Workspaces: Super+[0-9] goes there, Super+Shift+[0-9] sends the window
 for i = 1, 10 do

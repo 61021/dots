@@ -40,7 +40,7 @@ COLUMNS = [
     ("Windows", ["Close window", "Maximize window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",
                  "Move with the mouse", "Resize with the mouse"]),
-    ("Workspaces", ["Workspace overview", "Go to workspace", "Move window there", "Next or previous",
+    ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
     ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
                 "Lock screen", "Next power profile", "Keyboard light on or off", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),

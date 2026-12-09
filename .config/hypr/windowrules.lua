@@ -143,8 +143,8 @@ hl.layer_rule({
     order   = 2,
     no_anim = true,
 })
--- ── eww keys sheet (Super+/) and overview strip (Super+Tab) ──
--- Both take the shared layer motion. The sheet's dimmed backdrop only fades:
+-- ── eww keys sheet (Super+/) ───────────────────────────────
+-- It takes the shared layer motion. Its dimmed backdrop only fades:
 -- a full-screen dim must not slide.
 hl.layer_rule({
     name      = "kw-keys-bg",
