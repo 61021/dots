@@ -18,7 +18,7 @@
                   (label :class "kw-keys-desc" :text {r.desc} :xalign 0 :hexpand true :show-truncated false)
                   (box :orientation "h" :space-evenly false :spacing 3 :halign "end" :valign "center"
                     (for k in {r.keys}
-                      (label :class "kw-kbd" :text k :show-truncated false))))))))))))
+                      (label :class {k == "or" ? "kw-keys-or" : "kw-kbd"} :text k :show-truncated false))))))))))))
 
 (defwindow kw-keys
   :stacking "overlay"

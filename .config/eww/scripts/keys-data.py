@@ -14,6 +14,10 @@ MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
 KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG", "XF86Launch3": "Aura", "XF86Launch4": "Fan"}
 # keys that send their own modifiers: the cap replaces the whole combo
 CODES = {201: "Copilot"}
+# a lone modifier tap: the modifier cap alone says it
+TAPS = {"Super_L"}
+OR = "or"
+MAX_COMBOS = 2
 
 # (pattern on the description, row label, key cap that replaces the family)
 FAMILIES = [
@@ -49,6 +53,7 @@ COLUMNS = [
 def main() -> None:
     binds = json.loads(subprocess.run(["hyprctl", "binds", "-j"], capture_output=True, text=True).stdout or "[]")
     rows: dict[str, list[str]] = {}
+    combos: dict[str, list[list[str]]] = {}
     for b in binds:
         key = b["key"]
         if key.startswith("XF86") and key not in KEYS:
@@ -64,7 +69,12 @@ def main() -> None:
         else:
             desc = LABELS.get(desc, desc)
             key = KEYS.get(key, key)
-        rows.setdefault(desc, caps + [key])
+        combo = caps if key in TAPS else caps + [key]
+        if combo not in combos.setdefault(desc, []):
+            combos[desc].append(combo)
+    # a bind with a second way in (Super and the older ALT/Ctrl+Shift keys) lists both
+    for desc, found in combos.items():
+        rows[desc] = [cap for i, c in enumerate(found[:MAX_COMBOS]) for cap in ([OR] if i else []) + c]
 
     columns = []
     for title, wanted in COLUMNS:

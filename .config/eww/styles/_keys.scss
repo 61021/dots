@@ -39,6 +39,13 @@
   min-width: 10px;
 }
 
+/* "or" between a bind's two combos: plain muted text, no key cap */
+.kw-keys-or {
+  color: $fg-1;
+  font-size: 11px;
+  padding: 0 3px;
+}
+
 .kw-keys-dim {
   background-color: rgba(0, 0, 0, 0.62);
 }

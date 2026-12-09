@@ -23,12 +23,12 @@ local mainMod = "SUPER"
 
 -- Open
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
--- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
-hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
 -- The pre-Super keys stay too (Khaled, 2026-12-09). Ctrl+Shift+Return shadows kitty's own new-window key.
 hl.bind("CTRL + SHIFT + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
 hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
+-- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
+hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
 hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
 hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-calendar.sh"), { description = "Calendar" })
