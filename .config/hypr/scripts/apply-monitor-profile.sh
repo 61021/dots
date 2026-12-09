@@ -11,8 +11,10 @@ set -euo pipefail
 WORK_ORDER=("HDMI-A-1" "DP-1" "DP-2")
 
 batch=()
+# hl.monitor merges into the output's previous rule, so each rule states disabled and mirror:
+# otherwise a screen switched off (work mode, Fn+F9) or mirrored stays that way.
 push() {
-  batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4 })")
+  batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\" })")
 }
 
 mons_json="$(hyprctl -j monitors all)"
