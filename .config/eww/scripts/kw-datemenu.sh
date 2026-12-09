@@ -15,10 +15,10 @@ surfaces() { # <namespace regex>
 }
 
 if [ "${1:-}" = "close" ] || [ "$(surfaces '^kw-dm$')" -gt 0 ]; then
-  # Lift and fade first (styles/_datemenu.scss, 160ms): a closed surface keeps its last frame.
+  # Lift and fade first (styles/_datemenu.scss, 110ms): a closed surface keeps its last frame.
   eww update dm-anim=out dm-open=false 9>&- >/dev/null 2>&1 || true
   dunstctl rule kw-dm-quiet disable >/dev/null 2>&1 || true
-  sleep 0.15
+  sleep 0.09
   eww close kw-dm kw-dm-bg 9>&- >/dev/null 2>&1 || true
   eww update dm-anim='' 9>&- >/dev/null 2>&1 || true
   for _ in $(seq 1 12); do

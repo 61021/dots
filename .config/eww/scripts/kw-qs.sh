@@ -56,14 +56,14 @@ set_view() { # <view>; "" folds the open menu
 }
 
 close() {
-  # The card lifts and fades for 160ms (styles/_qs.scss) before the window goes:
+  # The card lifts and fades for 110ms (styles/_qs.scss) before the window goes:
   # a closed surface keeps its last frame, so the motion has to finish first.
   upd qs-anim=out qs-open=false
   local t0; t0=$(date +%s%N)
   dunstctl rule kw-qs-quiet disable >/dev/null 2>&1 || true
   local v; v=$(current_view)
   [ -n "$v" ] && leave "$v"
-  local left=$(( 170 - ($(date +%s%N) - t0) / 1000000 ))
+  local left=$(( 115 - ($(date +%s%N) - t0) / 1000000 ))
   [ "$left" -gt 0 ] && sleep "0.$(printf '%03d' "$left")"
   eww close kw-qs kw-qs-bg kw-wifi-pw 9>&- >/dev/null 2>&1 || true
   upd qs-anim='' qs-view='' power-arm='' kw-bt-forget='' kw-wifi-forget='' \

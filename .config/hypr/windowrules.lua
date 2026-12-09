@@ -122,7 +122,7 @@ hl.layer_rule({
 -- invisible click-outside backdrop below it (order 2) that never animates.
 -- The cards are 80% black over a blur. ignore_alpha keeps the clear rest of
 -- the surface sharp; at 0.75 the blur also drops the moment a card starts
--- its 160ms fade out, instead of popping off halfway through it.
+-- its fade out, instead of popping off halfway through it.
 hl.layer_rule({
     name         = "kw-qs",
     match        = { namespace = "^kw-qs$" },

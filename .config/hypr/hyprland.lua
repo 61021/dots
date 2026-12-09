@@ -214,13 +214,13 @@ hl.animation({ leaf = "fade",             enabled = true, speed = 1.1, bezier = 
 -- leave animations", "enter should not enter from the center it should enter
 -- from the top"). Hyprland 0.57 can't move a layer a few pixels: slide starts at
 -- the screen edge and popin scales from the centre. The eww menus add a 10px
--- drop of their own in GTK (styles/_qs.scss). In 160ms; out 150ms, eased so the
--- fade still shows.
+-- drop of their own in GTK (styles/_qs.scss). In 120ms; out 120ms, eased so the
+-- fade still shows (Khaled, 2026-12-09, at 160/150ms: "too slow").
 hl.curve("layerOut", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
-hl.animation({ leaf = "layers",           enabled = true, speed = 1.6, bezier = "md3_decel", style = "fade" })
-hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.5, bezier = "layerOut",  style = "fade" })
-hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.6, bezier = "md3_decel" })
-hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.5, bezier = "layerOut" })
+hl.animation({ leaf = "layers",           enabled = true, speed = 1.2, bezier = "md3_decel", style = "fade" })
+hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = "layerOut",  style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.2, bezier = "md3_decel" })
+hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.2, bezier = "layerOut" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 1.3, bezier = "easeOutExpo", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.1,   bezier = "md3_decel",   style = "slidevert" })
 
