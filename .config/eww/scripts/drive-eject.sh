@@ -2,7 +2,7 @@
 # Eject an external drive from Quick settings: unmount each partition, then power
 # the drive off so it can be unplugged.  drive-eject.sh <disk> <name>
 # A mount owned by a systemd unit (the archive drive's /mnt/archive) stops through
-# that unit; polkit asks for the password unless polkit/50-kw-drives.rules is installed.
+# that unit, password-free once polkit/50-kw-drives.rules is installed.
 disk=$1 name=${2:-Drive}
 S=~/.config/eww/scripts
 act() { eww update "drive-act={\"disk\":\"$disk\",\"text\":\"$1\"}" >/dev/null 2>&1 || true; }
@@ -19,9 +19,10 @@ while read -r part mp; do
   [ -n "$mp" ] || continue
   unit=$(systemd-escape -p --suffix=mount "$mp")
   if [ -n "$(systemctl show -P FragmentPath "$unit" 2>/dev/null)" ]; then
-    # A password dialog can't be reached under the menu's backdrop.
-    pkcheck --action-id org.freedesktop.systemd1.manage-units --process $$ \
-      --detail unit "$unit" --detail verb stop >/dev/null 2>&1 || "$S/kw-qs.sh" close
+    systemctl stop --no-ask-password "$unit" 2>/dev/null && continue
+    # Without polkit/50-kw-drives.rules it needs a password, and its dialog can't
+    # be reached under the menu's backdrop.
+    "$S/kw-qs.sh" close
     systemctl stop "$unit" 2>/dev/null && continue
   else
     udisksctl unmount -b "$part" >/dev/null 2>&1 && continue
