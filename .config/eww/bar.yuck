@@ -31,7 +31,7 @@
       (for ws in bar-workspaces
         (eventbox :cursor "pointer" :visible {ws.monitor == monitor}
           (button :class "bar-ws-btn${ws.active ? " active" : ws.urgent ? " urgent" : ""}"
-                  :onclick "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
+                  :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
             (box :orientation "h" :space-evenly false :spacing 5 :halign "center" :valign "center"
               (for icon in {ws.icons}
                 (box :class "bar-ws-app" :valign "center" :style "background-image: url('${icon}');"))
@@ -42,7 +42,7 @@
   (box :orientation "h" :space-evenly false :spacing 6 :halign "start" :valign "center"
     (eventbox :cursor "pointer"
       (button :class "bar-launcher"
-              :onclick "rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi &"
+              :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi &"
         (label :class "bar-launcher-text" :text "KW" :show-truncated false)))
     (bar-workspaces :monitor monitor)))
 
@@ -64,7 +64,7 @@
     (systray :class "bar-tray" :spacing 8 :icon-size 16 :prepend-new true)
     (eventbox :cursor "pointer" :visible {bar-audio.mic_muted}
       (button :class "bar-stat-btn bar-mic" :tooltip "Microphone is muted. Click to unmute."
-              :onclick "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
+              :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
         (box :class "bar-icon" :valign "center"
              :style "background-image: url('${EWW_CONFIG_DIR}/icons/microphone-slash-alert.svg');")))
     (eventbox :cursor "pointer"
@@ -93,10 +93,13 @@
             (bar-stat :icon {bar-bat.icon} :text {bar-bat.label})))))))
 
 (defwidget kw-bar [monitor]
-  (centerbox :class "kw-bar" :orientation "h"
-    (bar-left :monitor monitor)
-    (bar-center)
-    (bar-right)))
+  ;; Like GNOME's panel, a click anywhere on the bar closes an open menu; its
+  ;; buttons close it too before doing their own thing.
+  (eventbox :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}true"
+    (centerbox :class "kw-bar" :orientation "h"
+      (bar-left :monitor monitor)
+      (bar-center)
+      (bar-right))))
 
 ;; --- window ------------------------------------------------------------------
 
