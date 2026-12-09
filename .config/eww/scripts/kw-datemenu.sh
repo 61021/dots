@@ -14,7 +14,13 @@ surfaces() { # <namespace regex>
   hyprctl -j layers 2>/dev/null | jq --arg re "$1" '[.. | objects | select((.namespace? // "") | test($re))] | length' 2>/dev/null || echo 0
 }
 
-if [ "${1:-}" = "close" ] || [ "$(surfaces '^kw-dm$')" -gt 0 ]; then
+# One hyprctl round trip: "<kw-dm surfaces> <kw-qs surfaces> <focused monitor>".
+read -r DM_OPEN QS_OPEN MON <<<"$(
+  [ "${1:-}" = close ] && echo "1 0 0" || hyprctl -j --batch 'layers;monitors' 2>/dev/null | jq -s -r '
+    def n(re): [.[0] | .. | objects | select((.namespace? // "") | test(re))] | length;
+    "\(n("^kw-dm$")) \(n("^kw-qs$")) \([.[1] | to_entries[] | select(.value.focused)][0].key // 0)"' 2>/dev/null || echo "0 0 0")"
+
+if [ "$DM_OPEN" -gt 0 ]; then
   # Lift and fade first (styles/_datemenu.scss, 110ms): a closed surface keeps its last frame.
   eww update dm-anim=out dm-open=false 9>&- >/dev/null 2>&1 || true
   dunstctl rule kw-dm-quiet disable >/dev/null 2>&1 || true
@@ -30,7 +36,7 @@ if [ "${1:-}" = "close" ] || [ "$(surfaces '^kw-dm$')" -gt 0 ]; then
 fi
 
 # Quick settings fades out while this one drops in.
-[ "$(surfaces '^kw-qs$')" -gt 0 ] && { "$S/kw-qs.sh" close 9>&- >/dev/null 2>&1 & }
+[ "$QS_OPEN" -gt 0 ] && { "$S/kw-qs.sh" close 9>&- >/dev/null 2>&1 & }
 dunstctl rule kw-dm-quiet enable >/dev/null 2>&1 || true
 # Fresh month (back to today), list and switch state before the first frame,
 # gathered in parallel; the polls take over after.
@@ -39,7 +45,7 @@ tmp=$(mktemp -d)
 "$S/bar/calendar-data.py" print >"$tmp/cal" 9>&- 2>/dev/null &
 "$S/kw-notif-history.sh" 12 >"$tmp/notif" 9>&- 2>/dev/null &
 "$S/kw-state.sh" dnd >"$tmp/dnd" 9>&- 2>/dev/null &
-mon_id="$(hyprctl -j monitors | jq -r '[to_entries[] | select(.value.focused)][0].key // 0')"
+mon_id=$MON
 wait
 cal=$(<"$tmp/cal") notif=$(<"$tmp/notif") dnd=$(<"$tmp/dnd")
 rm -rf "$tmp"

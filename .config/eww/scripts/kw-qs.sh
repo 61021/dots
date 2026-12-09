@@ -24,6 +24,12 @@ BT_FLAG="${XDG_RUNTIME_DIR:-/tmp}/kw-bt.open"
 surfaces() { # <namespace regex>
   hyprctl -j layers 2>/dev/null | jq --arg re "$1" '[.. | objects | select((.namespace? // "") | test($re))] | length' 2>/dev/null || echo 0
 }
+# One hyprctl round trip for the open path: "<kw-qs surfaces> <kw-dm surfaces> <focused monitor>".
+state() {
+  hyprctl -j --batch 'layers;monitors' 2>/dev/null | jq -s -r '
+    def n(re): [.[0] | .. | objects | select((.namespace? // "") | test(re))] | length;
+    "\(n("^kw-qs$")) \(n("^kw-dm$")) \([.[1] | to_entries[] | select(.value.focused)][0].key // 0)"' 2>/dev/null || echo "0 0 0"
+}
 signal_net() { kill "-$1" "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null || true; }
 upd() { eww update "$@" 9>&- >/dev/null 2>&1 || true; }
 
@@ -78,12 +84,11 @@ close() {
 open() { # [view]
   local view=${1:-}
   # The date menu fades out while this one drops in.
-  [ "$(surfaces '^kw-dm$')" -gt 0 ] && { "$S/kw-datemenu.sh" close 9>&- >/dev/null 2>&1 & }
+  [ "$DM_OPEN" -gt 0 ] && { "$S/kw-datemenu.sh" close 9>&- >/dev/null 2>&1 & }
   dunstctl rule kw-qs-quiet enable 9>&- >/dev/null 2>&1 &
   # A menu view must be set before the window builds; the bar's lit state can follow it.
   [ -n "$view" ] && upd qs-open=true qs-view="$view"
-  local mon_id open_err
-  mon_id="$(hyprctl -j monitors | jq -r '[to_entries[] | select(.value.focused)][0].key // 0')"
+  local mon_id=$MON open_err
   # A reply slower than the CLI's 100ms timeout still opens the menu; only an unreachable daemon is a failure.
   open_err=$(eww --no-daemonize open-many --arg "kw-qs-bg:mon=$mon_id" --arg "kw-qs:mon=$mon_id" kw-qs-bg kw-qs 9>&- 2>&1 >/dev/null || true)
   case $open_err in
@@ -98,10 +103,11 @@ open() { # [view]
   return 0
 }
 
-is_open() { [ "$(surfaces '^kw-qs$')" -gt 0 ]; }
+is_open() { [ "$QS_OPEN" -gt 0 ]; }
 
+[ "${1:-}" = close ] && { close; exit 0; }
+read -r QS_OPEN DM_OPEN MON <<<"$(state)"
 case "${1:-}" in
-  close) close ;;
   view) is_open && set_view "${2:-}" ;;
   wifi|bt)
     if ! is_open; then open "$1"
