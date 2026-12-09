@@ -55,12 +55,28 @@ end, { description = "Claude (Copilot key)" })
 -- G14 top-row keys, each doing what its label says (captured 2026-12-09):
 -- ROG (M4, XF86Launch1) opens the control center as Armoury Crate would, Shift+ROG is
 -- game mode; the fan key (Fn+F5, XF86Launch4) steps the asusd power profile, which asusd
--- resets to its AC/battery default on the next plug event; Aura (Fn+F4, XF86Launch3)
--- switches the keyboard light off and back on.
+-- resets to its AC/battery default on the next plug event.
 hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
 hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
-hl.bind("XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })
+hl.bind("SHIFT + XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })
+
+-- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours, never red. asusd keeps
+-- the colour across reboots; the state file only remembers the place in the cycle.
+local KBD_COLOURS = { "ffffff", "ffb300", "00d492", "00e5ff", "2979ff", "7c4dff", "ff00ff" } -- white, amber, green, cyan, blue, violet, magenta
+local KBD_STATE = os.getenv("HOME") .. "/.local/state/kw-kbd-colour"
+hl.bind("XF86Launch3", function()
+    local f = io.open(KBD_STATE, "r")
+    local i = f and tonumber(f:read("l")) or 1
+    if f then f:close() end
+    i = i % #KBD_COLOURS + 1
+    f = io.open(KBD_STATE, "w")
+    if f then
+        f:write(i, "\n")
+        f:close()
+    end
+    hl.exec_cmd("asusctl aura effect static -c " .. KBD_COLOURS[i])
+end, { description = "Next keyboard color" })
 
 -- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { description = "Close window" })

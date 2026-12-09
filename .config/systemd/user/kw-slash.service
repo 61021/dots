@@ -1,5 +1,5 @@
 [Unit]
-Description=Lid Slash bar follows charging, music, power profile, notifications and jobs; keyboard stays static (kw-slash)
+Description=Lid Slash bar follows charging, music, power profile, notifications and jobs (kw-slash)
 
 [Service]
 ExecStart=%h/.local/bin/kw-slash daemon

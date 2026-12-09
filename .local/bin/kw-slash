@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""kw-slash: the G14's lid Slash bar follows system events; the keyboard stays one static colour.
+"""kw-slash: the G14's lid Slash bar follows system events.
 
   kw-slash daemon                        arbiter (kw-slash.service)
   kw-slash flash notify|attention|done|fail
@@ -11,7 +11,7 @@
 
 The highest active layer wins: flash > busy > charging > music > profile.
 Edit LOOKS to restyle a layer; slash modes come from `asusctl slash list`.
-The keyboard is set once at start (KEYBOARD) and never reacts.
+The keyboard is never touched: the Aura key (Fn+F4, keybinds.lua) picks its colour.
 """
 
 import json
@@ -23,7 +23,6 @@ import sys
 
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "kw-slash.sock")
 
-KEYBOARD = ["static", "-c", "ffffff"]  # white, the system accent; he dislikes red
 LOOKS = {
     "power-saver": "Phantom",
     "balanced": "Bounce",
@@ -235,7 +234,6 @@ class Daemon:
         GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, self.stop)
         GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self.stop)
 
-        subprocess.run(["asusctl", "aura", "effect", *KEYBOARD], capture_output=True, timeout=5)
         self.read_players()
         self.read_power()
         self.loop = GLib.MainLoop()
