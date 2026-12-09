@@ -11,7 +11,7 @@ import re
 import subprocess
 
 MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
-KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG"}
+KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG", "XF86Launch3": "Aura", "XF86Launch4": "Fan"}
 # keys that send their own modifiers: the cap replaces the whole combo
 CODES = {201: "Copilot"}
 HIDDEN = {"End window switch"}
@@ -28,7 +28,6 @@ FAMILIES = [
 LABELS = {
     "Open terminal": "Terminal",
     "Claude (Copilot key)": "Claude",
-    "Next power profile (ROG key)": "Next power profile",
     "Move window to scratchpad": "Move to scratchpad",
     "Screenshot a region to file": "Region to file",
     "Screenshot a region to clipboard": "Region to clipboard",
@@ -44,7 +43,7 @@ COLUMNS = [
     ("Workspaces", ["Workspace overview", "Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
     ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
-                "Lock screen", "Next power profile", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
+                "Lock screen", "Next power profile", "Keyboard light on or off", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
 ]
 
 

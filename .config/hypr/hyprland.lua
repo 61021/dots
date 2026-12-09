@@ -303,10 +303,15 @@ hl.bind("SUPER + SHIFT + code:201", function()
     end
 end, { description = "Claude (Copilot key)" })
 
--- ROG key (M4, XF86Launch1): next asusd power profile, Armoury Crate style.
--- asusd still applies its AC/battery default on the next plug event.
-hl.bind("XF86Launch1", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile (ROG key)" })
+-- G14 top-row keys, each doing what its label says (captured 2026-12-09):
+-- ROG (M4, XF86Launch1) opens the control center as Armoury Crate would, Shift+ROG is
+-- game mode; the fan key (Fn+F5, XF86Launch4) steps the asusd power profile, which asusd
+-- resets to its AC/battery default on the next plug event; Aura (Fn+F4, XF86Launch3)
+-- switches the keyboard light off and back on.
+hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
+hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
+hl.bind("XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })
 
 -- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
