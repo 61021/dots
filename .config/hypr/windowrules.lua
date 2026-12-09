@@ -100,6 +100,13 @@ hl.window_rule({
     center = true,
 })
 
+-- Blur is on only for the eww menus; no window gets it.
+hl.window_rule({
+    name    = "no-window-blur",
+    match   = { class = ".*" },
+    no_blur = true,
+})
+
 -- ── Screenshot overlays (slurp, hyprpicker) ──────────────────
 -- grim fires the instant slurp exits; an animated close leaves the
 -- sliding overlay baked into the PNG as a gray band.
@@ -114,10 +121,14 @@ hl.layer_rule({
 -- (= below), so order 1 keeps a menu under the bar, and the shared layer
 -- motion (hyprland.lua) makes it drop out from behind it. Each menu has an
 -- invisible click-outside backdrop below it (order 2) that never animates.
+-- The cards are 80% black over a blur; ignore_alpha keeps the clear rest of
+-- the surface from blurring the screen.
 hl.layer_rule({
-    name  = "kw-qs",
-    match = { namespace = "^kw-qs$" },
-    order = 1,
+    name         = "kw-qs",
+    match        = { namespace = "^kw-qs$" },
+    order        = 1,
+    blur         = true,
+    ignore_alpha = 0.3,
 })
 hl.layer_rule({
     name    = "kw-qs-bg",
@@ -126,9 +137,11 @@ hl.layer_rule({
     no_anim = true,
 })
 hl.layer_rule({
-    name  = "kw-dm",
-    match = { namespace = "^kw-dm$" },
-    order = 1,
+    name         = "kw-dm",
+    match        = { namespace = "^kw-dm$" },
+    order        = 1,
+    blur         = true,
+    ignore_alpha = 0.3,
 })
 hl.layer_rule({
     name    = "kw-dm-bg",
