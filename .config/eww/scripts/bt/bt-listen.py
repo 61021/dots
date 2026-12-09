@@ -36,6 +36,8 @@ ERR_CLEAR_S = 5
 NEARBY_MAX = 8
 PSU = "/sys/class/power_supply"
 BAT_POLL_S = 60
+# GameSir pads in DualShock 4 mode send 0 in the report's battery field (5% forever, even on a cable).
+NO_BATTERY = {"D0:56:80:64:2F:53", "D0:56:80:B8:FB:EA"}
 
 ICONS = {
     "input-gaming": ("game-controller", "Game controller"),
@@ -359,8 +361,9 @@ class BtWatch:
             icon, kind = ICONS.get(self.prop(dev, "Icon", ""), ("bluetooth", "Device"))
             connected = bool(self.prop(dev, "Connected", False))
             battery = self.prop(obj.get_interface("org.bluez.Battery1"), "Percentage")
-            if battery is None and connected:
-                battery = kernel_battery(self.prop(dev, "Address", ""))
+            address = self.prop(dev, "Address", "")
+            if battery is None and connected and address not in NO_BATTERY:
+                battery = kernel_battery(address)
                 self.kernel_bat = True
             row = {
                 "path": obj.get_object_path(),
