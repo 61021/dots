@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# kw-heat: a critical toast when the CPU stays at HOT °C or above for HOLD seconds, once per hot
-# spell (it re-arms below COOL). Critical toasts also pulse the keyboard red through kw-slash.
+# kw-heat: when the CPU stays at HOT °C or above for HOLD seconds, switch to the Quiet profile and
+# send a critical toast, once per hot spell (it re-arms below COOL). Critical toasts also pulse
+# the keyboard red through kw-slash. Nobody may see the toast (lid shut in away mode), so the
+# profile change is the real protection.
 HOT=95 COOL=85 HOLD=30 STEP=5
 
 sensor=
@@ -15,8 +17,12 @@ while sleep "$STEP"; do
     if [ "$t" -ge "$HOT" ]; then
         hot=$((hot + STEP))
         if [ "$armed" = 1 ] && [ "$hot" -ge "$HOLD" ]; then
+            note="Close heavy apps or check the vents."
+            if [ "$(asusctl profile get | sed -n 's/^Active profile: //p')" != Quiet ]; then
+                asusctl profile set Quiet >/dev/null && note="Switched to the Quiet profile to cool down."
+            fi
             notify-send -u critical -a kw-heat -i "$HOME/.config/dunst/icons/thermometer-hot.svg" \
-                "CPU overheating (${t}°C)" "Above ${HOT}°C for ${HOLD} seconds. Close heavy apps or check the vents."
+                "CPU overheating (${t}°C)" "Above ${HOT}°C for ${HOLD} seconds. $note"
             armed=0
         fi
     else
