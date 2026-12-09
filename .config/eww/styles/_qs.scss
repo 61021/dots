@@ -4,7 +4,7 @@
 
 $qs-w: 372px;
 
-.kw-qs {
+.qs-card {
   background-color: $bg-0;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 22px;
@@ -186,7 +186,7 @@ $qs-w: 372px;
 }
 
 /* A menu is open: everything but its own toggle steps back, as in GNOME. */
-.kw-qs.sub-open .qs-toggle:not(.open) {
+.qs-card.sub-open .qs-toggle:not(.open) {
   opacity: 0.45;
 }
 

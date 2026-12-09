@@ -200,7 +200,7 @@
 ;; --- layout ------------------------------------------------------------------------
 
 (defwidget kw-qs []
-  (box :class "kw-qs${qs-view != "" ? " sub-open" : ""}" :orientation "v" :space-evenly false :spacing 10
+  (box :class "qs-card${qs-view != "" ? " sub-open" : ""}" :valign "start" :orientation "v" :space-evenly false :spacing 10
     (qs-top)
     (box :visible {qs-view == "power"} :orientation "v" (qs-power-menu))
     (box :class "qs-grid" :orientation "v" :space-evenly false :spacing 8
@@ -258,13 +258,20 @@
 
 ;; `mon` = hyprctl monitor index, passed by kw-qs.sh through `open-many --arg`
 ;; so the menu and its backdrop open in one daemon round trip.
+;; The surface has a fixed height and the card grows inside it: a layer surface
+;; that resizes with its content gets stretched by Hyprland on every menu open
+;; and fold. The clear part under the card closes the menu like the backdrop.
 (defwindow kw-qs [mon]
   :monitor mon
   :stacking "fg"
   :focusable false
   :namespace "kw-qs"
-  :geometry (geometry :x "18px" :y "6px" :anchor "top right")
-  (kw-qs))
+  :geometry (geometry :x "18px" :y "6px" :height "850px" :anchor "top right")
+  (box :orientation "v" :space-evenly false
+    (kw-qs)
+    (eventbox :class "kw-backdrop" :vexpand true
+              :onclick "~/.config/eww/scripts/kw-qs.sh close &"
+      (box :vexpand true))))
 
 ;; Invisible click-outside backdrop under the menu (layer rule order 2).
 (defwindow kw-qs-bg [mon]
