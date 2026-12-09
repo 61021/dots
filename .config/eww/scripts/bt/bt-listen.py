@@ -19,6 +19,7 @@ keeps handling everything else) and only says yes to the device being paired.
 import json
 import os
 import subprocess
+import sys
 
 from gi.repository import Gio, GLib
 
@@ -371,6 +372,9 @@ class BtWatch:
         return hot, {"mine": mine, "nearby": nearby[:NEARBY_MAX]}
 
     def run(self):
+        # The bar keeps this listener alive; quit with eww instead of idling as an orphan.
+        GLib.io_add_watch(sys.stdout.fileno(), GLib.PRIORITY_DEFAULT,
+                          GLib.IOCondition.HUP | GLib.IOCondition.ERR, lambda *_: self.loop.quit())
         if self.panel_open:
             self.start_scan()
         self.flush()
