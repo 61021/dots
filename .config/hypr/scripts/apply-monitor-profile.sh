@@ -17,6 +17,16 @@ push() {
   batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\" })")
 }
 
+# The TCL TV crops every TV mode (its Overscan switch is locked on HDMI); 1440p120 is a PC
+# mode it shows whole, at 4K's UI size (Khaled, 2026-12-09).
+ext() {
+  if [[ "$(echo "$mons_json" | jq -r --arg n "$1" '.[] | select(.name==$n) | .description')" == *"Beyond TV"* ]]; then
+    push "$1" "2560x1440@120" "$2" "1.333333"
+  else
+    push "$1" "preferred" "$2" "1.0"
+  fi
+}
+
 # A new layout ends any Fn+F9 display mode (display-mode.sh).
 rm -f "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/kw-display-mode"
 
@@ -31,7 +41,7 @@ case "$n" in
   1)
     push "eDP-1" "2880x1800@120" "0x0" "2.0"
     # Laptop is 2880/2 = 1440 logical wide, so the external sits at x=1440.
-    push "${externals[0]}" "preferred" "1440x0" "1.0"
+    ext "${externals[0]}" "1440x0"
     ;;
   *)
     # Park laptop far to the right so its tracked geometry doesn't collide
@@ -48,7 +58,7 @@ case "$n" in
     done
     x=0
     for ext in "${ordered[@]}"; do
-      push "$ext" "preferred" "${x}x0" "1.0"
+      ext "$ext" "${x}x0"
       # Advance by the external's actual logical width if known, else 1920.
       w=$(echo "$mons_json" | jq -r --arg n "$ext" '.[] | select(.name==$n) | .width // 1920')
       x=$((x + ${w:-1920}))
