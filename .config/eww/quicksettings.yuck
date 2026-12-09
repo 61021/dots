@@ -187,6 +187,29 @@
 
 ;; --- layout ------------------------------------------------------------------------
 
+;; External drives (scripts/bar/drives-listen.py): the row opens the drive in the
+;; file manager, the button ejects it (scripts/drive-eject.sh sets `drive-act`).
+(defvar drive-act '{"disk":"","text":""}')
+
+(defwidget qs-drives []
+  (box :class "qs-sub qs-drives" :orientation "v" :space-evenly false :spacing 2 :visible {arraylength(drives) > 0}
+    (for d in {drives}
+      (box :orientation "h" :space-evenly false :spacing 6
+        (eventbox :cursor "pointer" :hexpand true
+          (button :class "bt-row"
+                  :onclick {d.mount != "" ? "(~/.config/eww/scripts/kw-qs.sh close; xdg-open '${d.mount}') &" : "true"}
+            (box :orientation "h" :space-evenly false :spacing 12
+              (box :class "bt-dev" :valign "center"
+                (box :class "bt-dev-glyph ic-hard-drive" :hexpand true :vexpand true))
+              (box :orientation "v" :space-evenly false :hexpand true :valign "center"
+                (label :class "bt-row-name" :halign "start" :limit-width 24 :text {d.name})
+                (label :class "bt-row-sub${drive-act.disk == d.disk ? " busy" : ""}" :halign "start" :limit-width 30
+                       :text {drive-act.disk == d.disk ? drive-act.text : d.sub})))))
+        (eventbox :cursor "pointer" :valign "center"
+          (button :class "wifi-icon-btn qs-eject" :tooltip "Eject ${d.name}"
+                  :onclick "~/.config/eww/scripts/drive-eject.sh '${d.disk}' '${replace(d.name, "'", "")}' &"
+            (box :class "wifi-icon-btn-glyph ic-eject" :valign "center")))))))
+
 (defwidget kw-qs []
   (box :class "qs-card${qs-view != "" ? " sub-open" : ""}" :valign "start" :orientation "v" :space-evenly false :spacing 10
     (qs-top)
@@ -234,7 +257,8 @@
         (qs-toggle :icon "monitor" :title "TV mode"
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
-                   :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))))
+                   :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
+    (qs-drives)))
 
 ;; --- windows -------------------------------------------------------------------------
 

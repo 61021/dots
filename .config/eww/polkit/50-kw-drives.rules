@@ -1,0 +1,11 @@
+// Lets the desktop user eject the archive drive from Quick settings without a
+// password: start or stop mnt-archive.mount only, from the active local session.
+// Install: sudo install -m 644 ~/.config/eww/polkit/50-kw-drives.rules /etc/polkit-1/rules.d/
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      action.lookup("unit") == "mnt-archive.mount" &&
+      (action.lookup("verb") == "stop" || action.lookup("verb") == "start") &&
+      subject.user == "khaled" && subject.local && subject.active) {
+    return polkit.Result.YES;
+  }
+});

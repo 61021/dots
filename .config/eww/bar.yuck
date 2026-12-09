@@ -11,6 +11,7 @@
 (deflisten net :initial '{"icon":"/home/khaled/.config/eww/icons/wifi-x.svg","label":"--","tip":"","state":"offline","radio":true,"conn":{"ssid":"","signal":0,"icon":"wifi-none","sec":false,"band":"","ip":"","sub":""},"busy":"","scanning":false}' "~/.config/eww/scripts/net/nm-listen.py")
 (deflisten bar-audio  :initial '{"icon":"/home/khaled/.config/eww/icons/speaker-none.svg","label":"--","mic_muted":false}' "~/.config/eww/scripts/bar/audio-listen.sh")
 (deflisten bar-workspaces :initial "[]" "~/.config/eww/scripts/bar/workspaces.py")
+(deflisten drives :initial "[]" "~/.config/eww/scripts/bar/drives-listen.py")
 
 ;; --- building blocks ---------------------------------------------------------
 
@@ -73,13 +74,17 @@
               :onmiddleclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && ~/.local/bin/kw-sound -u audio-volume-change"
               :onrightclick "pavucontrol &"
         (box :orientation "h" :space-evenly false :spacing 12 :valign "center"
-          ;; Connected game controllers with their battery (scripts/bt/bt-listen.py).
-          (box :orientation "h" :space-evenly false :spacing 10 :visible {arraylength(bt.pads) > 0}
-            (for p in {bt.pads}
-              (box :class "bar-pad ${p.state}"
-                (bar-stat :icon "${EWW_CONFIG_DIR}/icons/bt-game-controller.svg" :text {p.bat >= 0 ? "${p.bat}%" : ""}))))
-          (box :visible {bt.count > arraylength(bt.pads)}
-            (bar-glyph :icon "${EWW_CONFIG_DIR}/icons/bluetooth.svg"))
+          ;; Every connected Bluetooth device (scripts/bt/bt-listen.py) and external drive (scripts/bar/drives-listen.py).
+          (box :orientation "h" :space-evenly false :spacing 10 :visible {arraylength(bt.devs) + arraylength(drives) > 0}
+            (for d in {bt.devs}
+              (box :class "bar-dev ${d.state}" :tooltip {d.bat >= 0 ? "${d.name}, ${d.bat}%" : d.name}
+                (box :visible {d.bat >= 0}
+                  (bar-stat :icon "${EWW_CONFIG_DIR}/icons/bt-${d.icon}.svg" :text "${d.bat}%"))
+                (box :visible {d.bat < 0}
+                  (bar-glyph :icon "${EWW_CONFIG_DIR}/icons/bt-${d.icon}.svg"))))
+            (for d in {drives}
+              (box :tooltip "${d.name}, ${d.sub}"
+                (bar-glyph :icon "${EWW_CONFIG_DIR}/icons/hard-drive.svg"))))
           (bar-glyph :icon {net.icon})
           (bar-glyph :icon {bar-audio.icon})
           (box :class "bar-bat ${bar-bat.state}"

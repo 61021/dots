@@ -5,7 +5,7 @@
 ;; never rebuilds the list.
 ;; -----------------------------------------------------------------------------
 
-(deflisten bt :initial '{"on":false,"scanning":false,"busy":"","act":"","err":"","count":0,"summary":"","pads":[]}'
+(deflisten bt :initial '{"on":false,"scanning":false,"busy":"","act":"","err":"","count":0,"summary":"","devs":[]}'
   "~/.config/eww/scripts/bt/bt-listen.py")
 (defvar bt-list '{"mine":[],"nearby":[]}')
 ;; Device armed for forgetting: the first right-click arms, a second within 3s forgets.

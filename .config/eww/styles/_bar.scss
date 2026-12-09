@@ -96,8 +96,8 @@
   }
 }
 
-/* Controller battery in the bar: same tints as the laptop battery */
-.bar-pad {
+/* Device battery in the bar: same tints as the laptop battery */
+.bar-dev {
   &.low .bar-text {
     color: $warning;
   }
