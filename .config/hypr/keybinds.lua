@@ -62,8 +62,6 @@ end, { description = "Claude (Copilot key)" })
 hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
 hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
-hl.bind("SHIFT + XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })
-
 -- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours; red is kept for kw-slash's
 -- danger flash, which restores the colour in the state file. asusd keeps it across reboots.
 local KBD_COLOURS = { "ffffff", "ffb300", "00d492", "00e5ff", "2979ff", "7c4dff", "ff00ff" } -- white, amber, green, cyan, blue, violet, magenta
