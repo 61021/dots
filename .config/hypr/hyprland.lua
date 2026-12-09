@@ -340,25 +340,47 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, descr
 
 -- Alt+Tab, Windows style: windows across every workspace in most-recently-used
 -- order. A tap goes to the last window; holding Alt and pressing Tab again walks
--- further back on the list taken at the first press, and releasing Alt ends it.
+-- further back on the list taken at the first press. The list holds addresses, not
+-- window handles: a handle of a closed window reads as nil. A 50ms poll of the Alt
+-- keys ends the hold, since a release bind can miss and leave a stale list behind.
 local altTab = nil
-local function switchWindow(step)
-    if not altTab then
-        local list = {}
-        for _, w in ipairs(hl.get_windows({ mapped = true })) do
-            if not w.hidden then list[#list + 1] = w end
-        end
-        table.sort(list, function(x, y) return x.focus_history_id < y.focus_history_id end)
-        altTab = { list = list, i = 0 }
+local altWatch
+altWatch = hl.timer(function()
+    if not (hl.is_key_down("Alt_L") or hl.is_key_down("Alt_R")) then
+        altTab = nil
+        altWatch:set_enabled(false)
     end
-    local n = #altTab.list
+end, { timeout = 50, type = "repeat" })
+altWatch:set_enabled(false)
+
+local function switchWindow(step)
+    local alive, list = {}, {}
+    for _, w in ipairs(hl.get_windows({ mapped = true })) do
+        if not w.hidden and w.address then
+            alive[w.address] = true
+            list[#list + 1] = { address = w.address, order = w.focus_history_id }
+        end
+    end
+    if not altTab then
+        table.sort(list, function(x, y) return x.order < y.order end)
+        altTab = { addrs = {}, i = 0 }
+        for k, w in ipairs(list) do altTab.addrs[k] = w.address end
+        altWatch:set_enabled(true)
+    end
+    -- windows closed mid-hold drop out; the index keeps pointing at the same neighbour
+    for k = #altTab.addrs, 1, -1 do
+        if not alive[altTab.addrs[k]] then
+            table.remove(altTab.addrs, k)
+            if k - 1 <= altTab.i then altTab.i = altTab.i - 1 end
+        end
+    end
+    local n = #altTab.addrs
     if n < 2 then return end
     altTab.i = (altTab.i + step) % n
-    hl.dispatch(hl.dsp.focus({ window = "address:" .. altTab.list[altTab.i + 1].address }))
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. altTab.addrs[altTab.i + 1] }))
 end
 hl.bind("ALT + Tab", function() switchWindow(1) end, { description = "Next window" })
 hl.bind("ALT + SHIFT + Tab", function() switchWindow(-1) end, { description = "Previous window" })
-hl.bind("ALT + Alt_L", function() altTab = nil end, { release = true, non_consuming = true, description = "End window switch" })
 
 -- Workspaces: Super+[0-9] goes there, Super+Shift+[0-9] sends the window
 for i = 1, 10 do
