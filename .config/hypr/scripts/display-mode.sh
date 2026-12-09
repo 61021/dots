@@ -14,6 +14,11 @@ if [ "${#ext[@]}" -ne 1 ]; then
     exit 0
 fi
 e=${ext[0]}
+# The TCL TV shows only cinema 4K uncropped (apply-monitor-profile.sh).
+emode=preferred escale=1.0
+if hyprctl -j monitors all | jq -e --arg n "$e" '.[] | select(.name == $n) | .description | contains("Beyond TV")' >/dev/null; then
+    emode=4096x2160@59.94 escale=2.0
+fi
 # hl.monitor merges into the previous rule, so every rule states disabled and mirror.
 laptop='hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[0x0]], scale = 2.0, disabled = false, mirror = "" })'
 
@@ -48,7 +53,7 @@ case $mode in
 hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[auto]], scale = 1.0, disabled = false, mirror = [[eDP-1]] })" >/dev/null
         label="Mirrored" ;;
     external)
-        hyprctl eval "hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[0x0]], scale = 1.0, disabled = false, mirror = \"\" })
+        hyprctl eval "hl.monitor({ output = [[$e]], mode = [[$emode]], position = [[0x0]], scale = $escale, disabled = false, mirror = \"\" })
 hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[99999x0]], scale = 2.0, disabled = false, mirror = \"\" })" >/dev/null
         lit "$e"
         hyprctl eval 'hl.monitor({ output = [[eDP-1]], disabled = true })' >/dev/null
