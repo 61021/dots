@@ -3,6 +3,6 @@
 -- (hypr.conf next to this file is the old hyprlang copy, kept for rollback)
 
 return {
-    active_border   = "rgba(ffffff0f)",
+    active_border   = "rgba(ffffff33)", -- border-hard: the focused window stands out
     inactive_border = "rgba(ffffff0f)",
 }
