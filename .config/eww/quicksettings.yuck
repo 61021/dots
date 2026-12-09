@@ -8,6 +8,8 @@
 
 (defvar qs-open false)
 (defvar qs-view "")
+;; The card's drop and lift (styles/_qs.scss): "" while it maps, then in, then out.
+(defvar qs-anim "")
 ;; Destructive power action armed by a first click (kw-power.sh): reboot | poweroff.
 (defvar power-arm "")
 
@@ -212,7 +214,7 @@
             (box :class "wifi-icon-btn-glyph ic-eject" :valign "center")))))))
 
 (defwidget kw-qs []
-  (box :class "qs-card${qs-view != "" ? " sub-open" : ""}" :valign "start" :orientation "v" :space-evenly false :spacing 10
+  (box :class "qs-card ${qs-anim}${qs-view != "" ? " sub-open" : ""}" :valign "start" :orientation "v" :space-evenly false :spacing 10
     (qs-top)
     (box :visible {qs-view == "power"} :orientation "v" (qs-power-menu))
     (box :class "qs-grid" :orientation "v" :space-evenly false :spacing 8
@@ -268,12 +270,14 @@
 ;; The surface has a fixed height and the card grows inside it: a layer surface
 ;; that resizes with its content gets stretched by Hyprland on every menu open
 ;; and fold. The clear part under the card closes the menu like the backdrop.
+;; It starts 4px behind the bar so the card drops out from under it (the card's
+;; 10px top margin puts it 6px below the bar at rest).
 (defwindow kw-qs [mon]
   :monitor mon
   :stacking "fg"
   :focusable false
   :namespace "kw-qs"
-  :geometry (geometry :x "18px" :y "6px" :height "850px" :anchor "top right")
+  :geometry (geometry :x "18px" :y "-4px" :height "850px" :anchor "top right")
   (box :orientation "v" :space-evenly false
     (kw-qs)
     (eventbox :class "kw-backdrop" :vexpand true

@@ -7,6 +7,8 @@
 ;; -----------------------------------------------------------------------------
 
 (defvar dm-open false)
+;; The card's drop and lift (styles/_datemenu.scss): "" while it maps, then in, then out.
+(defvar dm-anim "")
 
 (defpoll notif-hist :interval "2s" :initial "[]" "~/.config/eww/scripts/kw-notif-history.sh 12")
 (defpoll dnd-state  :interval "20s" :initial '{"state":"connected","detail":""}' "~/.config/eww/scripts/kw-state.sh dnd")
@@ -75,18 +77,19 @@
           (box :class "kw-switch-knob" :halign "start" :valign "center"))))))
 
 (defwidget kw-dm []
-  (box :class "kw-dm" :orientation "h" :space-evenly false
+  (box :class "dm-card ${dm-anim}" :orientation "h" :space-evenly false
     (dm-notifications)
     (box :class "dm-sep")
     (box :class "dm-right" :orientation "v" :space-evenly false
       (kw-calendar))))
 
+;; 4px behind the bar, like kw-qs: the card drops out from under it.
 (defwindow kw-dm [mon]
   :monitor mon
   :stacking "fg"
   :focusable false
   :namespace "kw-dm"
-  :geometry (geometry :x "0" :y "6px" :anchor "top center")
+  :geometry (geometry :x "0" :y "-4px" :anchor "top center")
   (kw-dm))
 
 (defwindow kw-dm-bg [mon]

@@ -118,17 +118,17 @@ hl.layer_rule({
 
 -- ── eww Quick settings + date menu: GNOME-style menus ────────
 -- Same layer as the bar (top). Hyprland renders higher `order` FIRST
--- (= below), so order 1 keeps a menu under the bar, and the shared layer
--- motion (hyprland.lua) makes it drop out from behind it. Each menu has an
+-- (= below), so order 1 keeps a menu under the bar. Each menu has an
 -- invisible click-outside backdrop below it (order 2) that never animates.
--- The cards are 80% black over a blur; ignore_alpha keeps the clear rest of
--- the surface from blurring the screen.
+-- The cards are 80% black over a blur. ignore_alpha keeps the clear rest of
+-- the surface sharp; at 0.75 the blur also drops the moment a card starts
+-- its 160ms fade out, instead of popping off halfway through it.
 hl.layer_rule({
     name         = "kw-qs",
     match        = { namespace = "^kw-qs$" },
     order        = 1,
     blur         = true,
-    ignore_alpha = 0.3,
+    ignore_alpha = 0.75,
 })
 hl.layer_rule({
     name    = "kw-qs-bg",
@@ -141,7 +141,7 @@ hl.layer_rule({
     match        = { namespace = "^kw-dm$" },
     order        = 1,
     blur         = true,
-    ignore_alpha = 0.3,
+    ignore_alpha = 0.75,
 })
 hl.layer_rule({
     name    = "kw-dm-bg",

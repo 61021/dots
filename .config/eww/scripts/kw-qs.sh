@@ -56,11 +56,17 @@ set_view() { # <view>; "" folds the open menu
 }
 
 close() {
+  # The card lifts and fades for 160ms (styles/_qs.scss) before the window goes:
+  # a closed surface keeps its last frame, so the motion has to finish first.
+  upd qs-anim=out qs-open=false
+  local t0; t0=$(date +%s%N)
   dunstctl rule kw-qs-quiet disable >/dev/null 2>&1 || true
   local v; v=$(current_view)
   [ -n "$v" ] && leave "$v"
+  local left=$(( 170 - ($(date +%s%N) - t0) / 1000000 ))
+  [ "$left" -gt 0 ] && sleep "0.$(printf '%03d' "$left")"
   eww close kw-qs kw-qs-bg kw-wifi-pw 9>&- >/dev/null 2>&1 || true
-  upd qs-open=false qs-view='' power-arm='' kw-bt-forget='' kw-wifi-forget='' \
+  upd qs-anim='' qs-view='' power-arm='' kw-bt-forget='' kw-wifi-forget='' \
       kw-wifi-prompt='' kw-wifi-error='' kw-wifi-busy=''
   for _ in $(seq 1 12); do
     [ "$(surfaces '^kw-qs')" -eq 0 ] && return 0
@@ -71,7 +77,8 @@ close() {
 
 open() { # [view]
   local view=${1:-}
-  [ "$(surfaces '^kw-dm$')" -gt 0 ] && { "$S/kw-datemenu.sh" close 9>&- || true; }
+  # The date menu fades out while this one drops in.
+  [ "$(surfaces '^kw-dm$')" -gt 0 ] && { "$S/kw-datemenu.sh" close 9>&- >/dev/null 2>&1 & }
   dunstctl rule kw-qs-quiet enable 9>&- >/dev/null 2>&1 &
   # A menu view must be set before the window builds; the bar's lit state can follow it.
   [ -n "$view" ] && upd qs-open=true qs-view="$view"
@@ -85,7 +92,8 @@ open() { # [view]
       setsid -f "$S/kw-bar-launch.sh" 9>&- >/dev/null 2>&1
       exit 1 ;;
   esac
-  [ -z "$view" ] && upd qs-open=true
+  # Only once the window has mapped, so the card has a first frame to drop from.
+  if [ -z "$view" ]; then upd qs-anim=in qs-open=true; else upd qs-anim=in; fi
   [ -n "$view" ] && enter "$view"
   return 0
 }

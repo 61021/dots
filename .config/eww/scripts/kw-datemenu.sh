@@ -15,9 +15,12 @@ surfaces() { # <namespace regex>
 }
 
 if [ "${1:-}" = "close" ] || [ "$(surfaces '^kw-dm$')" -gt 0 ]; then
+  # Lift and fade first (styles/_datemenu.scss, 160ms): a closed surface keeps its last frame.
+  eww update dm-anim=out dm-open=false 9>&- >/dev/null 2>&1 || true
   dunstctl rule kw-dm-quiet disable >/dev/null 2>&1 || true
+  sleep 0.15
   eww close kw-dm kw-dm-bg 9>&- >/dev/null 2>&1 || true
-  eww update dm-open=false 9>&- >/dev/null 2>&1 || true
+  eww update dm-anim='' 9>&- >/dev/null 2>&1 || true
   for _ in $(seq 1 12); do
     [ "$(surfaces '^kw-dm')" -eq 0 ] && exit 0
     sleep 0.1
@@ -26,7 +29,8 @@ if [ "${1:-}" = "close" ] || [ "$(surfaces '^kw-dm$')" -gt 0 ]; then
   exit 0
 fi
 
-[ "$(surfaces '^kw-qs$')" -gt 0 ] && { "$S/kw-qs.sh" close 9>&- || true; }
+# Quick settings fades out while this one drops in.
+[ "$(surfaces '^kw-qs$')" -gt 0 ] && { "$S/kw-qs.sh" close 9>&- >/dev/null 2>&1 & }
 dunstctl rule kw-dm-quiet enable >/dev/null 2>&1 || true
 # Fresh month (back to today), list and switch state before the first frame,
 # gathered in parallel; the polls take over after.
@@ -50,4 +54,6 @@ case $open_err in
     setsid -f "$S/kw-bar-launch.sh" 9>&- >/dev/null 2>&1
     exit 1 ;;
 esac
+# Only once the window has mapped, so the card has a first frame to drop from.
+eww update dm-anim=in 9>&- >/dev/null 2>&1 || true
 exit 0
