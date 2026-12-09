@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fn+F9 (it sends Super+P): with one external screen, step through extend -> mirror ->
 # external only -> laptop only, like Windows' Project menu. Extend is the automatic layout,
-# and a hotplug returns to it (apply-monitor-profile.sh clears the state file).
+# and a hotplug returns to it (apply-monitor-profile.sh clears the state file). With a mode as
+# the argument it applies that mode without a toast (monitor-watch.py, after a config reload).
 set -euo pipefail
 dir=$(dirname "$0")
 state="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/kw-display-mode"
@@ -16,11 +17,15 @@ e=${ext[0]}
 # hl.monitor merges into the previous rule, so every rule states disabled and mirror.
 laptop='hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[0x0]], scale = 2.0, disabled = false, mirror = "" })'
 
-case "$(cat "$state" 2>/dev/null || echo extend)" in
-    extend) mode=mirror ;;
-    mirror) mode=external ;;
-    external) mode=laptop ;;
-    *) mode=extend ;;
+case "${1:-}" in
+    extend | mirror | external | laptop) mode=$1 ;;
+    *)
+        case "$(cat "$state" 2>/dev/null || echo extend)" in
+            extend) mode=mirror ;;
+            mirror) mode=external ;;
+            external) mode=laptop ;;
+            *) mode=extend ;;
+        esac ;;
 esac
 
 # A screen goes off only once the other is lit: switching off the only lit screen while the
@@ -57,4 +62,4 @@ hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[99999x0]], scal
 esac
 echo "$mode" >"$state"
 [ "$mode" = extend ] || ~/.config/eww/scripts/kw-bar-launch.sh >/dev/null 2>&1 || true
-toast "$label"
+[ -n "${1:-}" ] || toast "$label"

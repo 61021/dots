@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-apply the monitor profile whenever Hyprland adds/removes a monitor."""
+"""Re-apply the monitor profile whenever Hyprland adds/removes a monitor or reloads its config."""
 import json
 import os
 import socket
@@ -9,7 +9,8 @@ import time
 from pathlib import Path
 
 SCRIPT = Path.home() / ".config/hypr/scripts/apply-monitor-profile.sh"
-EVENTS = ("monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2")
+MODE_SCRIPT = SCRIPT.with_name("display-mode.sh")
+EVENTS = {"monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"}
 
 applied_set = None
 
@@ -60,6 +61,19 @@ def apply():
         log(f"apply stderr: {r.stderr.strip()}")
 
 
+def reapply(sig, runtime):
+    try:
+        mode = Path(f"{runtime}/hypr/{sig}/kw-display-mode").read_text().strip()
+    except OSError:
+        mode = "extend"
+    if mode in ("mirror", "external", "laptop"):
+        log(f"config reloaded; restoring display mode {mode}")
+        subprocess.run([str(MODE_SCRIPT), mode], capture_output=True, text=True)
+    else:
+        log("config reloaded; re-applying the profile")
+        apply()
+
+
 def main():
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
     runtime = os.environ.get("XDG_RUNTIME_DIR")
@@ -75,22 +89,27 @@ def main():
 
     buf = b""
     while True:
-        chunk = s.recv(4096)
+        chunk = s.recv(65536)
         if not chunk:
             break
         buf += chunk
-        while b"\n" in buf:
-            line, buf = buf.split(b"\n", 1)
-            event = line.decode("utf-8", "replace").split(">>", 1)[0]
-            if event in EVENTS:
-                # Our own apply disables/enables eDP-1 and fires these too; the
-                # connected set only changes on a real hotplug, so compare that.
+        *lines, buf = buf.split(b"\n")
+        # Events queued while we were busy arrive in one read: act once per batch, not once per
+        # event, or a mode switch's three events and a reload queue up ~15 s of settling.
+        events = {line.decode("utf-8", "replace").split(">>", 1)[0] for line in lines}
+        if "configreloaded" in events:
+            # A reload drops every rule set through `hyprctl eval`: mirror and single-screen
+            # modes revert, and with two externals the laptop panel comes back on.
+            settle(quiet=0.5)
+            reapply(sig, runtime)
+        if events & EVENTS:
+            # Our own apply disables/enables eDP-1 and fires these too; the
+            # connected set only changes on a real hotplug, so compare that.
+            settle()
+            while monitor_set() != applied_set:
+                log(f"hotplug: set changed {applied_set} -> {monitor_set()}")
+                apply()
                 settle()
-                while monitor_set() != applied_set:
-                    log(f"event: {event}; set changed {applied_set} -> {monitor_set()}")
-                    apply()
-                    settle()
-
 
 if __name__ == "__main__":
     main()
