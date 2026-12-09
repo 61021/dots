@@ -16,8 +16,8 @@
 (defvar kw-wifi-forget "")
 
 (defwidget wifi-signal [icon ?active]
-  (box :class "wifi-signal" :valign "center"
-       :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}${active ? "-active" : ""}.svg'), url('${EWW_CONFIG_DIR}/icons/wifi-track.svg');"))
+  (box :class "wifi-signal ic-wifi-track" :valign "center"
+    (box :class "wifi-signal ic-${icon}${active ? "-active" : ""}")))
 
 (defwidget wifi-row [ap busy]
   (eventbox :cursor "pointer"
@@ -29,8 +29,7 @@
         (label :class "wifi-row-name" :halign "start" :hexpand true :limit-width 26 :text {ap.ssid})
         (label :class "wifi-row-status${kw-wifi-forget == ap.ssid ? " armed" : ""}"
                :text {kw-wifi-forget == ap.ssid ? "Forget?" : busy ? "Connecting…" : ""})
-        (box :class "wifi-row-lock" :valign "center" :visible {ap.sec && !busy && kw-wifi-forget != ap.ssid}
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/lock-key.svg');")))))
+        (box :class "wifi-row-lock ic-lock-key" :valign "center" :visible {ap.sec && !busy && kw-wifi-forget != ap.ssid})))))
 
 (defwidget wifi-connected []
   (box :orientation "v" :space-evenly false
@@ -43,11 +42,9 @@
       (eventbox :cursor "pointer" :valign "center"
         (button :class "wifi-icon-btn"
                 :onclick "~/.config/eww/scripts/wifi/wifi-action.sh disconnect '${net.conn.uuid}' &"
-          (box :class "wifi-icon-btn-glyph" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/x.svg');"))))
+          (box :class "wifi-icon-btn-glyph ic-x" :valign "center"))))
     (box :class "wifi-conn" :visible {net.state == "wired"} :orientation "h" :space-evenly false :spacing 10
-      (box :class "wifi-signal" :valign "center"
-           :style "background-image: url('${EWW_CONFIG_DIR}/icons/plugs-connected-active.svg');")
+      (box :class "wifi-signal ic-plugs-connected-active" :valign "center")
       (box :orientation "v" :space-evenly false :halign "start" :hexpand true :valign "center"
         (label :class "wifi-conn-name" :halign "start" :text "Wired")
         (label :class "wifi-conn-sub" :halign "start" :text "Connected by cable")))

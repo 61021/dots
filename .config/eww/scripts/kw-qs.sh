@@ -72,8 +72,9 @@ close() {
 open() { # [view]
   local view=${1:-}
   [ "$(surfaces '^kw-dm$')" -gt 0 ] && { "$S/kw-datemenu.sh" close 9>&- || true; }
-  dunstctl rule kw-qs-quiet enable >/dev/null 2>&1 || true
-  upd qs-open=true qs-view="$view"
+  dunstctl rule kw-qs-quiet enable 9>&- >/dev/null 2>&1 &
+  # A menu view must be set before the window builds; the bar's lit state can follow it.
+  [ -n "$view" ] && upd qs-open=true qs-view="$view"
   local mon_id open_err
   mon_id="$(hyprctl -j monitors | jq -r '[to_entries[] | select(.value.focused)][0].key // 0')"
   # A reply slower than the CLI's 100ms timeout still opens the menu; only an unreachable daemon is a failure.
@@ -84,6 +85,7 @@ open() { # [view]
       setsid -f "$S/kw-bar-launch.sh" 9>&- >/dev/null 2>&1
       exit 1 ;;
   esac
+  [ -z "$view" ] && upd qs-open=true
   [ -n "$view" ] && enter "$view"
   return 0
 }

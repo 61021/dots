@@ -15,8 +15,8 @@
 (defwidget dm-media []
   (box :class "kw-media" :orientation "h" :space-evenly false :spacing 12
        :visible {bar-player.status != ""}
-    (box :class "kw-media-art${bar-player.art != "" ? "" : " empty"}" :valign "center"
-         :style "background-image: url('${bar-player.art != "" ? bar-player.art : EWW_CONFIG_DIR + "/icons/music-notes.svg"}');")
+    (box :class "kw-media-art${bar-player.art != "" ? "" : " empty ic-music-notes"}" :valign "center"
+         :style {bar-player.art != "" ? "background-image: url('${bar-player.art}');" : ""})
     (box :orientation "v" :space-evenly false :spacing 6 :hexpand true :valign "center"
       (box :orientation "v" :space-evenly false :spacing 1
         (label :class "kw-media-title"  :text {bar-player.title}  :limit-width 28 :show-truncated true :xalign 0)
@@ -24,17 +24,14 @@
                :visible {bar-player.artist != ""}))
       (box :class "kw-media-controls" :orientation "h" :space-evenly false :spacing 4 :halign "start"
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn"
-                  :onclick "playerctl previous &"
-                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-back.svg');"))
+          (button :class "kw-media-btn ic-skip-back"
+                  :onclick "playerctl previous &"))
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn kw-media-play"
-                  :onclick "playerctl play-pause &"
-                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/${bar-player.status == "Playing" ? "pause" : "play"}-ink.svg');"))
+          (button :class "kw-media-btn kw-media-play ic-${bar-player.status == "Playing" ? "pause" : "play"}-ink"
+                  :onclick "playerctl play-pause &"))
         (eventbox :cursor "pointer"
-          (button :class "kw-media-btn"
-                  :onclick "playerctl next &"
-                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-forward.svg');"))))))
+          (button :class "kw-media-btn ic-skip-forward"
+                  :onclick "playerctl next &"))))))
 
 ;; One card per notification group (same app + title collapse with a count).
 ;; Click dismisses the group from history.
@@ -47,8 +44,7 @@
           (label :class "dm-notif-app" :xalign 0 :hexpand true :limit-width 30
                  :text {n.count > 1 ? "${n.app} (${n.count})" : n.app})
           (label :class "dm-notif-age" :text {n.age})
-          (box :class "dm-notif-x" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/x.svg');"))
+          (box :class "dm-notif-x ic-x" :valign "center"))
         (label :class "dm-notif-summary" :xalign 0 :limit-width 40 :text {n.summary})
         (label :class "dm-notif-body" :xalign 0 :limit-width 46 :visible {n.body != ""} :text {n.body})))))
 
@@ -57,8 +53,7 @@
     (dm-media)
     (box :class "dm-empty" :orientation "v" :space-evenly false :spacing 10 :vexpand true :valign "center"
          :visible {arraylength(notif-hist) == 0}
-      (box :class "dm-empty-icon" :halign "center"
-           :style "background-image: url('${EWW_CONFIG_DIR}/icons/${dnd-state.state == "connected" ? "bell" : "bell-slash"}.svg');")
+      (box :class "dm-empty-icon ic-${dnd-state.state == "connected" ? "bell" : "bell-slash"}" :halign "center")
       (label :class "dm-empty-text" :halign "center"
              :text {dnd-state.state == "connected" ? "No notifications" : "Notifications are paused"}))
     (scroll :class "dm-scroll" :visible {arraylength(notif-hist) > 0} :vscroll true :hscroll false :vexpand true

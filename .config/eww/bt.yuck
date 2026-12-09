@@ -25,8 +25,7 @@
             :onrightclick "${mine ? "~/.config/eww/scripts/bt/bt-action.sh forget '${d.path}' &" : ""}"
       (box :orientation "h" :space-evenly false :spacing 12
         (box :class "bt-dev${d.conn || bt.busy == d.path ? " lit" : ""}" :valign "center"
-          (box :class "bt-dev-glyph" :hexpand true :vexpand true
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/bt-${d.icon}${d.conn ? "-active" : ""}.svg');"))
+          (box :class "bt-dev-glyph ic-bt-${d.icon}${d.conn ? "-active" : ""}" :hexpand true :vexpand true))
         (box :orientation "v" :space-evenly false :hexpand true :valign "center"
           (label :class "bt-row-name" :halign "start" :limit-width 24 :text {d.name})
           (label :class "bt-row-sub${d.conn ? " conn" : ""}${bt.busy == d.path ? " busy" : ""}${kw-bt-forget == d.path ? " armed" : ""}"

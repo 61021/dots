@@ -60,6 +60,8 @@ launch_all() {
   dunstctl rule kw-dm-quiet disable >/dev/null 2>&1 || true
   rm -f "${XDG_RUNTIME_DIR:-/tmp}/kw-bt.open"
 
+  [ ~/.config/eww/icons -nt ~/.config/eww/styles/_icons.scss ] && ~/.config/eww/scripts/icons-css.sh
+
   # Start a fresh daemon. Close fd 9 so it doesn't inherit the lock.
   # NOTE: ~/.config/gtk-3.0/gtk.css paints `window` #000 at USER priority
   # (800), above eww's own CSS (600); eww surfaces stay transparent only

@@ -10,8 +10,7 @@
   (eventbox :cursor "pointer" :valign "center"
     (button :class "kw-cal-nav"
             :onclick "~/.config/eww/scripts/bar/calendar-data.py ${cmd}"
-      (box :class "kw-cal-nav-icon" :valign "center"
-           :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');"))))
+      (box :class "kw-cal-nav-icon ic-${icon}" :valign "center"))))
 
 (defwidget kw-calendar []
   (box :class "kw-calendar" :orientation "v" :space-evenly false :spacing 8

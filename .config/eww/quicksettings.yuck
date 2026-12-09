@@ -35,30 +35,26 @@
               :onclick onclick
               :onrightclick {onrightclick ?: "true"}
         (box :orientation "h" :space-evenly false :spacing 12
-          (box :class "qs-toggle-icon" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}${on ? "-active" : ""}.svg');")
+          (box :class "qs-toggle-icon ic-${icon}${on ? "-active" : ""}" :valign "center")
           (box :orientation "v" :space-evenly false :valign "center" :hexpand true
             (label :class "qs-toggle-title" :xalign 0 :limit-width 13 :text title)
             (label :class "qs-toggle-sub" :xalign 0 :limit-width 15 :text sub)))))
     (eventbox :cursor "pointer" :visible {(menu ?: "") != ""}
       (button :class "qs-toggle-arrow"
               :onclick "~/.config/eww/scripts/kw-qs.sh view ${menu} &"
-        (box :class "qs-arrow-glyph" :valign "center"
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/caret-${qs-view == menu ? "down" : "right"}.svg');")))))
+        (box :class "qs-arrow-glyph ic-caret-${qs-view == menu ? "down" : "right"}" :valign "center")))))
 
 ;; Round icon button in the top row.
 (defwidget qs-round [icon onclick ?open]
   (eventbox :cursor "pointer" :valign "center"
     (button :class "qs-round${(open ?: false) ? " open" : ""}" :onclick onclick
-      (box :class "qs-round-glyph" :valign "center"
-           :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');"))))
+      (box :class "qs-round-glyph ic-${icon}" :valign "center"))))
 
 ;; Menu header: icon in a round badge, title, then whatever the menu adds.
 (defwidget qs-sub-head [icon title ?on]
   (box :class "qs-sub-head" :orientation "h" :space-evenly false :spacing 10
     (box :class "qs-sub-badge${(on ?: false) ? " on" : ""}" :valign "center"
-      (box :class "qs-sub-badge-glyph" :hexpand true :vexpand true
-           :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}${(on ?: false) ? "-active" : ""}.svg');"))
+      (box :class "qs-sub-badge-glyph ic-${icon}${(on ?: false) ? "-active" : ""}" :hexpand true :vexpand true))
     (label :class "qs-sub-title" :xalign 0 :hexpand true :text title)
     (children)))
 
@@ -67,8 +63,7 @@
   (eventbox :cursor "pointer"
     (button :class "qs-row" :onclick onclick
       (box :orientation "h" :space-evenly false :spacing 12
-        (box :class "qs-row-icon" :valign "center"
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');")
+        (box :class "qs-row-icon ic-${icon}" :valign "center")
         (box :orientation "v" :space-evenly false :valign "center" :hexpand true
           (label :class "qs-row-label" :xalign 0 :text label)
           (label :class "qs-row-sub" :xalign 0 :visible {(sub ?: "") != ""} :text {sub ?: ""}))))))
@@ -79,8 +74,7 @@
     (button :class "qs-row danger${power-arm == action ? " armed" : ""}"
             :onclick "~/.config/eww/scripts/kw-power.sh ${action} &"
       (box :orientation "h" :space-evenly false :spacing 12
-        (box :class "qs-row-icon" :valign "center"
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}.svg');")
+        (box :class "qs-row-icon ic-${icon}" :valign "center")
         (label :class "qs-row-label" :xalign 0 :hexpand true :text {power-arm == action ? armed : label})))))
 
 ;; Power mode choice with a check on the active profile.
@@ -89,11 +83,9 @@
     (button :class "qs-row${power-profile == value ? " picked" : ""}"
             :onclick "powerprofilesctl set ${value} && eww update power-profile=${value} &"
       (box :orientation "h" :space-evenly false :spacing 12
-        (box :class "qs-row-icon" :valign "center"
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/${icon}${power-profile == value ? "-active" : ""}.svg');")
+        (box :class "qs-row-icon ic-${icon}${power-profile == value ? "-active" : ""}" :valign "center")
         (label :class "qs-row-label" :xalign 0 :hexpand true :text label)
-        (box :class "qs-row-check" :valign "center"
-             :style "background-image: ${power-profile == value ? "url('${EWW_CONFIG_DIR}/icons/qs-check-active.svg')" : "none"};")))))
+        (box :class "qs-row-check${power-profile == value ? " ic-qs-check-active" : ""}" :valign "center")))))
 
 (defwidget qs-sep []
   (box :class "qs-sep"))
@@ -103,7 +95,7 @@
 (defwidget qs-top []
   (box :class "qs-top" :orientation "h" :space-evenly false :spacing 8
     (box :class "qs-bat" :orientation "h" :space-evenly false :spacing 10 :hexpand true :valign "center"
-      (box :class "qs-bat-icon" :valign "center" :style "background-image: url('${bar-bat.icon}');")
+      (box :class "qs-bat-icon ic-${replace(replace(bar-bat.icon, ".*/", ""), "[.]svg$", "")}" :valign "center")
       (box :orientation "v" :space-evenly false :valign "center"
         (label :class "qs-bat-pct${bat-detail.charging ? " charging" : ""}" :xalign 0 :text {bar-bat.label})
         (label :class "qs-bat-sub" :xalign 0 :limit-width 28
@@ -144,8 +136,7 @@
       (eventbox :cursor "pointer" :valign "center" :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
         (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}"
                 :onclick "~/.config/eww/scripts/wifi/wifi-action.sh rescan &"
-          (box :class "wifi-icon-btn-glyph" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
+          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))
     (wifi-connected)
     (box :visible {!(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio)} :orientation "v"
       (qs-row :icon "qs-wifi" :label "Turn on Wi-Fi" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh toggle-radio on &"))
@@ -174,8 +165,7 @@
       (eventbox :cursor "pointer" :valign "center" :visible {bt.on}
         (button :class "wifi-icon-btn"
                 :onclick "~/.config/eww/scripts/bt/bt-action.sh rescan &"
-          (box :class "wifi-icon-btn-glyph" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
+          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))
     (label :class "bt-err" :visible {bt.err != ""} :halign "start" :xalign 0 :wrap true :show-truncated false :text {bt.err})
     (box :visible {!bt.on} :orientation "v"
       (qs-row :icon "bt-bluetooth" :label "Turn on Bluetooth" :onclick "~/.config/eww/scripts/bt/bt-action.sh power on &"))
