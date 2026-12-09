@@ -2,6 +2,7 @@
 """Bluetooth state for the kw-bt panel, straight from BlueZ over D-Bus.
 
 Event-driven: BlueZ's object-manager signals, no polling and no bluetoothctl.
+The bar's controller chip uses `bt` too, so this runs as long as the bar does.
 Two outputs, like nm-listen.py, so a busy flag or RSSI tick never rebuilds rows:
 
   stdout (deflisten `bt`)     hot state, one JSON line per real change
@@ -351,6 +352,11 @@ class BtWatch:
         for r in nearby:
             del r["near"]
         connected = [r for r in mine if r["conn"]]
+        # Connected controllers for the bar chip; battery tint follows the laptop's (bar/battery.sh).
+        pads = [{"bat": r["bat"], "state": "critical" if 0 <= r["bat"] <= 10 else "low" if 0 <= r["bat"] <= 25 else ""}
+                for r in connected if r["icon"] == "game-controller"]
+        pad_tip = "\n".join(f"{r['name']}: {r['bat']}%" if r["bat"] >= 0 else r["name"]
+                             for r in connected if r["icon"] == "game-controller")
         hot = {
             "on": on,
             "scanning": bool(self.scanning and on),
@@ -359,6 +365,8 @@ class BtWatch:
             "err": self.err,
             "count": len(connected),
             "summary": connected[0]["name"] if len(connected) == 1 else f"{len(connected)} devices" if connected else "",
+            "pads": pads,
+            "pad_tip": pad_tip,
         }
         return hot, {"mine": mine, "nearby": nearby[:NEARBY_MAX]}
 

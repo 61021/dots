@@ -77,6 +77,16 @@
   }
 }
 
+/* Controller battery in the bar: same tints as the laptop battery */
+.bar-pad {
+  &.low .bar-text {
+    color: $warning;
+  }
+  &.critical .bar-text {
+    color: $error;
+  }
+}
+
 .bar-launcher {
   @include chip(9px, 0 11px);
   background: rgba(255, 255, 255, 0.04);

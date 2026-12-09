@@ -65,6 +65,16 @@
                 :onclick "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
           (box :class "bar-icon" :valign "center"
                :style "background-image: url('${EWW_CONFIG_DIR}/icons/microphone-slash-alert.svg');")))
+      ;; Connected game controllers with their battery (scripts/bt/bt-listen.py); click opens the Bluetooth panel.
+      (eventbox :cursor "pointer" :visible {arraylength(bt.pads) > 0}
+        (button :class "bar-stat-btn"
+                :tooltip {bt.pad_tip}
+                :timeout "2s"
+                :onclick "~/.config/eww/scripts/kw-bt.sh"
+          (box :orientation "h" :space-evenly false :spacing 10
+            (for p in {bt.pads}
+              (box :class "bar-pad ${p.state}"
+                (bar-stat :icon "${EWW_CONFIG_DIR}/icons/bt-game-controller.svg" :text {p.bat >= 0 ? "${p.bat}%" : ""}))))))
       (eventbox :cursor "pointer" :onscroll "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%$([ '{}' = 'up' ] && echo + || echo -) && ~/.local/bin/kw-sound -u -g 200 audio-volume-change"
         (button :class "bar-stat-btn"
                 :tooltip "Volume ${bar-audio.label} (click to mute, scroll to change)"
