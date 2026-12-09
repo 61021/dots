@@ -143,6 +143,17 @@ hl.layer_rule({
     order   = 2,
     no_anim = true,
 })
+hl.layer_rule({
+    name  = "kw-bt",
+    match = { namespace = "^kw-bt$" },
+    order = 1,
+})
+hl.layer_rule({
+    name    = "kw-bt-bg",
+    match   = { namespace = "^kw-bt-bg$" },
+    order   = 2,
+    no_anim = true,
+})
 -- ── eww keys sheet (Super+/) ───────────────────────────────
 -- It takes the shared layer motion. Its dimmed backdrop only fades:
 -- a full-screen dim must not slide.

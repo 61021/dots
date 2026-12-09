@@ -33,6 +33,7 @@ hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File
 hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
 hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-calendar.sh"), { description = "Calendar" })
 hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-wifi.sh"), { description = "Wi-Fi panel" })
+hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-bt.sh"), { description = "Bluetooth panel" })
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
 hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
 hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })

@@ -169,11 +169,11 @@
         (kw-tile
           :icon "${EWW_CONFIG_DIR}/icons/bluetooth.svg"
           :label "Bluetooth"
-          :tooltip "${bt-state.detail ?: "Bluetooth"} (right-click: settings)"
+          :tooltip "${bt-state.detail ?: "Bluetooth"} (right-click: devices)"
           :state {bt-state.state}
           :detail {bt-state.detail}
           :onclick "(rfkill list bluetooth | grep -q 'Soft blocked: no' && rfkill block bluetooth || rfkill unblock bluetooth); ~/.config/eww/scripts/kw-refresh.sh bt"
-          :onrightclick "~/.config/eww/scripts/kw-sidebar-toggle.sh close & setsid -f blueman-manager >/dev/null 2>&1 &")
+          :onrightclick "(~/.config/eww/scripts/kw-sidebar-toggle.sh close; ~/.config/eww/scripts/kw-bt.sh) &")
         (kw-tile
           :icon "${EWW_CONFIG_DIR}/icons/shield-check.svg"
           :label "VPN"

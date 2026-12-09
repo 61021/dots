@@ -30,6 +30,8 @@ if [ "${1:-}" = "close" ] || [ "$(open_surfaces)" -gt 0 ]; then
 fi
 
 
+# One popover at a time: they share the top-right corner.
+hyprctl layers 2>/dev/null | grep -q 'namespace: kw-bt' && ~/.config/eww/scripts/kw-bt.sh close 9>&- || true
 mon_id="$(hyprctl -j monitors | jq -r '[to_entries[] | select(.value.focused)][0].key // 0')"
 
 # A reply slower than the CLI's 100ms timeout still opens the panel; only an unreachable daemon is a failure.
