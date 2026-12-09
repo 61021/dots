@@ -40,6 +40,8 @@ LOOKS = {
 }
 FLASH_SECONDS = {"notify": 3, "attention": 6, "done": 4, "fail": 6, "danger": 10}
 KBD_STATE = os.path.expanduser("~/.local/state/kw-kbd-colour")
+KBD_LED = "/sys/class/leds/asus::kbd_backlight/brightness"
+KBD_LEVELS = ["off", "low", "med", "high"]
 SHELLS = {"sh", "bash", "dash", "zsh", "fish"}
 
 
@@ -110,6 +112,14 @@ def dunst() -> None:
         send({"flash": "notify"})
 
 
+def kbd_level() -> str:
+    """The keyboard light's level; Fn+F2/F3 change it in firmware and the kernel reports it here."""
+    try:
+        return KBD_LEVELS[int(open(KBD_LED).read())]
+    except (OSError, ValueError, IndexError):
+        return "med"
+
+
 def kbd_colour() -> str:
     try:
         c = open(KBD_STATE).read().strip()
@@ -133,6 +143,7 @@ class Daemon:
         self.flash_timer = 0
         self.applied: str | None = None
         self.red = False
+        self.kbd_level = "med"
 
     def prop(self, bus, name: str, path: str, iface: str, key: str):
         try:
@@ -181,8 +192,14 @@ class Daemon:
         self.applied = mode
         red = self.flash == "danger"
         if red != self.red:
+            # Danger shows at full brightness even with the light off, then the level goes back.
+            if red:
+                self.kbd_level = kbd_level()
             kbd = ["pulse", "-c", "ff0000"] if red else ["static", "-c", kbd_colour()]
             subprocess.run(["asusctl", "aura", "effect", *kbd], capture_output=True, timeout=5)
+            if self.kbd_level != "high":
+                level = "high" if red else self.kbd_level
+                subprocess.run(["asusctl", "leds", "set", level], capture_output=True, timeout=5)
             self.red = red
 
     def end_flash(self) -> bool:
