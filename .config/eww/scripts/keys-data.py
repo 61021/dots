@@ -11,19 +11,23 @@ import re
 import subprocess
 
 MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
-KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag"}
+KEYS = {"slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG"}
+# keys that send their own modifiers: the cap replaces the whole combo
+CODES = {201: "Copilot"}
 
 # (pattern on the description, row label, key cap that replaces the family)
 FAMILIES = [
     (r"Go to workspace \d+", "Go to workspace", "1-0"),
     (r"Move window to workspace \d+", "Move window there", "1-0"),
-    (r"Focus (left|down|up|right)", "Focus a neighbour", "HJKL"),
-    (r"Move window (left|down|up|right)", "Move window", "HJKL"),
-    (r"Make window (narrower|taller|shorter|wider)", "Resize window", "HJKL"),
+    (r"Focus (left|down|up|right)", "Focus a neighbour", "Arrows"),
+    (r"Move window (left|down|up|right)", "Move window", "Arrows"),
+    (r"Make window (narrower|taller|shorter|wider)", "Resize window", "Arrows"),
     (r"(Next|Previous) workspace", "Next or previous", "Scroll"),
 ]
 LABELS = {
     "Open terminal": "Terminal",
+    "Claude (Copilot key)": "Claude",
+    "Next power profile (ROG key)": "Next power profile",
     "Move window to scratchpad": "Move to scratchpad",
     "Screenshot a region to file": "Region to file",
     "Screenshot a region to clipboard": "Region to clipboard",
@@ -31,7 +35,7 @@ LABELS = {
     "Drag to resize window": "Resize with the mouse",
 }
 COLUMNS = [
-    ("Open", ["App launcher", "Terminal", "Control center", "Calendar", "Wi-Fi panel",
+    ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Control center", "Calendar", "Wi-Fi panel",
               "Clipboard history", "Pick wallpaper", "Pick a color", "Show keybinds"]),
     ("Windows", ["Close window", "Maximize window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",
@@ -39,7 +43,7 @@ COLUMNS = [
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
     ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
-                "Lock screen", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
+                "Lock screen", "Next power profile", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
 ]
 
 
@@ -48,10 +52,12 @@ def main() -> None:
     rows: dict[str, list[str]] = {}
     for b in binds:
         key = b["key"]
-        if key.startswith("XF86"):
+        if key.startswith("XF86") and key not in KEYS:
             continue  # the keys print their own job
         desc = b["description"] if b.get("has_description") else "(no description)"
         caps = [name for bit, name in MODS if b["modmask"] & bit]
+        if b.get("keycode") in CODES:
+            caps, key = [], CODES[b["keycode"]]
         for pattern, label, cap in FAMILIES:
             if re.fullmatch(pattern, desc):
                 desc, key = label, cap

@@ -10,7 +10,7 @@
 # UPower's 2% action, so a battery that runs flat loses nothing.
 #
 # usage: away-mode.sh on|off|toggle|get|detail
-# Exit with the sidebar tile or ALT+SHIFT+D (binds still fire under dpms off).
+# Exit with the sidebar tile or Super+Shift+D (binds still fire under dpms off).
 # Screen-off and hypridle mechanics are the same as tv-mode.sh: read its header.
 set -uo pipefail
 
@@ -162,7 +162,7 @@ on() {
     s=$(summary)
     bat=$(on_battery && echo " On battery ($(battery)%), hibernates at $BATTERY_MIN%." || true)
     if [ -z "$s" ]; then
-        notify -u critical "Away mode on, but nothing is running" "It suspends in about 3 minutes. ALT+SHIFT+D wakes it."
+        notify -u critical "Away mode on, but nothing is running" "It suspends in about 3 minutes. Super+Shift+D wakes it."
     else
         notify "Away mode on" "$s. Close the lid; it suspends once they finish.$bat"
     fi

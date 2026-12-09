@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toggle the keys sheet (ALT+/) on the focused monitor; `close` only closes.
+# Toggle the keys sheet (Super+/) on the focused monitor; `close` only closes.
 # Same hardening as kw-sidebar-toggle.sh: decide from `hyprctl layers`, flock
 # away double-fires, `open --no-daemonize`, full relaunch if a surface
 # survives the close.

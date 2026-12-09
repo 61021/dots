@@ -1,5 +1,5 @@
 ;; -----------------------------------------------------------------------------
-;; Keys sheet (ALT+/): every bind on one grouped sheet. kw-keys.sh pushes the
+;; Keys sheet (Super+/): every bind on one grouped sheet. kw-keys.sh pushes the
 ;; live binds (scripts/keys-data.py) into kw-keys-data right before it opens.
 ;; -----------------------------------------------------------------------------
 

@@ -272,60 +272,64 @@ hl.device({ name = "epic-mouse-v1", sensitivity = -0.5 })
 ---------------------
 
 -- See https://wiki.hypr.land/Configuring/Basics/Binds/
-local mainMod = "ALT"
+-- Super is the main modifier, Windows style; ALT stays free for apps except ALT+Tab.
+local mainMod = "SUPER"
 
-hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
+-- Open
+hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
+hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
+hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
+hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-calendar.sh"), { description = "Calendar" })
+hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-wifi.sh"), { description = "Wi-Fi panel" })
+hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
+hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
+hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
+hl.bind(mainMod .. " + slash",  hl.dsp.exec_cmd("~/.config/eww/scripts/kw-keys.sh"), { description = "Show keybinds" })
+
+-- Copilot key: the firmware sends Super+Shift+F23 (xkb keycode 201). Focuses Claude,
+-- starts it when it is closed, and jumps back to the last window when Claude has focus.
+local claudeClass = "com.anthropic.Claude"
+hl.bind("SUPER + SHIFT + code:201", function()
+    local active = hl.get_active_window()
+    if active and active.class == claudeClass then
+        hl.dispatch(hl.dsp.focus({ urgent_or_last = true }))
+    elseif #hl.get_windows({ class = claudeClass }) > 0 then
+        hl.dispatch(hl.dsp.focus({ window = "class:^(" .. claudeClass .. ")$" }))
+    else
+        hl.exec_cmd("claude-desktop")
+    end
+end, { description = "Claude (Copilot key)" })
+
+-- ROG key (M4, XF86Launch1): next asusd power profile, Armoury Crate style.
+-- asusd still applies its AC/battery default on the next plug event.
+hl.bind("XF86Launch1", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile (ROG key)" })
+hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
+
+-- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
-hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-wifi.sh"), { description = "Wi-Fi panel" })
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-calendar.sh"), { description = "Calendar" })
-hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-keys.sh"), { description = "Show keybinds" })
-hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
-hl.bind(mainMod .. " + G", hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile window" })
-hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Maximize window" })  -- was `fullscreen, 1`
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Maximize window" })
 -- client = 0: the app is told nothing, so a game set to windowed can't undo it
 hl.bind(mainMod .. " + SHIFT + F", function()
     local w = hl.get_active_window()
     if not w then return end
     hl.dispatch(hl.dsp.window.fullscreen_state({ internal = w.fullscreen == 2 and 0 or 2, client = 0 }))
 end, { description = "Fullscreen window" })
-hl.bind(mainMod .. " + SHIFT + M", hl.dsp.layout("swapwithmaster"), { description = "Swap with master" })
-hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
--- TV mode toggle; also the way OUT while the screen is off (binds still fire under dpms off).
--- Three keys on purpose: it turns the screen off and stops charging.
-hl.bind(mainMod .. " + SHIFT + T",
-    hl.dsp.exec_cmd("~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv"),
-    { locked = true, description = "TV mode on or off" })
--- Away mode: same screen-off rules, so this bind is also the way out.
-hl.bind(mainMod .. " + SHIFT + D",
-    hl.dsp.exec_cmd("~/.config/eww/scripts/away-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh away"),
-    { locked = true, description = "Away mode on or off" })
+hl.bind(mainMod .. " + G", hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile window" })
+hl.bind(mainMod .. " + M", hl.dsp.layout("swapwithmaster"), { description = "Swap with master" })
 
--- Focus / move / resize with mainMod + H/J/K/L
-hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }), { description = "Focus left" })
-hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }), { description = "Focus down" })
-hl.bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }), { description = "Focus up" })
-hl.bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }), { description = "Focus right" })
-hl.bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }), { description = "Move window left" })
-hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
-hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }), { description = "Move window up" })
-hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }), { description = "Move window right" })
-hl.bind(mainMod .. " + CTRL + H", hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true, description = "Make window narrower" })
-hl.bind(mainMod .. " + CTRL + J", hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true, description = "Make window taller" })
-hl.bind(mainMod .. " + CTRL + K", hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true, description = "Make window shorter" })
-hl.bind(mainMod .. " + CTRL + L", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true, description = "Make window wider" })
+-- Focus / move / resize with the arrows (Super+L is the lock, as on Windows)
+for _, dir in ipairs({ "left", "down", "up", "right" }) do
+    hl.bind(mainMod .. " + " .. dir,           hl.dsp.focus({ direction = dir }), { description = "Focus " .. dir })
+    hl.bind(mainMod .. " + SHIFT + " .. dir,   hl.dsp.window.move({ direction = dir }), { description = "Move window " .. dir })
+end
+hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true, description = "Make window narrower" })
+hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true, description = "Make window taller" })
+hl.bind(mainMod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true, description = "Make window shorter" })
+hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true, description = "Make window wider" })
 
--- Reload Hyprland config
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
-hl.bind("CTRL + SHIFT + Space", hl.dsp.exec_cmd(menu), { description = "App launcher" })
-hl.bind("CTRL + F12", hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
--- no toast on any of these (--silent; clipboard-only never has one), so the shutter plays from the bind
-hl.bind("CTRL + SHIFT + F12", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
-hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot the screen" })
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a window" })
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, description = "Drag to move window" })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Drag to resize window" })
 
 -- Alt+Tab cycles windows on the current workspace. The second bind on each
 -- key shows the overview strip (it hides itself 1.2s after the last press);
@@ -336,25 +340,35 @@ hl.bind("ALT + Tab", overview, { description = "Next window" })
 hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { description = "Previous window" })
 hl.bind("ALT + SHIFT + Tab", overview, { description = "Previous window" })
 
--- Switch workspaces with mainMod + [0-9]
--- Move active window to a workspace with mainMod + SHIFT + [0-9]
+-- Workspaces: Super+[0-9] goes there, Super+Shift+[0-9] sends the window
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,            hl.dsp.focus({ workspace = i }), { description = "Go to workspace " .. i })
-    hl.bind(mainMod .. " + SHIFT + " .. key,    hl.dsp.window.move({ workspace = i }), { description = "Move window to workspace " .. i })
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }), { description = "Go to workspace " .. i })
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), { description = "Move window to workspace " .. i })
 end
-
--- Special workspace (scratchpad)
-hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"), { description = "Show or hide scratchpad" })
-hl.bind(mainMod .. " + SHIFT + S",  hl.dsp.window.move({ workspace = "special:magic" }), { description = "Move window to scratchpad" })
-
--- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
+hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"), { description = "Show or hide scratchpad" })
+hl.bind(mainMod .. " + CTRL + S",   hl.dsp.window.move({ workspace = "special:magic" }), { description = "Move window to scratchpad" })
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, description = "Drag to move window" })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Drag to resize window" })
+-- Screen. Super+Shift+S is Windows' snip shortcut, which the F6 key also sends.
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
+-- no toast on any of these (--silent; clipboard-only never has one), so the shutter plays from the bind
+hl.bind("CTRL + F12",    hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
+hl.bind("Print",         hl.dsp.exec_cmd("hyprshot -m output -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot the screen" })
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m window -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a window" })
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
+hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
+-- TV mode toggle; also the way OUT while the screen is off (binds still fire under dpms off).
+-- Three keys on purpose: it turns the screen off and stops charging.
+hl.bind(mainMod .. " + SHIFT + T",
+    hl.dsp.exec_cmd("~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv"),
+    { locked = true, description = "TV mode on or off" })
+-- Away mode: same screen-off rules, so this bind is also the way out.
+hl.bind(mainMod .. " + SHIFT + D",
+    hl.dsp.exec_cmd("~/.config/eww/scripts/away-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh away"),
+    { locked = true, description = "Away mode on or off" })
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && ~/.local/bin/kw-sound -u audio-volume-change"), { locked = true, repeating = true, description = "Volume up" })

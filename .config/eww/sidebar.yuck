@@ -214,13 +214,13 @@
         (kw-tile
           :icon "${EWW_CONFIG_DIR}/icons/monitor.svg"
           :label "TV mode"
-          :tooltip "Screen off, stay awake, stop charging. ALT+SHIFT+T exits"
+          :tooltip "Screen off, stay awake, stop charging. Super+Shift+T exits"
           :state {tv-state.state}
           :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")
         (kw-tile
           :icon "${EWW_CONFIG_DIR}/icons/door-open.svg"
           :label "Away mode"
-          :tooltip "Keeps Claude and downloads running with the lid shut, locked and dark. ALT+SHIFT+D exits"
+          :tooltip "Keeps Claude and downloads running with the lid shut, locked and dark. Super+Shift+D exits"
           :state {away-state.state}
           :detail {away-state.detail}
           :onclick "~/.config/eww/scripts/kw-sidebar-toggle.sh close & (~/.config/eww/scripts/away-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh away) &")))
