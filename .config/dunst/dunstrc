@@ -75,7 +75,8 @@
     summary = ".*"
     script = /home/khaled/.local/bin/kw-notif-sound
 
-# Flash the lid Slash bar and keyboard (kw-slash skips low urgency and battery).
+# Flash the lid Slash bar; critical toasts also pulse the keyboard red (kw-slash skips low
+# urgency and non-critical battery).
 [kw-slash]
     summary = ".*"
     script = /home/khaled/.local/bin/kw-slash

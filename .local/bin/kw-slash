@@ -2,7 +2,7 @@
 """kw-slash: the G14's lid Slash bar follows system events.
 
   kw-slash daemon                        arbiter (kw-slash.service)
-  kw-slash flash notify|attention|done|fail
+  kw-slash flash notify|attention|done|fail|danger
   kw-slash busy <id> on|off [pid]        held while <pid> lives
   kw-slash run <cmd...>                  busy while cmd runs, then done/fail
   kw-slash claude [attention|idle]       Claude Code hook, event JSON on stdin
@@ -11,11 +11,13 @@
 
 The highest active layer wins: flash > busy > charging > music > profile.
 Edit LOOKS to restyle a layer; slash modes come from `asusctl slash list`.
-The keyboard is never touched: the Aura key (Fn+F4, keybinds.lua) picks its colour.
+The keyboard keeps the Aura key's colour (Fn+F4, keybinds.lua) and only pulses red
+for a danger flash: critical notifications (low battery, full disk, a failed service).
 """
 
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -34,8 +36,10 @@ LOOKS = {
     "attention": "Hazard",
     "done": "Start",
     "fail": "GameOver",
+    "danger": "Hazard",
 }
-FLASH_SECONDS = {"notify": 3, "attention": 6, "done": 4, "fail": 6}
+FLASH_SECONDS = {"notify": 3, "attention": 6, "done": 4, "fail": 6, "danger": 10}
+KBD_STATE = os.path.expanduser("~/.local/state/kw-kbd-colour")
 SHELLS = {"sh", "bash", "dash", "zsh", "fish"}
 
 
@@ -99,9 +103,19 @@ def run(cmd: list[str]) -> int:
 
 
 def dunst() -> None:
-    if os.environ.get("DUNST_URGENCY") == "LOW" or os.environ.get("DUNST_APP_NAME") == "battery":
-        return
-    send({"flash": "notify"})
+    urgency = os.environ.get("DUNST_URGENCY")
+    if urgency == "CRITICAL":
+        send({"flash": "danger"})
+    elif urgency != "LOW" and os.environ.get("DUNST_APP_NAME") != "battery":
+        send({"flash": "notify"})
+
+
+def kbd_colour() -> str:
+    try:
+        c = open(KBD_STATE).read().strip()
+    except OSError:
+        return "ffffff"
+    return c if re.fullmatch(r"[0-9a-fA-F]{6}", c) else "ffffff"
 
 
 class Daemon:
@@ -118,6 +132,7 @@ class Daemon:
         self.flash: str | None = None
         self.flash_timer = 0
         self.applied: str | None = None
+        self.red = False
 
     def prop(self, bus, name: str, path: str, iface: str, key: str):
         try:
@@ -164,6 +179,11 @@ class Daemon:
         if mode != self.applied:
             subprocess.run(["asusctl", "slash", "set", "--mode", mode], capture_output=True, timeout=5)
         self.applied = mode
+        red = self.flash == "danger"
+        if red != self.red:
+            kbd = ["pulse", "-c", "ff0000"] if red else ["static", "-c", kbd_colour()]
+            subprocess.run(["asusctl", "aura", "effect", *kbd], capture_output=True, timeout=5)
+            self.red = red
 
     def end_flash(self) -> bool:
         self.flash, self.flash_timer = None, 0
@@ -176,6 +196,8 @@ class Daemon:
         except (OSError, ValueError):
             return True
         if msg.get("flash") in FLASH_SECONDS:
+            if self.flash == "danger" and msg["flash"] != "danger":
+                return True  # an ordinary flash never cuts a danger flash short
             if self.flash_timer:
                 self.GLib.source_remove(self.flash_timer)
             self.flash = msg["flash"]

@@ -61,18 +61,21 @@ hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.
 hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
 hl.bind("SHIFT + XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })
 
--- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours, never red. asusd keeps
--- the colour across reboots; the state file only remembers the place in the cycle.
+-- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours; red is kept for kw-slash's
+-- danger flash, which restores the colour in the state file. asusd keeps it across reboots.
 local KBD_COLOURS = { "ffffff", "ffb300", "00d492", "00e5ff", "2979ff", "7c4dff", "ff00ff" } -- white, amber, green, cyan, blue, violet, magenta
 local KBD_STATE = os.getenv("HOME") .. "/.local/state/kw-kbd-colour"
 hl.bind("XF86Launch3", function()
     local f = io.open(KBD_STATE, "r")
-    local i = f and tonumber(f:read("l")) or 1
+    local cur = f and f:read("l")
     if f then f:close() end
-    i = i % #KBD_COLOURS + 1
+    local i = 1
+    for k, c in ipairs(KBD_COLOURS) do
+        if c == cur then i = k % #KBD_COLOURS + 1 end
+    end
     f = io.open(KBD_STATE, "w")
     if f then
-        f:write(i, "\n")
+        f:write(KBD_COLOURS[i], "\n")
         f:close()
     end
     hl.exec_cmd("asusctl aura effect static -c " .. KBD_COLOURS[i])
