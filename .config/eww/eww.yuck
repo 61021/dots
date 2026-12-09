@@ -6,4 +6,5 @@
 (include "bar.yuck")
 (include "calendar.yuck")
 (include "wifi.yuck")
+(include "bt.yuck")
 (include "keys.yuck")
