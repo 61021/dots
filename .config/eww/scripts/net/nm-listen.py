@@ -392,7 +392,9 @@ class NetWatch:
         for strength, row in best.values():
             row["icon"] = self.row_level(row["ssid"], strength)
         self.row_levels = {ssid: self.row_levels[ssid] for ssid in best}
-        rows = sorted((r for _, r in best.values()), key=lambda r: r["ssid"].casefold())
+        # Strongest first by bucket, not raw strength: a % tick reorders (and rebuilds) nothing.
+        rank = {"wifi-high": 0, "wifi-medium": 1, "wifi-low": 2, "wifi-none": 3}
+        rows = sorted((r for _, r in best.values()), key=lambda r: (rank[r["icon"]], r["ssid"].casefold()))
         lists = {
             "known": [r for r in rows if r["saved"]][:8],
             "others": [r for r in rows if not r["saved"]][:12],
