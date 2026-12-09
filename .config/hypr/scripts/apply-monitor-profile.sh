@@ -17,6 +17,9 @@ push() {
   batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\" })")
 }
 
+# A new layout ends any Fn+F9 display mode (display-mode.sh).
+rm -f "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/kw-display-mode"
+
 mons_json="$(hyprctl -j monitors all)"
 mapfile -t externals < <(echo "$mons_json" | jq -r '.[] | select(.name != "eDP-1") | .name')
 n=${#externals[@]}

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Fn+F9 (it sends Super+P): with one external screen, step through extend -> mirror ->
+# external only -> laptop only, like Windows' Project menu. Extend is the automatic layout,
+# and a hotplug returns to it (apply-monitor-profile.sh clears the state file).
+set -euo pipefail
+dir=$(dirname "$0")
+state="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/kw-display-mode"
+toast() { notify-send -a kw-notify -h string:x-dunst-stack-tag:display "Display" "$1"; }
+
+mapfile -t ext < <(hyprctl -j monitors all | jq -r '.[] | select(.name != "eDP-1") | .name')
+if [ "${#ext[@]}" -ne 1 ]; then
+    toast "Display modes need exactly one external screen."
+    exit 0
+fi
+e=${ext[0]}
+# hl.monitor merges into the previous rule, so every rule states disabled and mirror.
+laptop='hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[0x0]], scale = 2.0, disabled = false, mirror = "" })'
+
+case "$(cat "$state" 2>/dev/null || echo extend)" in
+    extend) mode=mirror ;;
+    mirror) mode=external ;;
+    external) mode=laptop ;;
+    *) mode=extend ;;
+esac
+
+# A screen goes off only once the other is lit: switching off the only lit screen while the
+# panel is still powering on leaves both dark (Hyprland's FALLBACK output).
+lit() {
+    for _ in $(seq 30); do
+        hyprctl -j monitors | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null && return 0
+        sleep 0.1
+    done
+    toast "$1 didn't come on; leaving the other screen on."
+    exit 1
+}
+
+case $mode in
+    extend)
+        "$dir/apply-monitor-profile.sh"
+        label="Extended" ;;
+    mirror)
+        hyprctl eval "$laptop
+hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[auto]], scale = 1.0, disabled = false, mirror = [[eDP-1]] })" >/dev/null
+        label="Mirrored" ;;
+    external)
+        hyprctl eval "hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[0x0]], scale = 1.0, disabled = false, mirror = \"\" })
+hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[99999x0]], scale = 2.0, disabled = false, mirror = \"\" })" >/dev/null
+        lit "$e"
+        hyprctl eval 'hl.monitor({ output = [[eDP-1]], disabled = true })' >/dev/null
+        label="External screen only" ;;
+    laptop)
+        hyprctl eval "$laptop
+hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[99999x0]], scale = 1.0, disabled = false, mirror = \"\" })" >/dev/null
+        lit eDP-1
+        hyprctl eval "hl.monitor({ output = [[$e]], disabled = true })" >/dev/null
+        label="Laptop screen only" ;;
+esac
+echo "$mode" >"$state"
+[ "$mode" = extend ] || ~/.config/eww/scripts/kw-bar-launch.sh >/dev/null 2>&1 || true
+toast "$label"

@@ -36,7 +36,9 @@ hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh 
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh bt"), { description = "Bluetooth menu" })
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
 hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
-hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
+-- Fn+F9 sends Super+P, the Windows display switcher key
+hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("~/.config/hypr/scripts/display-mode.sh"), { description = "Display mode" })
 hl.bind(mainMod .. " + slash",  hl.dsp.exec_cmd("~/.config/eww/scripts/kw-keys.sh"), { description = "Show keybinds" })
 
 -- Copilot key: the firmware sends Super+Shift+F23 (xkb keycode 201). Focuses Claude,

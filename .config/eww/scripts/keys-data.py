@@ -48,7 +48,7 @@ COLUMNS = [
                  "Move with the mouse", "Resize with the mouse"]),
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
-    ("Screen", ["Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
+    ("Screen", ["Display mode", "Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
                 "Lock screen", "Touchpad on or off", "Next power profile", "Next keyboard color", "Keyboard light on or off", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
 ]
 
@@ -79,6 +79,8 @@ def main() -> None:
         combo = caps if key in TAPS else caps + [key]
         if key == "S" and caps == ["Shift", "Super"]:
             combos.setdefault(desc, []).append(["Fn", "F6"])  # the snip key itself
+        if key == "P" and caps == ["Super"]:
+            combos.setdefault(desc, []).append(["Fn", "F9"])  # the display key sends Super+P
         if combo not in combos.setdefault(desc, []):
             combos[desc].append(combo)
     # a bind with a second way in (Super and the older ALT/Ctrl+Shift keys) lists both
