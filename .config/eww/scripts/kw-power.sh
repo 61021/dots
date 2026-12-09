@@ -8,7 +8,7 @@ case "$action" in reboot|poweroff) ;; *) exit 1 ;; esac
 armed="$(eww get power-arm 2>/dev/null || echo '')"
 if [ "$armed" = "$action" ]; then
   eww update power-arm='' 2>/dev/null
-  eww close kw-sidebar >/dev/null 2>&1 || true
+  ~/.config/eww/scripts/kw-qs.sh close >/dev/null 2>&1 || true
   ~/.local/bin/kw-sound desktop-logout
   exec systemctl "$action"
 fi

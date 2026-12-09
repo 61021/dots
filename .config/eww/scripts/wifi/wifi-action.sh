@@ -118,7 +118,7 @@ case "${1:-}" in
     fi
     ;;
   settings)
-    ~/.config/eww/scripts/kw-wifi.sh close
+    ~/.config/eww/scripts/kw-qs.sh close
     setsid -f nm-connection-editor >/dev/null 2>&1
     ;;
 esac

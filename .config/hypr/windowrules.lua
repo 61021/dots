@@ -109,48 +109,30 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- ── eww control center ───────────────────────────────────────
--- The card takes the shared layer motion (hyprland.lua): no rule of its own.
--- Click-outside-dismiss backdrop (below bar + wifi panel in the fg layer;
--- the sidebar itself is overlay-stacked, so it's above this regardless).
-hl.layer_rule({
-    name    = "kw-sidebar-bg",
-    match   = { namespace = "^kw-sidebar-bg$" },
-    order   = 2,
-    no_anim = true,  -- was `animation none`
-})
-
--- ── eww calendar + wifi popovers: floating cards ─────────────
+-- ── eww Quick settings + date menu: GNOME-style menus ────────
 -- Same layer as the bar (top). Hyprland renders higher `order` FIRST
--- (= below), so order 1 keeps a popover under the bar, and the shared
--- layer motion (hyprland.lua) makes it drop out from behind it.
+-- (= below), so order 1 keeps a menu under the bar, and the shared layer
+-- motion (hyprland.lua) makes it drop out from behind it. Each menu has an
+-- invisible click-outside backdrop below it (order 2) that never animates.
 hl.layer_rule({
-    name  = "kw-calendar",
-    match = { namespace = "^kw-calendar$" },
+    name  = "kw-qs",
+    match = { namespace = "^kw-qs$" },
     order = 1,
 })
-
 hl.layer_rule({
-    name  = "kw-wifi",
-    match = { namespace = "^kw-wifi$" },
-    order = 1,
-})
--- Invisible click-outside-dismiss backdrop: below the panel (higher order
--- renders lower in the same layer), no animation on an invisible surface.
-hl.layer_rule({
-    name    = "kw-wifi-bg",
-    match   = { namespace = "^kw-wifi-bg$" },
+    name    = "kw-qs-bg",
+    match   = { namespace = "^kw-qs-bg$" },
     order   = 2,
     no_anim = true,
 })
 hl.layer_rule({
-    name  = "kw-bt",
-    match = { namespace = "^kw-bt$" },
+    name  = "kw-dm",
+    match = { namespace = "^kw-dm$" },
     order = 1,
 })
 hl.layer_rule({
-    name    = "kw-bt-bg",
-    match   = { namespace = "^kw-bt-bg$" },
+    name    = "kw-dm-bg",
+    match   = { namespace = "^kw-dm-bg$" },
     order   = 2,
     no_anim = true,
 })
@@ -164,4 +146,4 @@ hl.layer_rule({
     animation = "fade",
 })
 -- The Wi-Fi password dialog (kw-wifi-pw) has no rule: default order 0 keeps
--- it above the panel.
+-- it above Quick settings.

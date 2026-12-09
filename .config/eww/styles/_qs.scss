@@ -1,0 +1,312 @@
+/* Quick settings - GNOME-style system menu under the bar's status button.
+   Widgets in quicksettings.yuck. Pill toggles in a two-column grid, menus open
+   in place as inset cards and dim the rest. Green alone means on. */
+
+$qs-w: 372px;
+
+.kw-qs {
+  background-color: $bg-0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 12px;
+  color: $fg-0;
+  font-family: $font-sans;
+  min-width: $qs-w;
+}
+
+/* --- top row: battery, lock, power ------------------------------------------ */
+
+.qs-top {
+  padding: 0 2px 0 6px;
+}
+
+.qs-bat-icon {
+  min-width: 18px;
+  min-height: 18px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+
+.qs-bat-pct {
+  color: $fg-hi;
+  font-size: 14px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+
+  &.charging {
+    color: $success;
+  }
+}
+
+.qs-bat-sub {
+  color: $fg-1;
+  font-size: 11px;
+}
+
+.qs-round {
+  background-color: $bg-1;
+  background-image: none;
+  border: 1px solid $border-soft;
+  border-radius: 12px;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+  min-width: 38px;
+  min-height: 38px;
+  transition:
+    background-color $t-fast ease,
+    border-color $t-fast ease;
+
+  &:hover {
+    background-color: $bg-2;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  &.open {
+    background-color: $bg-2;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+}
+
+.qs-round-glyph {
+  min-width: 18px;
+  min-height: 18px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+/* --- toggle pills -------------------------------------------------------------- */
+
+.qs-toggle {
+  background-color: $bg-1;
+  border: 1px solid $border-soft;
+  border-radius: 14px;
+  min-height: 50px;
+  transition:
+    background-color $t-fast ease,
+    border-color $t-fast ease,
+    opacity $t-fast ease;
+
+  &.on {
+    background-color: rgba($success, 0.1);
+    border-color: rgba($success, 0.3);
+
+    .qs-toggle-sub {
+      color: $success;
+    }
+  }
+
+  &.busy .qs-toggle-sub {
+    color: $fg-hi;
+    animation: qs-pulse 700ms ease-in-out infinite alternate;
+  }
+
+  &.open {
+    border-color: rgba(255, 255, 255, 0.28);
+
+    &.on {
+      border-color: rgba($success, 0.55);
+    }
+  }
+}
+
+/* Main part and arrow are separate buttons inside the pill; each tints on its own. */
+.qs-toggle-main,
+.qs-toggle-arrow {
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  transition: background-color $t-fast ease;
+}
+
+.qs-toggle-main {
+  border-radius: 13px;
+  padding: 6px 12px 6px 16px;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.qs-toggle.has-menu .qs-toggle-main {
+  border-radius: 13px 0 0 13px;
+}
+
+.qs-toggle-arrow {
+  border-radius: 0 13px 13px 0;
+  border-left: 1px solid $border-soft;
+  padding: 0 12px 0 10px;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+}
+
+.qs-toggle.on .qs-toggle-arrow {
+  border-left-color: rgba($success, 0.25);
+}
+
+.qs-toggle-icon {
+  min-width: 18px;
+  min-height: 18px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+
+.qs-arrow-glyph {
+  min-width: 14px;
+  min-height: 14px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  opacity: 0.75;
+}
+
+.qs-toggle-title {
+  color: $fg-hi;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qs-toggle-sub {
+  color: $fg-1;
+  font-size: 11px;
+}
+
+@keyframes qs-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* A menu is open: everything but its own toggle steps back, as in GNOME. */
+.kw-qs.sub-open .qs-toggle:not(.open) {
+  opacity: 0.45;
+}
+
+/* --- menus (inset cards) ----------------------------------------------------------- */
+
+.qs-sub {
+  background-color: $bg-1;
+  border: 1px solid $border-soft;
+  border-radius: 16px;
+  padding: 10px 8px 6px;
+}
+
+.qs-sub-head {
+  padding: 0 6px 6px 4px;
+}
+
+.qs-sub-badge {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  background-color: $bg-2;
+
+  &.on {
+    background-color: rgba($success, 0.16);
+  }
+}
+
+.qs-sub-badge-glyph {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.qs-sub-title {
+  color: $fg-hi;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qs-sub-hint {
+  color: $fg-1;
+  font-size: 11px;
+}
+
+.qs-sub-empty {
+  color: $fg-1;
+  font-size: 12px;
+  padding: 6px 8px 8px;
+}
+
+.qs-sep {
+  background-color: $border-soft;
+  min-height: 1px;
+  margin: 4px 6px 2px;
+}
+
+.qs-row {
+  @include chip(10px, 9px 10px);
+  color: $fg-0;
+}
+
+.qs-row-icon {
+  min-width: 16px;
+  min-height: 16px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  opacity: 0.85;
+}
+
+.qs-row-label {
+  color: $fg-0;
+  font-size: 13px;
+}
+
+.qs-row-sub {
+  color: $fg-1;
+  font-size: 11px;
+}
+
+.qs-row-check {
+  min-width: 16px;
+  min-height: 16px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 14px;
+}
+
+.qs-row.picked {
+  background-color: rgba($success, 0.07);
+
+  .qs-row-label {
+    color: $fg-hi;
+    font-weight: 600;
+  }
+}
+
+.qs-row.danger:hover {
+  background-color: rgba($error, 0.08);
+}
+
+.qs-row.armed,
+.qs-row.armed:hover {
+  background-color: rgba($error, 0.16);
+
+  .qs-row-label {
+    color: $error;
+    font-weight: 600;
+  }
+}
+
+/* Lists scroll inside their card; keep GTK's scrollbar slim and quiet. */
+.qs-sub scrollbar {
+  background: transparent;
+  border: none;
+}
+
+.qs-sub scrollbar slider {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: none;
+  border-radius: 999px;
+  min-width: 4px;
+}

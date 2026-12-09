@@ -49,11 +49,16 @@ launch_all() {
 
   # pkill -x eww doesn't reach deflisten children (bash/python); orphaned to
   # PID 1 they idle forever since they only write on events. Reap them here.
-  pkill -f "$HOME/.config/eww/scripts/(bar/|net/|wifi/)" 2>/dev/null || true
+  pkill -f "$HOME/.config/eww/scripts/(bar/|net/|wifi/|bt/)" 2>/dev/null || true
   # ...and the long-lived CLIs those listeners spawn: killing the wrapper
   # orphans them and they only die on their next (possibly never) write.
   pkill -f 'playerctl --follow' 2>/dev/null || true
   pkill -fx 'pactl subscribe' 2>/dev/null || true
+
+  # A menu that died with the old daemon must not leave toasts muted.
+  dunstctl rule kw-qs-quiet disable >/dev/null 2>&1 || true
+  dunstctl rule kw-dm-quiet disable >/dev/null 2>&1 || true
+  rm -f "${XDG_RUNTIME_DIR:-/tmp}/kw-bt.open"
 
   # Start a fresh daemon. Close fd 9 so it doesn't inherit the lock.
   # NOTE: ~/.config/gtk-3.0/gtk.css paints `window` #000 at USER priority
@@ -90,7 +95,7 @@ launch_all() {
 # replaces the socket file, then dies. The surviving daemon keeps its
 # unlinked inode (ss still shows LISTEN on the path), bars render fine,
 # but every `eww open` from the popover scripts fails to connect; the
-# sidebar/calendar/wifi toggles go silently dead (bitten 2026-07-26 and
+# Quick settings and date menu toggles go silently dead (bitten 2026-07-26 and
 # 2026-07-29). Connect with python: an eww CLI probe would itself fork
 # a windowless daemon on failure, which is the other wedge.
 verify_socket() {

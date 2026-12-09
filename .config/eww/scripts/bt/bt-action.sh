@@ -20,7 +20,7 @@ case "${1:-}" in
       [ "$(eww get kw-bt-forget)" = "$2" ] && eww update kw-bt-forget=''
     fi ;;
   settings)
-    ~/.config/eww/scripts/kw-bt.sh close
+    ~/.config/eww/scripts/kw-qs.sh close
     setsid -f blueman-manager >/dev/null 2>&1 ;;
   *) send "$@" ;;
 esac

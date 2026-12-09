@@ -1,11 +1,7 @@
-/* Calendar popover - floating card under the bar's clock button, same shell
-   as the Wi-Fi panel. Custom yuck grid (see calendar.yuck), not GTK's widget. */
+/* Month calendar - the right half of the date menu (_datemenu.scss is the card).
+   Custom yuck grid (see calendar.yuck), not GTK's widget. */
 
 .kw-calendar {
-  background-color: $bg-0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 14px 14px 12px;
   color: $fg-0;
   font-family: $font-sans;
 }
@@ -35,7 +31,7 @@
 }
 
 .kw-cal-nav {
-  @include chip(999px, 0);
+  @include chip(8px, 0);
   min-width: 26px;
   min-height: 26px;
 }
@@ -51,7 +47,7 @@
 
 /* "Today" chip: muted on the current month, accent once you page away */
 .kw-cal-today {
-  @include chip(999px, 3px 10px);
+  @include chip(8px, 3px 10px);
   color: $fg-1;
   font-size: 11px;
   font-weight: 600;

@@ -1,0 +1,106 @@
+;; -----------------------------------------------------------------------------
+;; Date menu: the GNOME-style card under the bar's clock (kw-datemenu.sh, Super+C).
+;; Left: now playing and the notification list with the Notifications switch.
+;; Right: the month calendar (calendar.yuck). While it is open, new
+;; notifications land in the list instead of a toast over it (dunst rule
+;; kw-dm-quiet), so the list polls fast.
+;; -----------------------------------------------------------------------------
+
+(defvar dm-open false)
+
+(defpoll notif-hist :interval "2s" :initial "[]" "~/.config/eww/scripts/kw-notif-history.sh 12")
+(defpoll dnd-state  :interval "20s" :initial '{"state":"connected","detail":""}' "~/.config/eww/scripts/kw-state.sh dnd")
+(deflisten bar-player :initial '{"status":"","title":"","artist":"","art":""}' "~/.config/eww/scripts/bar/player-listen.py")
+
+(defwidget dm-media []
+  (box :class "kw-media" :orientation "h" :space-evenly false :spacing 12
+       :visible {bar-player.status != ""}
+    (box :class "kw-media-art${bar-player.art != "" ? "" : " empty"}" :valign "center"
+         :style "background-image: url('${bar-player.art != "" ? bar-player.art : EWW_CONFIG_DIR + "/icons/music-notes.svg"}');")
+    (box :orientation "v" :space-evenly false :spacing 6 :hexpand true :valign "center"
+      (box :orientation "v" :space-evenly false :spacing 1
+        (label :class "kw-media-title"  :text {bar-player.title}  :limit-width 28 :show-truncated true :xalign 0)
+        (label :class "kw-media-artist" :text {bar-player.artist} :limit-width 34 :show-truncated true :xalign 0
+               :visible {bar-player.artist != ""}))
+      (box :class "kw-media-controls" :orientation "h" :space-evenly false :spacing 4 :halign "start"
+        (eventbox :cursor "pointer"
+          (button :class "kw-media-btn" :tooltip "Previous"
+                  :onclick "playerctl previous &"
+                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-back.svg');"))
+        (eventbox :cursor "pointer"
+          (button :class "kw-media-btn kw-media-play" :tooltip {bar-player.status == "Playing" ? "Pause" : "Play"}
+                  :onclick "playerctl play-pause &"
+                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/${bar-player.status == "Playing" ? "pause" : "play"}-ink.svg');"))
+        (eventbox :cursor "pointer"
+          (button :class "kw-media-btn" :tooltip "Next"
+                  :onclick "playerctl next &"
+                  :style "background-image: url('${EWW_CONFIG_DIR}/icons/skip-forward.svg');"))))))
+
+;; One card per notification group (same app + title collapse with a count).
+;; Click dismisses the group from history.
+(defwidget dm-notif [n]
+  (eventbox :cursor "pointer"
+    (button :class "dm-notif" :tooltip "Dismiss"
+            :onclick "(for id in ${n.ids}; do dunstctl history-rm $id; done; ~/.config/eww/scripts/kw-refresh.sh notif) &"
+      (box :orientation "v" :space-evenly false :spacing 2
+        (box :orientation "h" :space-evenly false :spacing 6
+          (label :class "dm-notif-app" :xalign 0 :hexpand true :limit-width 30
+                 :text {n.count > 1 ? "${n.app} (${n.count})" : n.app})
+          (label :class "dm-notif-age" :text {n.age})
+          (box :class "dm-notif-x" :valign "center"
+               :style "background-image: url('${EWW_CONFIG_DIR}/icons/x.svg');"))
+        (label :class "dm-notif-summary" :xalign 0 :limit-width 40 :text {n.summary})
+        (label :class "dm-notif-body" :xalign 0 :limit-width 46 :visible {n.body != ""} :text {n.body})))))
+
+(defwidget dm-notifications []
+  (box :class "dm-left" :orientation "v" :space-evenly false :spacing 10
+    (dm-media)
+    (box :class "dm-empty" :orientation "v" :space-evenly false :spacing 10 :vexpand true :valign "center"
+         :visible {arraylength(notif-hist) == 0}
+      (box :class "dm-empty-icon" :halign "center"
+           :style "background-image: url('${EWW_CONFIG_DIR}/icons/${dnd-state.state == "connected" ? "bell" : "bell-slash"}.svg');")
+      (label :class "dm-empty-text" :halign "center"
+             :text {dnd-state.state == "connected" ? "No notifications" : "Notifications are paused"}))
+    (scroll :class "dm-scroll" :visible {arraylength(notif-hist) > 0} :vscroll true :hscroll false :vexpand true
+      (box :orientation "v" :space-evenly false :spacing 6
+        (for n in notif-hist
+          (dm-notif :n n))))
+    (box :class "dm-foot" :orientation "h" :space-evenly false :spacing 10
+      (box :orientation "v" :space-evenly false :valign "center" :hexpand true
+        (label :class "dm-foot-title" :xalign 0 :text "Notifications")
+        (label :class "dm-foot-sub" :xalign 0
+               :text {dnd-state.state == "connected" ? "Showing" : dnd-state.detail != "" ? "Paused, ${dnd-state.detail}" : "Paused"}))
+      (eventbox :cursor "pointer" :valign "center" :visible {arraylength(notif-hist) > 0}
+        (button :class "dm-clear" :tooltip "Clear all notifications"
+                :onclick "(dunstctl history-clear; ~/.config/eww/scripts/kw-refresh.sh notif) &"
+          (label :text "Clear")))
+      (eventbox :cursor "pointer" :valign "center"
+        (button :class "kw-switch${dnd-state.state == "connected" ? " on" : ""}"
+                :tooltip {dnd-state.state == "connected" ? "Pause notifications" : "Show notifications"}
+                :onclick "dunstctl set-paused toggle; ~/.config/eww/scripts/kw-refresh.sh dnd"
+          (box :class "kw-switch-knob" :halign "start" :valign "center"))))))
+
+(defwidget kw-dm []
+  (box :class "kw-dm" :orientation "h" :space-evenly false
+    (dm-notifications)
+    (box :class "dm-sep")
+    (box :class "dm-right" :orientation "v" :space-evenly false
+      (kw-calendar))))
+
+(defwindow kw-dm [mon]
+  :monitor mon
+  :stacking "fg"
+  :focusable false
+  :namespace "kw-dm"
+  :geometry (geometry :x "0" :y "6px" :anchor "top center")
+  (kw-dm))
+
+(defwindow kw-dm-bg [mon]
+  :monitor mon
+  :stacking "fg"
+  :focusable false
+  :namespace "kw-dm-bg"
+  :geometry (geometry :x "0" :y "0" :width "100%" :height "100%" :anchor "top center")
+  (eventbox :class "kw-backdrop"
+            :onclick "~/.config/eww/scripts/kw-datemenu.sh close &"
+    (box :hexpand true :vexpand true)))

@@ -1,5 +1,5 @@
 ;; -----------------------------------------------------------------------------
-;; Wi-Fi panel: floating popover opened by the bar's network chip (kw-wifi.sh).
+;; Wi-Fi rows for the Quick settings Wi-Fi menu (quicksettings.yuck).
 ;; `net` (bar.yuck deflisten -> scripts/net/nm-listen.py) is the hot state;
 ;; `net-list` holds the rows and only changes when the set of networks changes,
 ;; so a signal tick can never rebuild the row widgets (eww's `for` recreates
@@ -74,74 +74,13 @@ __KW_PASS_EOF__")
                 :onclick "eww update kw-wifi-prompt='' kw-wifi-error=''; eww close kw-wifi-pw"
           (label :text "Cancel"))))))
 
-(defwidget kw-wifi-panel []
-  (box :class "kw-wifi-panel" :orientation "v" :space-evenly false :spacing 4
-    (box :class "wifi-head" :orientation "h" :space-evenly false :spacing 8
-      (label :class "wifi-title" :halign "start" :valign "center" :text "Wi-Fi")
-      (label :class "wifi-scan" :halign "start" :valign "center" :hexpand true
-             :text {net.scanning && net.radio ? "Scanning…" : ""})
-      (eventbox :cursor "pointer" :valign "center"
-        (button :class "wifi-switch${(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? " on" : ""}"
-                :tooltip "Turn Wi-Fi ${(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "off" : "on"}"
-                :onclick "~/.config/eww/scripts/wifi/wifi-action.sh toggle-radio ${(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "off" : "on"} &"
-          (box :class "wifi-switch-knob" :halign "start" :valign "center"))))
-    (wifi-connected)
-    (label :class "wifi-off-msg" :visible {!(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio)} :halign "center" :text "Wi-Fi is off")
-    (box :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio} :orientation "v" :space-evenly false :spacing 2
-      (label :class "wifi-sec-h" :visible {arraylength(net-list.known) > 0} :halign "start" :show-truncated false :text "Known networks")
-      (box :orientation "v" :space-evenly false
-        (for ap in {net-list.known}
-          (wifi-row :ap ap :busy {kw-wifi-busy == ap.ssid || net.busy == ap.ssid})))
-      (box :class "wifi-oth-head" :orientation "h" :space-evenly false
-        (label :class "wifi-sec-h" :halign "start" :hexpand true :show-truncated false :text "Other networks")
-        (eventbox :cursor "pointer" :valign "center"
-          (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}" :tooltip "Scan again"
-                  :onclick "~/.config/eww/scripts/wifi/wifi-action.sh rescan &"
-            (box :class "wifi-icon-btn-glyph" :valign "center"
-                 :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
-      (box :orientation "v" :space-evenly false
-        (for ap in {net-list.others}
-          (wifi-row :ap ap :busy {kw-wifi-busy == ap.ssid || net.busy == ap.ssid})))
-      (label :class "wifi-empty" :visible {arraylength(net-list.others) == 0} :halign "start"
-             :text {net.scanning ? "Looking for networks…" : "No other networks in range"}))
-    (box :class "wifi-sep")
-    (eventbox :cursor "pointer"
-      (button :class "wifi-foot-btn" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh settings &"
-        (box :orientation "h" :space-evenly false :spacing 10 :halign "start"
-          (box :class "wifi-foot-icon" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/gear-six.svg');")
-          (label :class "wifi-foot-label" :text "Wi-Fi settings"))))))
-
-;; `mon` = hyprctl monitor index, passed by kw-wifi.sh through `open-many
-;; --arg` so panel + backdrop open in ONE daemon round trip.
-(defwindow kw-wifi [mon]
-  :monitor mon
-  :stacking "fg"
-  :focusable false
-  :namespace "kw-wifi"
-  :geometry (geometry :x "18px" :y "6px" :anchor "top right")
-  (kw-wifi-panel))
-
-;; Password sheet over the top of the panel: the ONLY focusable wifi window.
+;; Password sheet over the top of Quick settings: the ONLY focusable eww window.
 ;; On this eww build `focusable true` = an EXCLUSIVE keyboard grab (legacy
 ;; layer-shell API), and Hyprland starves every other surface of input while
-;; such a layer exists; the main panel must therefore NEVER be focusable.
+;; such a layer exists; Quick settings must therefore NEVER be focusable.
 (defwindow kw-wifi-pw
   :stacking "fg"
   :focusable true
   :namespace "kw-wifi-pw"
   :geometry (geometry :x "18px" :y "6px" :anchor "top right")
   (wifi-pw))
-
-;; Invisible full-surface backdrop opened beneath the panel (layerrule order
-;; puts it below kw-wifi): clicking anywhere outside the panel dismisses it.
-;; Top-anchored so it starts BELOW the bar's exclusive zone.
-(defwindow kw-wifi-bg [mon]
-  :monitor mon
-  :stacking "fg"
-  :focusable false
-  :namespace "kw-wifi-bg"
-  :geometry (geometry :x "0" :y "0" :width "100%" :height "100%" :anchor "top center")
-  (eventbox :class "kw-backdrop"
-            :onclick "~/.config/eww/scripts/kw-wifi.sh close &"
-    (box :hexpand true :vexpand true)))

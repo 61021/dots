@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Single source of truth for sidebar toggle states, as {"state","detail"} JSON.
+# Single source of truth for Quick settings toggle states, as {"state","detail"} JSON.
 # state: "connected"/"disconnected"; detail: short text the tile shows instead
 # of On/Off ("" = plain On/Off). Used by the defpolls AND by kw-refresh.sh.
 set -u

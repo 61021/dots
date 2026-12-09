@@ -40,7 +40,8 @@ LABELS = {
     "Drag to resize window": "Resize with the mouse",
 }
 COLUMNS = [
-    ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Control center", "Calendar", "Wi-Fi panel",
+    ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Quick settings", "Wi-Fi menu", "Bluetooth menu",
+              "Calendar and notifications",
               "Clipboard history", "Pick wallpaper", "Pick a color", "Show keybinds"]),
     ("Windows", ["Close window", "Maximize window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",

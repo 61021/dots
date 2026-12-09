@@ -1,0 +1,243 @@
+/* Date menu - GNOME-style card under the bar's clock: notifications and media
+   on the left, the calendar on the right. Widgets in datemenu.yuck. */
+
+.kw-dm {
+  background-color: $bg-0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 14px;
+  color: $fg-0;
+  font-family: $font-sans;
+}
+
+.dm-left {
+  min-width: 340px;
+  padding-right: 14px;
+}
+
+.dm-sep {
+  background-color: $border-soft;
+  min-width: 1px;
+}
+
+.dm-right {
+  padding-left: 14px;
+}
+
+/* --- empty state ------------------------------------------------------------------- */
+
+.dm-empty-icon {
+  min-width: 40px;
+  min-height: 40px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 36px 36px;
+  opacity: 0.3;
+}
+
+.dm-empty-text {
+  color: $fg-1;
+  font-size: 13px;
+}
+
+/* --- notification cards: click dismisses ---------------------------------------------- */
+
+.dm-notif {
+  background-color: $bg-1;
+  background-image: none;
+  border: 1px solid $border-soft;
+  border-radius: 14px;
+  padding: 9px 12px 10px;
+  outline: none;
+  box-shadow: none;
+  text-shadow: none;
+  transition:
+    background-color $t-fast ease,
+    border-color $t-fast ease;
+
+  &:hover {
+    background-color: $bg-2;
+    border-color: rgba(255, 255, 255, 0.14);
+
+    .dm-notif-x {
+      opacity: 0.75;
+    }
+  }
+}
+
+.dm-notif-app {
+  color: $fg-1;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dm-notif-age {
+  color: $fg-1;
+  font-size: 11px;
+  font-feature-settings: "tnum";
+}
+
+.dm-notif-x {
+  min-width: 10px;
+  min-height: 10px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 10px 10px;
+  opacity: 0;
+  transition: opacity $t-fast ease;
+}
+
+.dm-notif-summary {
+  color: $fg-hi;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dm-notif-body {
+  color: $fg-1;
+  font-size: 12px;
+}
+
+.dm-scroll scrollbar {
+  background: transparent;
+  border: none;
+}
+
+.dm-scroll scrollbar slider {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: none;
+  border-radius: 999px;
+  min-width: 4px;
+}
+
+/* --- footer: Notifications switch + Clear ---------------------------------------------- */
+
+.dm-foot {
+  border-top: 1px solid $border-soft;
+  padding: 10px 2px 0 4px;
+}
+
+.dm-foot-title {
+  color: $fg-hi;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dm-foot-sub {
+  color: $fg-1;
+  font-size: 11px;
+}
+
+.dm-clear {
+  @include chip(10px, 4px 12px);
+  background: $bg-1;
+  border: 1px solid $border-soft;
+  color: $fg-0;
+  font-size: 12px;
+
+  &:hover {
+    background: $bg-2;
+  }
+}
+
+/* Switch: pill track, white knob that slides via margin; green when on. */
+.kw-switch {
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: none;
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  outline: none;
+  min-width: 34px;
+  min-height: 20px;
+  padding: 2px;
+  transition: background-color $t-fast ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+  }
+
+  &.on {
+    background-color: $success;
+
+    &:hover {
+      background-color: lighten($success, 6%);
+    }
+  }
+}
+
+.kw-switch-knob {
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 999px;
+  background-color: $fg-hi;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  margin-left: 0;
+  transition: margin-left $t-fast ease;
+
+  .kw-switch.on & {
+    margin-left: 14px;
+  }
+}
+
+/* --- media card ---------------------------------------------------------------------- */
+
+.kw-media {
+  background-color: $bg-1;
+  border: 1px solid $border-soft;
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.kw-media-art {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.05);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+
+  &.empty {
+    background-size: 24px 24px;
+  }
+}
+
+.kw-media-title {
+  color: $fg-hi;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kw-media-artist {
+  color: $fg-1;
+  font-size: 12px;
+}
+
+.kw-media-btn {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+  min-width: 28px;
+  min-height: 28px;
+  transition: background-color $t-fast ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.kw-media-play {
+  background-color: $fg-hi;
+  background-size: 14px 14px;
+
+  &:hover {
+    background-color: $fg-0;
+  }
+}

@@ -49,16 +49,33 @@
   }
 }
 
-/* Status group: audio, network, battery share one pill that mirrors the
-   workspace pill on the left. */
-.bar-group {
+/* Status button: controllers, Bluetooth, network, volume and battery in one
+   pill that opens Quick settings, mirroring the workspace pill on the left.
+   Lit while the menu is open, like GNOME's panel buttons. */
+.bar-status {
   background: rgba(255, 255, 255, 0.04);
+  background-image: none;
+  border: none;
   border-radius: 9px;
-  padding: 3px;
+  box-shadow: none;
+  outline: none;
+  padding: 5px 12px;
+  transition: background $t-fast ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &.open,
+  &:active {
+    background: rgba(255, 255, 255, 0.13);
+  }
 }
 
 /* Shown only while the default mic is muted: easy to miss on a call otherwise */
 .bar-mic {
+  border-radius: 9px;
+  padding: 5px 10px;
   background: rgba($error, 0.14);
   &:hover {
     background: rgba($error, 0.22);
@@ -167,9 +184,10 @@
 }
 
 .bar-clock-btn {
-  @include chip(8px, 2px 10px);
+  @include chip(9px, 5px 12px);
+  &.open,
   &:active {
-    background: rgba($accent, 0.1);
+    background: rgba(255, 255, 255, 0.13);
   }
 }
 

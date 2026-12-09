@@ -1,8 +1,8 @@
 ;; -----------------------------------------------------------------------------
-;; Bluetooth panel: floating popover from the bar's Bluetooth chip, the sidebar
-;; tile's right-click and Super+B (kw-bt.sh). Same shape as the Wi-Fi panel:
-;; `bt` (scripts/bt/bt-listen.py) is the hot state, `bt-list` holds the rows and
-;; only changes when a row does, so a busy flag never rebuilds the list.
+;; Bluetooth rows for the Quick settings Bluetooth menu (quicksettings.yuck).
+;; `bt` (scripts/bt/bt-listen.py, kept running by the bar) is the hot state,
+;; `bt-list` holds the rows and only changes when a row does, so a busy flag
+;; never rebuilds the list.
 ;; -----------------------------------------------------------------------------
 
 (deflisten bt :initial '{"on":false,"scanning":false,"busy":"","act":"","err":"","count":0,"summary":"","pads":[],"pad_tip":""}'
@@ -34,67 +34,3 @@
                  :halign "start" :limit-width 30
                  :text {kw-bt-forget == d.path ? "Forget this device?" : bt.busy == d.path ? bt.act : d.sub}))
         (bt-battery :level {d.bat})))))
-
-(defwidget kw-bt-panel []
-  (box :class "kw-bt-panel" :orientation "v" :space-evenly false :spacing 4
-    (box :class "bt-head" :orientation "h" :space-evenly false :spacing 10
-      (box :class "bt-logo${bt.on ? " on" : ""}" :valign "center"
-        (box :class "bt-logo-glyph" :hexpand true :vexpand true
-             :style "background-image: url('${EWW_CONFIG_DIR}/icons/bt-bluetooth${bt.on ? "-active" : ""}.svg');"))
-      (box :orientation "v" :space-evenly false :hexpand true :valign "center"
-        (label :class "bt-title" :halign "start" :text "Bluetooth")
-        (label :class "bt-status" :halign "start" :limit-width 30
-               :text {!bt.on ? "Off" : bt.count > 0 ? "${bt.summary} connected" : bt.scanning ? "Searching…" : "On"}))
-      (eventbox :cursor "pointer" :valign "center"
-        (button :class "bt-switch${bt.on ? " on" : ""}"
-                :tooltip "Turn Bluetooth ${bt.on ? "off" : "on"}"
-                :onclick "~/.config/eww/scripts/bt/bt-action.sh power ${bt.on ? "off" : "on"} &"
-          (box :class "bt-switch-knob" :halign "start" :valign "center"))))
-    (label :class "bt-err" :visible {bt.err != ""} :halign "start" :xalign 0 :wrap true :show-truncated false :text {bt.err})
-    (label :class "bt-off-msg" :visible {!bt.on} :halign "center" :text "Turn it on to connect controllers, headphones and more")
-    (box :visible {bt.on} :orientation "v" :space-evenly false :spacing 2
-      (label :class "bt-sec-h" :visible {arraylength(bt-list.mine) > 0} :halign "start" :show-truncated false :text "My devices")
-      (box :orientation "v" :space-evenly false :spacing 2
-        (for d in {bt-list.mine}
-          (bt-row :d d :mine true)))
-      (box :class "bt-near-head" :orientation "h" :space-evenly false :spacing 8
-        (label :class "bt-sec-h" :halign "start" :show-truncated false :text "Nearby")
-        (box :class "bt-pulse${bt.scanning ? " on" : ""}" :valign "center")
-        (box :hexpand true)
-        (eventbox :cursor "pointer" :valign "center"
-          (button :class "bt-icon-btn" :tooltip "Search again"
-                  :onclick "~/.config/eww/scripts/bt/bt-action.sh rescan &"
-            (box :class "bt-icon-btn-glyph" :valign "center"
-                 :style "background-image: url('${EWW_CONFIG_DIR}/icons/arrows-clockwise.svg');"))))
-      (box :orientation "v" :space-evenly false :spacing 2
-        (for d in {bt-list.nearby}
-          (bt-row :d d :mine false)))
-      (label :class "bt-empty" :visible {arraylength(bt-list.nearby) == 0} :halign "start" :xalign 0 :wrap true :show-truncated false
-             :text {bt.scanning ? "Looking for devices. Put yours in pairing mode." : "Nothing found. Put your device in pairing mode, then search again."}))
-    (box :class "bt-sep")
-    (eventbox :cursor "pointer"
-      (button :class "bt-foot-btn" :onclick "~/.config/eww/scripts/bt/bt-action.sh settings &"
-        (box :orientation "h" :space-evenly false :spacing 10 :halign "start"
-          (box :class "bt-foot-icon" :valign "center"
-               :style "background-image: url('${EWW_CONFIG_DIR}/icons/gear-six.svg');")
-          (label :class "bt-foot-label" :text "Bluetooth settings"))))))
-
-;; `mon` = hyprctl monitor index, passed by kw-bt.sh through `open-many --arg`.
-(defwindow kw-bt [mon]
-  :monitor mon
-  :stacking "fg"
-  :focusable false
-  :namespace "kw-bt"
-  :geometry (geometry :x "18px" :y "6px" :anchor "top right")
-  (kw-bt-panel))
-
-;; Invisible click-outside backdrop under the panel (layerrule order 2), as for Wi-Fi.
-(defwindow kw-bt-bg [mon]
-  :monitor mon
-  :stacking "fg"
-  :focusable false
-  :namespace "kw-bt-bg"
-  :geometry (geometry :x "0" :y "0" :width "100%" :height "100%" :anchor "top center")
-  (eventbox :class "kw-backdrop"
-            :onclick "~/.config/eww/scripts/kw-bt.sh close &"
-    (box :hexpand true :vexpand true)))

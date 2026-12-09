@@ -5,7 +5,7 @@
 # (Claude Code, downloads) keep working, charging halted just below the
 # current level so the battery doesn't sit pinned at 100%.
 #
-# Exit via the sidebar button or Super+Shift+T (hyprland.lua); Hyprland
+# Exit via the Quick settings toggle or Super+Shift+T (hyprland.lua); Hyprland
 # binds still fire while dpms is off.
 #
 # usage:

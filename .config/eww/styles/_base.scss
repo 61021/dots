@@ -30,7 +30,7 @@ window {
   padding: 0;
 }
 
-/* Invisible click-outside-dismiss surfaces (kw-wifi-bg, kw-sidebar-bg).
+/* Invisible click-outside-dismiss surfaces (kw-qs-bg, kw-dm-bg).
    GtkEventBox paints the theme bg across its allocation - keep it clear. */
 .kw-backdrop {
   background-color: transparent;

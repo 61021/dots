@@ -30,10 +30,10 @@ hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Ope
 -- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
 hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
-hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
-hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-calendar.sh"), { description = "Calendar" })
-hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-wifi.sh"), { description = "Wi-Fi panel" })
-hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-bt.sh"), { description = "Bluetooth panel" })
+hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
+hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-datemenu.sh"), { description = "Calendar and notifications" })
+hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh wifi"), { description = "Wi-Fi menu" })
+hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh bt"), { description = "Bluetooth menu" })
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
 hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
 hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
@@ -54,10 +54,10 @@ hl.bind("SUPER + SHIFT + code:201", function()
 end, { description = "Claude (Copilot key)" })
 
 -- G14 top-row keys, each doing what its label says (captured 2026-12-09):
--- ROG (M4, XF86Launch1) opens the control center as Armoury Crate would, Shift+ROG is
+-- ROG (M4, XF86Launch1) opens Quick settings as Armoury Crate would, Shift+ROG is
 -- game mode; the fan key (Fn+F5, XF86Launch4) steps the asusd power profile, which asusd
 -- resets to its AC/battery default on the next plug event.
-hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
+hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
 hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
 hl.bind("SHIFT + XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then asusctl leds set med; else asusctl leds set off; fi"), { description = "Keyboard light on or off" })

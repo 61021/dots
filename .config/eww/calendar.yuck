@@ -1,5 +1,5 @@
 ;; -----------------------------------------------------------------------------
-;; Calendar popover: floating card under the bar's clock button.
+;; Month calendar, shown on the right of the date menu (datemenu.yuck).
 ;; Custom month grid (GTK's `calendar` widget is unstylable); data comes from
 ;; scripts/bar/calendar-data.py which pushes into `kw-cal` on open / prev / next.
 ;; -----------------------------------------------------------------------------
@@ -36,10 +36,3 @@
           (for day in week
             (label :class "kw-cal-day${day.cur ? "" : " dim"}${day.we ? " we" : ""}${day.today ? " today" : ""}"
                    :text {day.d})))))))
-
-(defwindow kw-calendar
-  :stacking "fg"
-  :focusable false
-  :namespace "kw-calendar"
-  :geometry (geometry :x "0" :y "6px" :anchor "top center")
-  (kw-calendar))

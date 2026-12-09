@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Push a fresh sidebar state to eww right after a toggle click, so the
+# Push fresh Quick settings / date menu state to eww right after a click, so the
 # button reflects the change instantly instead of waiting for the poll.
 set -u
 name="${1:-}"
@@ -10,6 +10,6 @@ case "$name" in
     # Async connect: this shows "connecting" immediately; the poll follows up.
     (sleep 0.3; eww update "vpn=$(~/.config/eww/scripts/vpn.sh)" 2>/dev/null) & ;;
   notif)
-    eww update "notif-hist=$(~/.config/eww/scripts/kw-notif-history.sh)" 2>/dev/null ;;
+    eww update "notif-hist=$(~/.config/eww/scripts/kw-notif-history.sh 12)" 2>/dev/null ;;
   *) exit 0 ;;
 esac
