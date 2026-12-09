@@ -2,8 +2,9 @@
 """Bluetooth state for the kw-bt panel, straight from BlueZ over D-Bus.
 
 Event-driven: BlueZ's object-manager signals, no polling and no bluetoothctl. The one
-exception is a gamepad's battery, which its kernel driver reports and nothing signals:
-it is re-read once a minute while such a pad is connected.
+exception is a gamepad's battery, which its kernel driver reports and nothing signals
+(it also appears a moment after BlueZ says the pad connected): it is re-read once a
+minute while a connected device has no BlueZ battery.
 The bar's device chips use `bt` too, so this runs as long as the bar does.
 Two outputs, like nm-listen.py, so a busy flag or RSSI tick never rebuilds rows:
 
@@ -360,7 +361,7 @@ class BtWatch:
             battery = self.prop(obj.get_interface("org.bluez.Battery1"), "Percentage")
             if battery is None and connected:
                 battery = kernel_battery(self.prop(dev, "Address", ""))
-                self.kernel_bat |= battery is not None
+                self.kernel_bat = True
             row = {
                 "path": obj.get_object_path(),
                 "name": self.prop(dev, "Alias", "") or self.prop(dev, "Address", ""),
