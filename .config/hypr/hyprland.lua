@@ -318,6 +318,7 @@ hl.bind("XF86Launch3", hl.dsp.exec_cmd("if asusctl leds get | grep -q Off; then 
 
 -- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
+hl.bind("ALT + Q", hl.dsp.window.close(), { description = "Close window" })
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Maximize window" })
 -- client = 0: the app is told nothing, so a game set to windowed can't undo it
 hl.bind(mainMod .. " + SHIFT + F", function()
