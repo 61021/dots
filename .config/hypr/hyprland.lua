@@ -277,6 +277,8 @@ local mainMod = "SUPER"
 
 -- Open
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
+-- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
+hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
 hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-sidebar-toggle.sh"), { description = "Control center" })
