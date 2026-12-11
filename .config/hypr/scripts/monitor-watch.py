@@ -10,6 +10,7 @@ from pathlib import Path
 
 SCRIPT = Path.home() / ".config/hypr/scripts/apply-monitor-profile.sh"
 MODE_SCRIPT = SCRIPT.with_name("display-mode.sh")
+TV_SCRIPT = SCRIPT.with_name("tv-recover.sh")
 EVENTS = {"monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"}
 
 applied_set = None
@@ -54,11 +55,26 @@ def apply():
     global applied_set
     applied_set = monitor_set()
     log(f"applying monitor profile for {applied_set}")
-    r = subprocess.run([str(SCRIPT)], capture_output=True, text=True)
+    try:
+        # A jammed NVIDIA output blocks the bar's grim check forever; don't let it stop the watcher.
+        r = subprocess.run([str(SCRIPT)], capture_output=True, text=True, timeout=90)
+    except subprocess.TimeoutExpired:
+        log("apply timed out after 90s")
+        return
     if r.returncode != 0:
         log(f"apply failed (exit {r.returncode}): {r.stderr.strip()}")
     elif r.stderr.strip():
         log(f"apply stderr: {r.stderr.strip()}")
+
+
+def recover_tv():
+    try:
+        r = subprocess.run([str(TV_SCRIPT)], capture_output=True, text=True, timeout=240)
+    except subprocess.TimeoutExpired:
+        log("tv-recover timed out")
+        return
+    for line in (r.stdout + r.stderr).strip().splitlines():
+        log(line)
 
 
 def reapply(sig, runtime):
@@ -86,6 +102,7 @@ def main():
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(sock_path)
     apply()  # initial layout
+    recover_tv()
 
     buf = b""
     while True:
@@ -110,6 +127,7 @@ def main():
                 log(f"hotplug: set changed {applied_set} -> {monitor_set()}")
                 apply()
                 settle()
+                recover_tv()
 
 if __name__ == "__main__":
     main()
