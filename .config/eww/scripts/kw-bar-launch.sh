@@ -123,7 +123,7 @@ EOF
 verify_render() {
   sleep 0.7
   while read -r name _ scale; do
-    grim -o "$name" -t png /tmp/kw-bar-verify.png 2>/dev/null || return 0 # can't check, assume ok
+    timeout 8 grim -o "$name" -t png /tmp/kw-bar-verify.png 2>/dev/null || return 0 # can't check, assume ok
     python3 -W ignore - "$scale" <<'EOF' || return 1
 import sys
 from PIL import Image
