@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# kw-volume-sound: feedback after a volume or mute change (volume keys, bar).
+#   kw-volume-sound          tick whose pitch follows the new speaker level
+#                            (A4 at 0 % up to A5 at 100 %); silent when muted
+#   kw-volume-sound source   microphone-on / microphone-off for the new mic state
+set -u
+KW="$HOME/.local/bin/kw-sound"
+
+if [[ ${1:-sink} == source ]]; then
+  if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then
+    exec "$KW" -g 200 microphone-off
+  fi
+  exec "$KW" -g 200 microphone-on
+fi
+
+out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@) || exit 0
+[[ $out == *MUTED* ]] && exit 0
+step=$(awk -v v="${out#Volume: }" 'BEGIN { s = int(v * 20 + 0.5); if (s > 20) s = 20; printf "%02d", s }')
+exec "$KW" "audio-volume-change-$step" audio-volume-change

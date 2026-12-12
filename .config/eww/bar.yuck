@@ -64,14 +64,14 @@
     (systray :class "bar-tray" :spacing 8 :icon-size 16 :prepend-new true)
     (eventbox :cursor "pointer" :visible {bar-audio.mic_muted}
       (button :class "bar-stat-btn bar-mic" :tooltip "Microphone is muted. Click to unmute."
-              :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-sound -u audio-volume-change"
+              :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-volume-sound source"
         (box :class "bar-icon" :valign "center"
              :style "background-image: url('${EWW_CONFIG_DIR}/icons/microphone-slash-alert.svg');")))
     (eventbox :cursor "pointer"
-              :onscroll "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%$([ '{}' = 'up' ] && echo + || echo -) && ~/.local/bin/kw-sound -u -g 200 audio-volume-change"
+              :onscroll "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%$([ '{}' = 'up' ] && echo + || echo -) && ~/.local/bin/kw-volume-sound"
       (button :class "bar-status${qs-open ? " open" : ""}"
               :onclick "~/.config/eww/scripts/kw-qs.sh &"
-              :onmiddleclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && ~/.local/bin/kw-sound -u audio-volume-change"
+              :onmiddleclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && ~/.local/bin/kw-volume-sound"
               :onrightclick "pavucontrol &"
         (box :orientation "h" :space-evenly false :spacing 12 :valign "center"
           ;; Every connected Bluetooth device (scripts/bt/bt-listen.py) and external drive (scripts/bar/drives-listen.py).
