@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Laptop panel brightness for the Quick settings slider. The G14 also exposes a
+# dead nvidia_0 backlight that brightnessctl picks by default, so name the AMD one.
+#   brightness.sh get        percent
+#   brightness.sh set <pct>
+set -u
+
+DEV='amdgpu_bl*'
+WANT="${XDG_RUNTIME_DIR:-/tmp}/kw-bright.want"
+
+case "${1:-get}" in
+  get) brightnessctl -d "$DEV" -m | awk -F, '{ printf "%d\n", $3 * 100 / $5 + 0.5 }' ;;
+  set)
+    v=${2:-50}; v=${v%%.*}
+    [ "${v:-0}" -ge 1 ] 2>/dev/null || v=1
+    [ "$v" -le 100 ] || v=100
+    # Newest value wins under the lock (see eye-comfort.sh).
+    echo "$v" >"$WANT"
+    exec 9>"$WANT.lock"
+    flock 9
+    brightnessctl -q -d "$DEV" set "$(cat "$WANT")%" ;;
+esac

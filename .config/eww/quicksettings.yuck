@@ -23,6 +23,8 @@
 (defpoll warp :interval "15s" :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh")
 (defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
 (defpoll tv-state   :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh tv")
+;; Polled only for outside changes (F7/F8); a drag needs no refresh.
+(defpoll qs-bright  :interval "2s" :initial "50" "~/.config/eww/scripts/brightness.sh get")
 
 ;; --- building blocks ---------------------------------------------------------
 
@@ -92,6 +94,21 @@
 (defwidget qs-sep []
   (box :class "qs-sep"))
 
+;; GNOME slider row. eww's scale stops one short of :max, hence 101.
+(defwidget qs-slider [icon tip value min onchange]
+  (box :class "qs-slider" :orientation "h" :space-evenly false :spacing 8
+    (box :class "qs-slider-icon ic-${icon}" :valign "center" :tooltip tip)
+    (eventbox :cursor "pointer" :hexpand true
+      (scale :class "qs-scale" :hexpand true :min min :max 101 :round-digits 0
+             :value value :onchange onchange))))
+
+(defwidget qs-sliders []
+  (box :class "qs-sliders" :orientation "v" :space-evenly false
+    (qs-slider :icon "sun" :tip "Brightness" :min 1 :value qs-bright
+               :onchange "~/.config/eww/scripts/brightness.sh set {}")
+    (qs-slider :icon "moon" :tip "Eye comfort" :min 0 :value {eye-state.strength}
+               :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
+
 ;; --- top row: battery, lock, power ---------------------------------------------
 
 (defwidget qs-top []
@@ -130,6 +147,8 @@
     (qs-choice :value "balanced" :icon "qs-scales" :label "Balanced")
     (qs-choice :value "power-saver" :icon "qs-leaf" :label "Power saver")))
 
+;; The Wi-Fi and Bluetooth lists cap their height so the card fits the 850px
+;; surface; plugged-in drives add a card at the bottom, so the caps give way.
 ;; Wi-Fi radio as the switch shows it: optimistic while nmcli works.
 (defwidget qs-wifi-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 4
@@ -145,7 +164,7 @@
       (qs-row :icon "qs-wifi" :label "Turn on Wi-Fi" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh toggle-radio on &"))
     (scroll :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
             :vscroll true :hscroll false
-            :height {(arraylength(net-list.known) * 40 + arraylength(net-list.others) * 40 + (arraylength(net-list.known) > 0 ? 28 : 0) + (arraylength(net-list.others) > 0 ? 28 : 58)) > 250 ? 250 : (arraylength(net-list.known) * 40 + arraylength(net-list.others) * 40 + (arraylength(net-list.known) > 0 ? 28 : 0) + (arraylength(net-list.others) > 0 ? 28 : 58))}
+            :height {(arraylength(net-list.known) * 40 + arraylength(net-list.others) * 40 + (arraylength(net-list.known) > 0 ? 28 : 0) + (arraylength(net-list.others) > 0 ? 28 : 58)) > (arraylength(drives) > 0 ? 224 - arraylength(drives) * 52 : 250) ? (arraylength(drives) > 0 ? 224 - arraylength(drives) * 52 : 250) : (arraylength(net-list.known) * 40 + arraylength(net-list.others) * 40 + (arraylength(net-list.known) > 0 ? 28 : 0) + (arraylength(net-list.others) > 0 ? 28 : 58))}
       (box :orientation "v" :space-evenly false :spacing 0
         (label :class "wifi-sec-h" :visible {arraylength(net-list.known) > 0} :halign "start" :show-truncated false :text "Known networks")
         (box :orientation "v" :space-evenly false
@@ -173,7 +192,7 @@
     (box :visible {!bt.on} :orientation "v"
       (qs-row :icon "bt-bluetooth" :label "Turn on Bluetooth" :onclick "~/.config/eww/scripts/bt/bt-action.sh power on &"))
     (scroll :visible {bt.on} :vscroll true :hscroll false
-            :height {((arraylength(bt-list.mine) + arraylength(bt-list.nearby)) * 52 + (arraylength(bt-list.mine) > 0 ? 28 : 0) + (arraylength(bt-list.nearby) > 0 ? 28 : 78)) > 320 ? 320 : ((arraylength(bt-list.mine) + arraylength(bt-list.nearby)) * 52 + (arraylength(bt-list.mine) > 0 ? 28 : 0) + (arraylength(bt-list.nearby) > 0 ? 28 : 78))}
+            :height {((arraylength(bt-list.mine) + arraylength(bt-list.nearby)) * 52 + (arraylength(bt-list.mine) > 0 ? 28 : 0) + (arraylength(bt-list.nearby) > 0 ? 28 : 78)) > (arraylength(drives) > 0 ? 294 - arraylength(drives) * 52 : 320) ? (arraylength(drives) > 0 ? 294 - arraylength(drives) * 52 : 320) : ((arraylength(bt-list.mine) + arraylength(bt-list.nearby)) * 52 + (arraylength(bt-list.mine) > 0 ? 28 : 0) + (arraylength(bt-list.nearby) > 0 ? 28 : 78))}
       (box :orientation "v" :space-evenly false :spacing 2
         (label :class "bt-sec-h" :visible {arraylength(bt-list.mine) > 0} :halign "start" :show-truncated false :text "My devices")
         (box :orientation "v" :space-evenly false :spacing 2
@@ -261,6 +280,7 @@
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
+    (qs-sliders)
     (qs-drives)))
 
 ;; --- windows -------------------------------------------------------------------------
