@@ -23,7 +23,7 @@
 (defpoll warp :interval "15s" :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh")
 (defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
 (defpoll tv-state   :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh tv")
-;; Polled only for outside changes (F7/F8); a drag needs no refresh.
+;; Polled for outside changes (F7/F8); brightness.sh pushes it on every drag step.
 (defpoll qs-bright  :interval "2s" :initial "50" "~/.config/eww/scripts/brightness.sh get")
 
 ;; --- building blocks ---------------------------------------------------------
@@ -94,19 +94,24 @@
 (defwidget qs-sep []
   (box :class "qs-sep"))
 
-;; GNOME slider row; menus use it bare, under their own header.
+;; Slider row inside a menu, under the menu's header.
 ;; eww's scale stops one short of :max, hence 101.
-(defwidget qs-slider [value min onchange ?icon ?tip]
-  (box :class "qs-slider${(icon ?: "") == "" ? " bare" : ""}" :orientation "h" :space-evenly false :spacing 8
-    (box :class "qs-slider-icon ic-${icon ?: ""}" :valign "center" :tooltip {tip ?: ""} :visible {(icon ?: "") != ""})
+(defwidget qs-slider [value min onchange]
+  (box :class "qs-slider"
     (eventbox :cursor "pointer" :hexpand true
       (scale :class "qs-scale" :hexpand true :min min :max 101 :round-digits 0
              :value value :onchange onchange))))
 
-(defwidget qs-sliders []
-  (box :class "qs-sliders" :orientation "v" :space-evenly false
-    (qs-slider :icon "sun" :tip "Brightness" :min 1 :value qs-bright
-               :onchange "~/.config/eww/scripts/brightness.sh set {}")))
+;; Brightness as one big bar, like iOS Control Center: no knob, the white fill
+;; is the level and the sun sits inside it (black once the fill covers it).
+;; Clicks pass through the sun to the scale (eww overlays are pass-through).
+(defwidget qs-brightness []
+  (eventbox :class "qs-brightness" :cursor "pointer"
+    (overlay
+      (scale :class "qs-big-scale${qs-bright >= 97 ? " full" : ""}" :hexpand true
+             :min 1 :max 101 :round-digits 0 :value qs-bright
+             :onchange "~/.config/eww/scripts/brightness.sh set {}")
+      (box :class "qs-big-icon ic-${qs-bright >= 11 ? "sun-ink" : "sun"}" :halign "start" :valign "center"))))
 
 ;; --- top row: battery, lock, power ---------------------------------------------
 
@@ -286,7 +291,7 @@
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
-    (qs-sliders)
+    (qs-brightness)
     (qs-drives)))
 
 ;; --- windows -------------------------------------------------------------------------

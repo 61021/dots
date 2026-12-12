@@ -18,5 +18,8 @@ case "${1:-get}" in
     echo "$v" >"$WANT"
     exec 9>"$WANT.lock"
     flock 9
-    brightnessctl -q -d "$DEV" set "$(cat "$WANT")%" ;;
+    v=$(cat "$WANT")
+    brightnessctl -q -d "$DEV" set "$v%"
+    # The bar's fill corners and sun colour follow the value while it drags.
+    eww update qs-bright="$v" >/dev/null 2>&1 || true ;;
 esac
