@@ -21,7 +21,7 @@
 (defpoll vpn  :interval "15s" :initial '{"text":"VPN","class":"disconnected","tooltip":"VPN","alt":"disconnected","detail":""}' "~/.config/eww/scripts/vpn.sh")
 (defpoll metered :interval "15s" :initial '{"class":"disconnected","tooltip":"Data saver"}' "~/.config/eww/scripts/metered.sh")
 (defpoll warp :interval "15s" :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh")
-(defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh eye")
+(defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
 (defpoll tv-state   :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh tv")
 
 ;; --- building blocks ---------------------------------------------------------
@@ -240,7 +240,7 @@
         (qs-toggle :icon "moon" :title "Eye comfort"
                    :on {eye-state.state == "connected"}
                    :sub {eye-state.state == "connected" ? (eye-state.detail ?: "On") : "Off"}
-                   :onclick "~/.config/eww/scripts/eye-comfort-toggle.sh; sleep 0.2 && ~/.config/eww/scripts/kw-refresh.sh eye"))
+                   :onclick "~/.config/eww/scripts/eye-comfort.sh toggle &"))
       (box :visible {qs-view == "profile"} :orientation "v" (qs-profile-menu))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "shield-check" :title "VPN" :tip "Right-click for VPN settings"

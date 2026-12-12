@@ -25,9 +25,7 @@ case "${1:-}" in
     else
       out connected
     fi ;;
-  eye)
-    t=$(hyprctl hyprsunset temperature 2>/dev/null)
-    if [ -n "$t" ] && [ "$t" -lt 6500 ] 2>/dev/null; then out connected "${t}K"; else out disconnected; fi ;;
+  eye)  ~/.config/eww/scripts/eye-comfort.sh get ;;
   tv)   out "$(~/.config/eww/scripts/tv-mode.sh get)" ;;
   away) out "$(~/.config/eww/scripts/away-mode.sh get)" "$(~/.config/eww/scripts/away-mode.sh detail)" ;;
   *)    out disconnected ;;
