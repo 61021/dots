@@ -100,7 +100,7 @@ $qs-w: 372px;
 /* --- sliders ------------------------------------------------------------------ */
 
 /* Big bars like iOS Control Center (volume, brightness, eye comfort): no knob,
-   the fill is the level in an on toggle's colours, the rest is see-through. */
+   an off toggle's outline, its grey as the level, the rest see-through. */
 .qs-bars {
   transition: opacity $t-fast ease;
 }
@@ -110,31 +110,37 @@ $qs-w: 372px;
   padding: 0;
 }
 
+/* The hairline as it reads on an off toggle (over its $bg-1), not over black. */
 .qs-big-scale trough {
   background-color: transparent;
   background-image: none;
-  border: none;
+  border: 1px solid mix(#fff, $bg-1, 8%);
   border-radius: 14px;
   box-shadow: none;
-  min-height: 40px;
+  min-height: 38px;
   outline: none;
   transition: background-color $t-fast ease;
 }
 
-/* The toggles' hover wash. */
+/* GTK3 can't clip the fill to the trough's ends: rounded to the inner radius
+   and at least two radii wide, it nests at any value with nothing to lag. */
+.qs-big-scale highlight {
+  background-color: $bg-1;
+  background-image: none;
+  border: none;
+  border-radius: 13px;
+  margin: 0;
+  min-width: 26px;
+  transition: background-color $t-fast ease;
+}
+
+/* The toggles' hover wash, on the fill and the empty part alike. */
 .qs-big-scale:hover trough {
   background-color: rgba(255, 255, 255, 0.05);
 }
 
-/* GTK3 can't clip the fill to the trough's ends: rounded like the trough and
-   at least two radii wide, it nests at any value with nothing to lag. */
-.qs-big-scale highlight {
-  background-color: rgba($success, 0.1);
-  background-image: none;
-  border: 1px solid rgba($success, 0.3);
-  border-radius: 14px;
-  margin: 0;
-  min-width: 26px;
+.qs-big-scale:hover highlight {
+  background-color: mix(#fff, $bg-1, 5%);
 }
 
 .qs-big-scale slider {
@@ -157,14 +163,21 @@ $qs-w: 372px;
   background-size: 18px 18px;
 }
 
-/* Inside a menu card: the menu rows' radius, so the corners follow the card's. */
-.qs-sub .qs-big-scale trough,
-.qs-sub .qs-big-scale highlight {
+/* Inside a menu card: the menu rows' radius, and the fill one step up from
+   the card's own $bg-1. */
+.qs-sub .qs-big-scale trough {
+  border-color: mix(#fff, $bg-2, 8%);
   border-radius: 10px;
 }
 
 .qs-sub .qs-big-scale highlight {
+  background-color: $bg-2;
+  border-radius: 9px;
   min-width: 18px;
+}
+
+.qs-sub .qs-big-scale:hover highlight {
+  background-color: mix(#fff, $bg-2, 5%);
 }
 
 /* --- toggle pills -------------------------------------------------------------- */
