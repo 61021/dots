@@ -36,6 +36,9 @@ net_watch() {
     while IFS= read -r line; do
       case "$line" in
         *"Connectivity is now 'full'"*)
+          # a Wi-Fi connect from the menu already played outcome-success
+          last=$(cat "$HOME/.cache/kw-sound/outcome-success.stamp" 2>/dev/null || echo 0)
+          (( ${EPOCHREALTIME/./} / 1000 - last < 15000 )) && continue
           "$KW" -g 3000 network-connectivity-established ;;
         *"Connectivity is now 'none'"* | *"Connectivity is now 'limited'"*)
           "$KW" -g 3000 network-connectivity-lost ;;
