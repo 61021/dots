@@ -99,8 +99,8 @@ $qs-w: 372px;
 
 /* --- sliders ------------------------------------------------------------------ */
 
-/* Brightness: one big bar like iOS Control Center, the toggles' height and
-   radius. No knob: the translucent fill is the level. */
+/* Big bars like iOS Control Center (brightness, eye comfort): the toggles'
+   height and radius, no knob, the translucent fill is the level. */
 .qs-brightness {
   transition: opacity $t-fast ease;
 }
@@ -159,55 +159,27 @@ $qs-w: 372px;
   background-size: 18px 18px;
 }
 
-/* Inside a menu card: the trough lines up with the rows' icons. */
-.qs-slider {
-  padding: 0 1px;
-  min-height: 28px;
+/* Inside a menu card: the menu rows' radius, so the corners follow the card's,
+   8px clear on every side, and the icon under the header badge's. */
+.qs-sub.qs-eye {
+  padding-bottom: 8px;
 }
 
-/* The padding is the knob's room at either end, so it never clips. */
-.qs-scale {
-  margin: 0;
-  padding: 8px 9px;
+.qs-sub .qs-big-icon {
+  margin-left: 10px;
 }
 
-.qs-scale trough {
-  background-color: $bg-2;
-  background-image: none;
-  border: none;
-  border-radius: 999px;
-  box-shadow: none;
-  min-height: 6px;
-  outline: none;
+.qs-sub .qs-big-scale trough {
+  background-color: rgba($bg-0, 0.4);
+  border-radius: 10px;
 }
 
-.qs-scale highlight {
-  background-color: $fg-hi;
-  background-image: none;
-  border: none;
-  border-radius: 999px;
+.qs-sub .qs-big-scale highlight {
+  border-radius: 9px 0 0 9px;
 }
 
-/* White knob on a white fill: a ring of the card's black keeps them apart. */
-.qs-scale slider {
-  background-color: $fg-hi;
-  background-image: none;
-  border: none;
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px rgba($bg-0, 0.85);
-  min-width: 18px;
-  min-height: 18px;
-  margin: -6px;
-  outline: none;
-  transition: box-shadow $t-fast ease;
-
-  &:hover {
-    box-shadow: 0 0 0 2px rgba($bg-0, 0.85), 0 0 0 6px rgba(255, 255, 255, 0.12);
-  }
-
-  &:active {
-    box-shadow: 0 0 0 2px rgba($bg-0, 0.85), 0 0 0 6px rgba(255, 255, 255, 0.2);
-  }
+.qs-sub .qs-big-scale.full highlight {
+  border-radius: 9px;
 }
 
 /* --- toggle pills -------------------------------------------------------------- */

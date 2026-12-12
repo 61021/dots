@@ -94,24 +94,15 @@
 (defwidget qs-sep []
   (box :class "qs-sep"))
 
-;; Slider row inside a menu, under the menu's header.
-;; eww's scale stops one short of :max, hence 101.
-(defwidget qs-slider [value min onchange]
-  (box :class "qs-slider"
-    (eventbox :cursor "pointer" :hexpand true
-      (scale :class "qs-scale" :hexpand true :min min :max 101 :round-digits 0
-             :value value :onchange onchange))))
-
-;; Brightness as one big bar, like iOS Control Center: no knob, the translucent
-;; fill is the level and the sun sits inside it.
-;; Clicks pass through the sun to the scale (eww overlays are pass-through).
-(defwidget qs-brightness []
-  (eventbox :class "qs-brightness" :cursor "pointer"
+;; A big slider like iOS Control Center: no knob, the translucent fill is the
+;; level and the icon sits inside it. Clicks pass through the icon to the scale
+;; (eww overlays are pass-through). eww's scale stops one short of :max, hence 101.
+(defwidget qs-bar [icon value min onchange]
+  (eventbox :class "qs-bar" :cursor "pointer"
     (overlay
-      (scale :class "qs-big-scale${qs-bright >= 97 ? " full" : ""}" :hexpand true
-             :min 1 :max 101 :round-digits 0 :value qs-bright
-             :onchange "~/.config/eww/scripts/brightness.sh set {}")
-      (box :class "qs-big-icon ic-sun" :halign "start" :valign "center"))))
+      (scale :class "qs-big-scale${value >= 97 ? " full" : ""}" :hexpand true
+             :min min :max 101 :round-digits 0 :value value :onchange onchange)
+      (box :class "qs-big-icon ic-${icon}" :halign "start" :valign "center"))))
 
 ;; --- top row: battery, lock, power ---------------------------------------------
 
@@ -144,10 +135,10 @@
     (qs-arm-row :action "poweroff" :icon "power" :label "Power off" :armed "Click again to power off")))
 
 (defwidget qs-eye-menu []
-  (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
+  (box :class "qs-sub qs-eye" :orientation "v" :space-evenly false :spacing 2
     (qs-sub-head :icon "moon" :title "Eye comfort" :on {eye-state.state == "connected"})
-    (qs-slider :min 0 :value {eye-state.strength}
-               :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
+    (qs-bar :icon "moon" :min 0 :value {eye-state.strength}
+            :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
 
 (defwidget qs-profile-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
@@ -291,7 +282,9 @@
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
-    (qs-brightness)
+    (box :class "qs-brightness"
+      (qs-bar :icon "sun" :min 1 :value qs-bright
+              :onchange "~/.config/eww/scripts/brightness.sh set {}"))
     (qs-drives)))
 
 ;; --- windows -------------------------------------------------------------------------
