@@ -115,15 +115,15 @@
         (label :class "qs-bat-pct${bat-detail.charging ? " charging" : ""}" :xalign 0 :text {bar-bat.label})
         (label :class "qs-bat-sub" :xalign 0 :limit-width 28
                :text {bat-detail.time != "" ? bat-detail.time : bat-detail.status})))
-    (qs-round :icon "lock-key" :tip "Lock screen"
-              :onclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.local/bin/kw-lock) &")
-    (qs-round :icon "power" :tip "Power off, restart or suspend" :open {qs-view == "power"}
+    (qs-round :icon "power" :tip "Lock, suspend, restart or power off" :open {qs-view == "power"}
               :onclick "~/.config/eww/scripts/kw-qs.sh view power &")))
 
 ;; --- menus -------------------------------------------------------------------------
 
 (defwidget qs-power-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
+    (qs-row :icon "lock-key" :label "Lock"
+            :onclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.local/bin/kw-lock) &")
     (qs-row :icon "moon-stars" :label "Suspend"
             :onclick "(~/.config/eww/scripts/kw-qs.sh close; systemctl suspend-then-hibernate || systemctl suspend) &")
     ;; Away mode lives here, not in the grid: it is a way of leaving, and while
