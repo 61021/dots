@@ -99,8 +99,8 @@ $qs-w: 372px;
 
 /* --- sliders ------------------------------------------------------------------ */
 
-/* Big bars like iOS Control Center (volume, brightness, eye comfort): the
-   toggles' radius, no knob, the translucent fill is the level. */
+/* Big bars like iOS Control Center (volume, brightness, eye comfort): no knob,
+   the fill is the level in an on toggle's colours, the rest is see-through. */
 .qs-bars {
   transition: opacity $t-fast ease;
 }
@@ -111,27 +111,28 @@ $qs-w: 372px;
 }
 
 .qs-big-scale trough {
-  background-color: $bg-1;
-  background-image: none;
-  border: 1px solid $border-soft;
-  border-radius: 14px;
-  box-shadow: none;
-  min-height: 38px;
-  outline: none;
-  transition: border-color $t-fast ease;
-}
-
-.qs-big-scale:hover trough {
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-/* GTK3 can't clip the fill to the trough's ends: rounded to the inner radius
-   and at least two radii wide, it nests at any value with nothing to lag. */
-.qs-big-scale highlight {
-  background-color: rgba(255, 255, 255, 0.18);
+  background-color: transparent;
   background-image: none;
   border: none;
-  border-radius: 13px;
+  border-radius: 14px;
+  box-shadow: none;
+  min-height: 40px;
+  outline: none;
+  transition: background-color $t-fast ease;
+}
+
+/* The toggles' hover wash. */
+.qs-big-scale:hover trough {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* GTK3 can't clip the fill to the trough's ends: rounded like the trough and
+   at least two radii wide, it nests at any value with nothing to lag. */
+.qs-big-scale highlight {
+  background-color: rgba($success, 0.1);
+  background-image: none;
+  border: 1px solid rgba($success, 0.3);
+  border-radius: 14px;
   margin: 0;
   min-width: 26px;
 }
@@ -157,13 +158,12 @@ $qs-w: 372px;
 }
 
 /* Inside a menu card: the menu rows' radius, so the corners follow the card's. */
-.qs-sub .qs-big-scale trough {
-  background-color: rgba($bg-0, 0.4);
+.qs-sub .qs-big-scale trough,
+.qs-sub .qs-big-scale highlight {
   border-radius: 10px;
 }
 
 .qs-sub .qs-big-scale highlight {
-  border-radius: 9px;
   min-width: 18px;
 }
 
