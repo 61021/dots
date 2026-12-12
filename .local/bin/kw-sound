@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # kw-sound: central UI event-sound player, backed by the sound server's
 # sample cache. Resolves freedesktop event names against XDG sound themes
-# (Ocean first, freedesktop fallback). Every desktop sound on this box goes
+# (kw first, then Ocean, then freedesktop; kw is ~/.local/share/sounds/kw,
+# made by its generate.py). Every desktop sound on this box goes
 # through here so one switch mutes them all.
 #
 # v1 spawned pw-play per event: process start + PipeWire connect + ogg decode
@@ -31,7 +32,7 @@ export LC_ALL=C
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kw-sound"
 OFF_FLAG="$CACHE_DIR/off"
 RENDER_DIR="$CACHE_DIR/render"
-THEMES=("${KW_SOUND_THEME:-ocean}" freedesktop)
+THEMES=("${KW_SOUND_THEME:-kw}" ocean freedesktop)
 SOUND_DIRS=("${XDG_DATA_HOME:-$HOME/.local/share}/sounds" /usr/share/sounds)
 
 # Master gain multiplied into every volume (play, preload, pw-play fallback).
@@ -44,17 +45,17 @@ scaled_vol() { awk -v v="$1" -v m="$MASTER_GAIN" 'BEGIN{printf "%.2f", v*m}'; }
 # Every event@volume pair wired on this box, preloaded at service start so
 # the first click after boot is as instant as the hundredth. "vol event [fallback...]"
 PRELOAD=(
-  '0.55 completion-rotation'                 # launcher / clipboard picker opens
-  '0.85 message-attention window-attention'  # urgent window
-  '0.50 message'                             # dunst LOW urgency
+  '0.85 message-attention window-attention'  # urgent window you can't see
+  '0.85 message-low message'                 # dunst LOW urgency
   '0.85 message'                             # dunst normal urgency
   '0.85 dialog-warning'                      # dunst CRITICAL
   '0.70 dialog-warning-auth'                 # power button armed
   '0.85 desktop-logout'                      # reboot/poweroff confirmed
   '0.75 outcome-success'                     # wifi connected
   '0.75 outcome-failure'                     # wifi connect failed
-  '0.70 trash-empty'                         # cliphist wipe
-  '0.85 audio-volume-change'                 # volume keys / bar scroll
+  '0.85 audio-volume-change'                 # fallback for the stepped ticks below
+  '0.85 microphone-on'                       # kw-volume-sound source
+  '0.85 microphone-off'
   '0.85 camera-shutter'                      # screenshots
   '0.85 desktop-login'                       # session start chime
   '0.85 service-login'                       # unlock
@@ -69,6 +70,9 @@ PRELOAD=(
   '0.85 power-unplug'
   "3 $HOME/.local/share/sounds/kw/power-boing.oga" # physical power button
 )
+for step in $(seq -w 0 20); do # kw-volume-sound: tick pitch follows the level
+  PRELOAD+=("0.85 audio-volume-change-$step audio-volume-change")
+done
 
 resolve() { # <event|path>... -> prints first matching file
   local event base theme ext f
@@ -96,7 +100,7 @@ ensure_sample() { # <name> <vol> <event|path>...
   shift 2
   file="$(resolve "$@")" || return 1
   wav="$RENDER_DIR/${name#kw.}.wav"
-  if [[ ! -f $wav ]]; then
+  if [[ ! -f $wav || $file -nt $wav ]]; then
     mkdir -p "$RENDER_DIR"
     tmp="$wav.$$"
     # -f wav: the tmp suffix hides the extension ffmpeg would sniff
@@ -145,8 +149,11 @@ shift $((OPTIND - 1))
 [[ -f $OFF_FLAG ]] && exit 0
 
 # Per-event debounce so key-repeat / notification bursts don't machine-gun.
+# Numbered variants (audio-volume-change-07) share their base event's stamp.
 mkdir -p "$CACHE_DIR"
-stamp="$CACHE_DIR/${1//\//_}.stamp"
+key="${1//\//_}"
+[[ $key =~ ^(.+)-[0-9]+$ ]] && key="${BASH_REMATCH[1]}"
+stamp="$CACHE_DIR/$key.stamp"
 now=${EPOCHREALTIME/./}
 now=${now%???} # µs -> ms
 last=$(cat "$stamp" 2>/dev/null || echo 0)
