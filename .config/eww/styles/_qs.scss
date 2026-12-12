@@ -99,9 +99,9 @@ $qs-w: 372px;
 
 /* --- sliders ------------------------------------------------------------------ */
 
-/* Big bars like iOS Control Center (brightness, eye comfort): the toggles'
-   height and radius, no knob, the translucent fill is the level. */
-.qs-brightness {
+/* Big bars like iOS Control Center (volume, brightness, eye comfort): the
+   toggles' radius, no knob, the translucent fill is the level. */
+.qs-bars {
   transition: opacity $t-fast ease;
 }
 
@@ -283,7 +283,7 @@ $qs-w: 372px;
 
 /* A menu is open: everything but its own toggle steps back, as in GNOME. */
 .qs-card.sub-open .qs-toggle:not(.open),
-.qs-card.sub-open .qs-brightness {
+.qs-card.sub-open .qs-bars {
   opacity: 0.45;
 }
 

@@ -276,7 +276,10 @@
                    :on {tv-state.state == "connected"}
                    :sub {tv-state.state == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
-    (box :class "qs-brightness"
+    (box :class "qs-bars" :orientation "v" :space-evenly false :spacing 8
+      ;; Volume follows bar-audio (bar.yuck's listener), so keys and scroll move it live.
+      (qs-bar :icon {replace(replace(bar-audio.icon, ".*/", ""), "[.]svg$", "")} :min 0 :value {bar-audio.vol}
+              :onchange "~/.config/eww/scripts/volume.sh set {}")
       (qs-bar :icon "sun" :min 1 :value qs-bright
               :onchange "~/.config/eww/scripts/brightness.sh set {}"))
     (qs-drives)))
