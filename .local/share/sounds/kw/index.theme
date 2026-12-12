@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=kw
+Comment=Quiet event sounds for runa, made by generate.py
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
