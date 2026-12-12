@@ -100,7 +100,7 @@ $qs-w: 372px;
 /* --- sliders ------------------------------------------------------------------ */
 
 /* Brightness: one big bar like iOS Control Center, the toggles' height and
-   radius. No knob: the white fill is the level. */
+   radius. No knob: the translucent fill is the level. */
 .qs-brightness {
   transition: opacity $t-fast ease;
 }
@@ -128,7 +128,7 @@ $qs-w: 372px;
 /* A straight edge like iOS; near full it would poke past the trough's
    rounded corners (GTK3 doesn't clip), so .full rounds it. */
 .qs-big-scale highlight {
-  background-color: $fg-hi;
+  background-color: rgba(255, 255, 255, 0.18);
   background-image: none;
   border: none;
   border-radius: 13px 0 0 13px;
@@ -157,7 +157,6 @@ $qs-w: 372px;
   background-repeat: no-repeat;
   background-position: center;
   background-size: 18px 18px;
-  opacity: 0.6;
 }
 
 /* Inside a menu card: the trough lines up with the rows' icons. */

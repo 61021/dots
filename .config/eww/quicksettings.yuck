@@ -102,8 +102,8 @@
       (scale :class "qs-scale" :hexpand true :min min :max 101 :round-digits 0
              :value value :onchange onchange))))
 
-;; Brightness as one big bar, like iOS Control Center: no knob, the white fill
-;; is the level and the sun sits inside it (black once the fill covers it).
+;; Brightness as one big bar, like iOS Control Center: no knob, the translucent
+;; fill is the level and the sun sits inside it.
 ;; Clicks pass through the sun to the scale (eww overlays are pass-through).
 (defwidget qs-brightness []
   (eventbox :class "qs-brightness" :cursor "pointer"
@@ -111,7 +111,7 @@
       (scale :class "qs-big-scale${qs-bright >= 97 ? " full" : ""}" :hexpand true
              :min 1 :max 101 :round-digits 0 :value qs-bright
              :onchange "~/.config/eww/scripts/brightness.sh set {}")
-      (box :class "qs-big-icon ic-${qs-bright >= 11 ? "sun-ink" : "sun"}" :halign "start" :valign "center"))))
+      (box :class "qs-big-icon ic-sun" :halign "start" :valign "center"))))
 
 ;; --- top row: battery, lock, power ---------------------------------------------
 

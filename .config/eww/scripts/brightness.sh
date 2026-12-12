@@ -20,6 +20,6 @@ case "${1:-get}" in
     flock 9
     v=$(cat "$WANT")
     brightnessctl -q -d "$DEV" set "$v%"
-    # The bar's fill corners and sun colour follow the value while it drags.
+    # The bar's fill corners follow the value while it drags.
     eww update qs-bright="$v" >/dev/null 2>&1 || true ;;
 esac
