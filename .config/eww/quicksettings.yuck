@@ -100,7 +100,7 @@
 (defwidget qs-bar [value min onchange ?icon]
   (eventbox :class "qs-bar" :cursor "pointer"
     (overlay
-      (scale :class "qs-big-scale${value >= 97 ? " full" : ""}" :hexpand true
+      (scale :class "qs-big-scale" :hexpand true
              :min min :max 101 :round-digits 0 :value value :onchange onchange)
       (box :class "qs-big-icon ic-${icon ?: ""}" :halign "start" :valign "center" :visible {(icon ?: "") != ""}))))
 

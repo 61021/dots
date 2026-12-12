@@ -20,6 +20,6 @@ case "${1:-get}" in
     flock 9
     v=$(cat "$WANT")
     brightnessctl -q -d "$DEV" set "$v%"
-    # The bar's fill corners follow the value while it drags.
+    # Keeps the bar's value current, so a reopen shows the new level, not the last poll.
     eww update qs-bright="$v" >/dev/null 2>&1 || true ;;
 esac

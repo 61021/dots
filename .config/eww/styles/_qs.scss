@@ -125,18 +125,15 @@ $qs-w: 372px;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
-/* A straight edge like iOS; near full it would poke past the trough's
-   rounded corners (GTK3 doesn't clip), so .full rounds it. */
+/* GTK3 can't clip the fill to the trough's ends: rounded to the inner radius
+   and at least two radii wide, it nests at any value with nothing to lag. */
 .qs-big-scale highlight {
   background-color: rgba(255, 255, 255, 0.18);
   background-image: none;
   border: none;
-  border-radius: 13px 0 0 13px;
-  margin: 0;
-}
-
-.qs-big-scale.full highlight {
   border-radius: 13px;
+  margin: 0;
+  min-width: 26px;
 }
 
 .qs-big-scale slider {
@@ -166,11 +163,8 @@ $qs-w: 372px;
 }
 
 .qs-sub .qs-big-scale highlight {
-  border-radius: 9px 0 0 9px;
-}
-
-.qs-sub .qs-big-scale.full highlight {
   border-radius: 9px;
+  min-width: 18px;
 }
 
 /* --- toggle pills -------------------------------------------------------------- */
