@@ -2,7 +2,7 @@
 ;; Quick settings: the GNOME-style menu under the bar's status button.
 ;; kw-qs.sh opens it (bar status button, Super+A, ROG key), straight on a menu
 ;; with `kw-qs.sh wifi|bt` (Super+N, Super+B, the controller chip).
-;; `qs-view` names the menu open inside it: "" | wifi | bt | profile | power.
+;; `qs-view` names the menu open inside it: "" | wifi | bt | profile | eye | power.
 ;; Menus open in place under their row, like GNOME's; the rest dims.
 ;; -----------------------------------------------------------------------------
 
@@ -94,10 +94,11 @@
 (defwidget qs-sep []
   (box :class "qs-sep"))
 
-;; GNOME slider row. eww's scale stops one short of :max, hence 101.
-(defwidget qs-slider [icon tip value min onchange]
-  (box :class "qs-slider" :orientation "h" :space-evenly false :spacing 8
-    (box :class "qs-slider-icon ic-${icon}" :valign "center" :tooltip tip)
+;; GNOME slider row; menus use it bare, under their own header.
+;; eww's scale stops one short of :max, hence 101.
+(defwidget qs-slider [value min onchange ?icon ?tip]
+  (box :class "qs-slider${(icon ?: "") == "" ? " bare" : ""}" :orientation "h" :space-evenly false :spacing 8
+    (box :class "qs-slider-icon ic-${icon ?: ""}" :valign "center" :tooltip {tip ?: ""} :visible {(icon ?: "") != ""})
     (eventbox :cursor "pointer" :hexpand true
       (scale :class "qs-scale" :hexpand true :min min :max 101 :round-digits 0
              :value value :onchange onchange))))
@@ -105,9 +106,7 @@
 (defwidget qs-sliders []
   (box :class "qs-sliders" :orientation "v" :space-evenly false
     (qs-slider :icon "sun" :tip "Brightness" :min 1 :value qs-bright
-               :onchange "~/.config/eww/scripts/brightness.sh set {}")
-    (qs-slider :icon "moon" :tip "Eye comfort" :min 0 :value {eye-state.strength}
-               :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
+               :onchange "~/.config/eww/scripts/brightness.sh set {}")))
 
 ;; --- top row: battery, lock, power ---------------------------------------------
 
@@ -138,6 +137,12 @@
             :onclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/away-mode.sh toggle) &")
     (qs-arm-row :action "reboot" :icon "arrows-clockwise" :label "Restart" :armed "Click again to restart")
     (qs-arm-row :action "poweroff" :icon "power" :label "Power off" :armed "Click again to power off")))
+
+(defwidget qs-eye-menu []
+  (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
+    (qs-sub-head :icon "moon" :title "Eye comfort" :on {eye-state.state == "connected"})
+    (qs-slider :min 0 :value {eye-state.strength}
+               :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
 
 (defwidget qs-profile-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
@@ -256,11 +261,12 @@
                    :on {power-profile != "balanced"}
                    :sub {power-profile == "performance" ? "Performance" : power-profile == "power-saver" ? "Power saver" : "Balanced"}
                    :onclick "~/.config/eww/scripts/kw-qs.sh view profile &")
-        (qs-toggle :icon "moon" :title "Eye comfort"
+        (qs-toggle :icon "moon" :title "Eye comfort" :menu "eye"
                    :on {eye-state.state == "connected"}
                    :sub {eye-state.state == "connected" ? (eye-state.detail ?: "On") : "Off"}
                    :onclick "~/.config/eww/scripts/eye-comfort.sh toggle &"))
       (box :visible {qs-view == "profile"} :orientation "v" (qs-profile-menu))
+      (box :visible {qs-view == "eye"} :orientation "v" (qs-eye-menu))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "shield-check" :title "VPN" :tip "Right-click for VPN settings"
                    :on {vpn.class == "connected"} :busy {vpn.class == "connecting"}

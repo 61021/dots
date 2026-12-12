@@ -116,6 +116,12 @@ $qs-w: 372px;
   background-size: 18px 18px;
 }
 
+/* Inside a menu card: the trough lines up with the rows' icons. */
+.qs-slider.bare {
+  padding: 0 1px;
+  min-height: 28px;
+}
+
 /* The padding is the knob's room at either end, so it never clips. */
 .qs-scale {
   margin: 0;

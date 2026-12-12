@@ -2,7 +2,7 @@
 # Quick settings, the GNOME-style system menu under the bar's status button.
 #   kw-qs.sh            toggle (status button, Super+A, ROG key)
 #   kw-qs.sh wifi|bt    open on that menu; closes when it is already showing (Super+N, Super+B)
-#   kw-qs.sh view X     switch the open menu to X (wifi|bt|profile|power), or fold X
+#   kw-qs.sh view X     switch the open menu to X (wifi|bt|profile|eye|power), or fold X
 #   kw-qs.sh close
 # Opening is open-many plus one update, far under eww's 200ms onclick budget.
 # Wi-Fi scans only while its menu shows (SIGUSR1/USR2 to scripts/net/nm-listen.py),
