@@ -54,12 +54,12 @@
     (button :class "qs-round${(open ?: false) ? " open" : ""}" :tooltip {tip ?: ""} :onclick onclick
       (box :class "qs-round-glyph ic-${icon}" :valign "center"))))
 
-;; Menu header: icon in a round badge, title, then whatever the menu adds.
-(defwidget qs-sub-head [icon title ?on]
-  (box :class "qs-sub-head" :orientation "h" :space-evenly false :spacing 10
-    (box :class "qs-sub-badge${(on ?: false) ? " on" : ""}" :valign "center"
-      (box :class "qs-sub-badge-glyph ic-${icon}${(on ?: false) ? "-active" : ""}" :hexpand true :vexpand true))
-    (label :class "qs-sub-title" :xalign 0 :hexpand true :text title)
+;; Menus have no header: the toggle above already names them (Khaled, 2026-12-12).
+;; Footer: the settings link, then whatever the menu adds on the right (scan state, rescan).
+(defwidget qs-foot [label onclick]
+  (box :class "qs-foot" :orientation "h" :space-evenly false :spacing 6
+    (box :orientation "v" :hexpand true
+      (qs-row :icon "gear-six" :label label :onclick onclick))
     (children)))
 
 ;; Plain menu row: icon + label, with an optional hint line (settings links, suspend).
@@ -97,12 +97,12 @@
 ;; A big slider like iOS Control Center: no knob, the translucent fill is the
 ;; level and the icon sits inside it. Clicks pass through the icon to the scale
 ;; (eww overlays are pass-through). eww's scale stops one short of :max, hence 101.
-(defwidget qs-bar [icon value min onchange]
+(defwidget qs-bar [value min onchange ?icon]
   (eventbox :class "qs-bar" :cursor "pointer"
     (overlay
       (scale :class "qs-big-scale${value >= 97 ? " full" : ""}" :hexpand true
              :min min :max 101 :round-digits 0 :value value :onchange onchange)
-      (box :class "qs-big-icon ic-${icon}" :halign "start" :valign "center"))))
+      (box :class "qs-big-icon ic-${icon ?: ""}" :halign "start" :valign "center" :visible {(icon ?: "") != ""}))))
 
 ;; --- top row: battery, lock, power ---------------------------------------------
 
@@ -124,7 +124,6 @@
 
 (defwidget qs-power-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
-    (qs-sub-head :icon "power" :title "Power")
     (qs-row :icon "moon-stars" :label "Suspend"
             :onclick "(~/.config/eww/scripts/kw-qs.sh close; systemctl suspend-then-hibernate || systemctl suspend) &")
     ;; Away mode lives here, not in the grid: it is a way of leaving, and while
@@ -135,15 +134,12 @@
     (qs-arm-row :action "poweroff" :icon "power" :label "Power off" :armed "Click again to power off")))
 
 (defwidget qs-eye-menu []
-  (box :class "qs-sub qs-eye" :orientation "v" :space-evenly false :spacing 2
-    (qs-sub-head :icon "moon" :title "Eye comfort" :on {eye-state.state == "connected"})
-    (qs-bar :icon "moon" :min 0 :value {eye-state.strength}
+  (box :class "qs-sub" :orientation "v" :space-evenly false
+    (qs-bar :min 0 :value {eye-state.strength}
             :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
 
 (defwidget qs-profile-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
-    (qs-sub-head :icon {power-profile == "performance" ? "qs-lightning" : power-profile == "power-saver" ? "qs-leaf" : "qs-scales"}
-                 :title "Power mode" :on {power-profile != "balanced"})
     (qs-choice :value "performance" :icon "qs-lightning" :label "Performance")
     (qs-choice :value "balanced" :icon "qs-scales" :label "Balanced")
     (qs-choice :value "power-saver" :icon "qs-leaf" :label "Power saver")))
@@ -153,13 +149,6 @@
 ;; Wi-Fi radio as the switch shows it: optimistic while nmcli works.
 (defwidget qs-wifi-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 4
-    (qs-sub-head :icon "qs-wifi" :title "Wi-Fi" :on {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
-      (label :class "qs-sub-hint" :valign "center"
-             :text {net.scanning && (kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "Scanning…" : ""})
-      (eventbox :cursor "pointer" :valign "center" :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
-        (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}" :tooltip "Scan again"
-                :onclick "~/.config/eww/scripts/wifi/wifi-action.sh rescan &"
-          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))
     (wifi-connected)
     (box :visible {!(kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio)} :orientation "v"
       (qs-row :icon "qs-wifi" :label "Turn on Wi-Fi" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh toggle-radio on &"))
@@ -178,17 +167,16 @@
         (label :class "qs-sub-empty" :visible {arraylength(net-list.others) == 0} :xalign 0 :wrap true :show-truncated false
                :text {net.scanning ? "Looking for networks…" : "No other networks in range"})))
     (qs-sep)
-    (qs-row :icon "gear-six" :label "Wi-Fi settings" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh settings &")))
+    (qs-foot :label "Wi-Fi settings" :onclick "~/.config/eww/scripts/wifi/wifi-action.sh settings &"
+      (label :class "qs-sub-hint" :valign "center"
+             :text {net.scanning && (kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio) ? "Scanning…" : ""})
+      (eventbox :cursor "pointer" :valign "center" :visible {kw-wifi-radio != "" ? kw-wifi-radio == "on" : net.radio}
+        (button :class "wifi-icon-btn${net.scanning ? " spin" : ""}" :tooltip "Scan again"
+                :onclick "~/.config/eww/scripts/wifi/wifi-action.sh rescan &"
+          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))))
 
 (defwidget qs-bt-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 4
-    (qs-sub-head :icon "bt-bluetooth" :title "Bluetooth" :on {bt.on}
-      (box :class "bt-pulse${bt.scanning ? " on" : ""}" :valign "center")
-      (label :class "qs-sub-hint" :valign "center" :text {bt.scanning ? "Searching…" : ""})
-      (eventbox :cursor "pointer" :valign "center" :visible {bt.on}
-        (button :class "wifi-icon-btn" :tooltip "Search again"
-                :onclick "~/.config/eww/scripts/bt/bt-action.sh rescan &"
-          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))
     (label :class "bt-err" :visible {bt.err != ""} :halign "start" :xalign 0 :wrap true :show-truncated false :text {bt.err})
     (box :visible {!bt.on} :orientation "v"
       (qs-row :icon "bt-bluetooth" :label "Turn on Bluetooth" :onclick "~/.config/eww/scripts/bt/bt-action.sh power on &"))
@@ -206,7 +194,13 @@
         (label :class "qs-sub-empty" :visible {arraylength(bt-list.nearby) == 0} :xalign 0 :wrap true :show-truncated false
                :text {bt.scanning ? "Looking for devices. Put yours in pairing mode." : "Nothing new nearby. Put your device in pairing mode, then search again."})))
     (qs-sep)
-    (qs-row :icon "gear-six" :label "Bluetooth settings" :onclick "~/.config/eww/scripts/bt/bt-action.sh settings &")))
+    (qs-foot :label "Bluetooth settings" :onclick "~/.config/eww/scripts/bt/bt-action.sh settings &"
+      (box :class "bt-pulse${bt.scanning ? " on" : ""}" :valign "center")
+      (label :class "qs-sub-hint" :valign "center" :text {bt.scanning ? "Searching…" : ""})
+      (eventbox :cursor "pointer" :valign "center" :visible {bt.on}
+        (button :class "wifi-icon-btn" :tooltip "Search again"
+                :onclick "~/.config/eww/scripts/bt/bt-action.sh rescan &"
+          (box :class "wifi-icon-btn-glyph ic-arrows-clockwise" :valign "center"))))))
 
 ;; --- layout ------------------------------------------------------------------------
 

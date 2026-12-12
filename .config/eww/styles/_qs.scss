@@ -159,16 +159,7 @@ $qs-w: 372px;
   background-size: 18px 18px;
 }
 
-/* Inside a menu card: the menu rows' radius, so the corners follow the card's,
-   8px clear on every side, and the icon under the header badge's. */
-.qs-sub.qs-eye {
-  padding-bottom: 8px;
-}
-
-.qs-sub .qs-big-icon {
-  margin-left: 10px;
-}
-
+/* Inside a menu card: the menu rows' radius, so the corners follow the card's. */
 .qs-sub .qs-big-scale trough {
   background-color: rgba($bg-0, 0.4);
   border-radius: 10px;
@@ -302,34 +293,12 @@ $qs-w: 372px;
   background-color: $bg-1;
   border: 1px solid $border-soft;
   border-radius: 16px;
-  padding: 10px 8px 6px;
+  padding: 8px;
 }
 
-.qs-sub-head {
-  padding: 0 6px 6px 4px;
-}
-
-.qs-sub-badge {
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 10px;
-  background-color: $bg-2;
-
-  &.on {
-    background-color: rgba($success, 0.16);
-  }
-}
-
-.qs-sub-badge-glyph {
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 16px 16px;
-}
-
-.qs-sub-title {
-  color: $fg-hi;
-  font-size: 14px;
-  font-weight: 600;
+/* Settings link with the scan state and rescan button on its right. */
+.qs-foot {
+  padding-right: 6px;
 }
 
 .qs-sub-hint {
