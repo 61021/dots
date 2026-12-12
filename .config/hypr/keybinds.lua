@@ -10,7 +10,7 @@
 ---------------------
 
 local terminal = "kitty"
-local menu     = "~/.local/bin/kw-sound -v .55 -g 300 completion-rotation & rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi"
+local menu     = "rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi"
 
 
 ---------------------
