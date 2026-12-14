@@ -17,9 +17,9 @@
 (defpoll power-profile :interval "10s" :initial "balanced" "powerprofilesctl get 2>/dev/null || echo balanced")
 
 ;; Single JSON poll per service; each toggle pushes its own state on click,
-;; the poll only catches outside changes. VPN rides on `net` (nm-listen.py), WARP on warp-cli -l.
+;; the poll only catches outside changes. VPN and Data saver ride on `net` (nm-listen.py), WARP on warp-cli -l.
 (defvar vpn-pending "")  ;; vpn-toggle.sh: connecting | disconnecting until nmcli returns
-(defpoll metered :interval "15s" :initial '{"class":"disconnected","tooltip":"Data saver"}' "~/.config/eww/scripts/metered.sh")
+(defvar metered-pending "")  ;; metered.sh toggle: yes | no until nmcli returns
 (deflisten warp :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh listen")
 (defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
 (defpoll tv-state   :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh tv")
@@ -270,8 +270,8 @@
                    :onclick "~/.config/eww/scripts/warp-toggle.sh"))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "gauge" :title "Data saver"
-                   :on {metered.class == "connected"} :busy {metered.class == "busy"}
-                   :sub {metered.class == "busy" ? (metered.want == "yes" ? "Turning on…" : "Turning off…") : metered.class == "connected" ? "On" : "Off"}
+                   :on {metered-pending == "" && net.metered.on} :busy {metered-pending != ""}
+                   :sub {metered-pending == "yes" ? "Turning on…" : metered-pending == "no" ? "Turning off…" : net.metered.on ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/metered.sh toggle &")
         (qs-toggle :icon "monitor" :title "TV mode"
                    :on {tv-state.state == "connected"}

@@ -150,11 +150,11 @@ class NetWatch:
                 dev.connect("access-point-added", self.on_ap_added)
                 dev.connect("access-point-removed", self.schedule)
                 dev.connect("notify::last-scan", self.on_last_scan)
-            self.hook(dev, "state-changed", "notify::active-access-point", "notify::ip4-config")
+            self.hook(dev, "state-changed", "notify::active-access-point", "notify::ip4-config", "notify::metered")
             for ap in dev.get_access_points():
                 self.hook(ap, "notify::strength")
         else:
-            self.hook(dev, "state-changed")
+            self.hook(dev, "state-changed", "notify::metered")
 
     def on_topology(self, _client, obj):
         if isinstance(obj, NM.Device):
@@ -355,6 +355,7 @@ class NetWatch:
             "busy": busy,
             "scanning": bool(self.scanning),
             "vpn": self.vpn_state(),
+            "metered": self.metered_state(),
         }
 
         # SSID -> saved profile UUIDs, most recently used first. Profile names
@@ -416,6 +417,16 @@ class NetWatch:
             if state:
                 return {"state": state, "name": ac.get_id().removesuffix("-vpn")}
         return {"state": "disconnected", "name": ""}
+
+    def metered_state(self):
+        """The Data saver tile: the first connected physical link, like metered.sh."""
+        physical = (NM.DeviceType.ETHERNET, NM.DeviceType.WIFI, NM.DeviceType.MODEM, NM.DeviceType.BT)
+        for dev in self.client.get_devices():
+            if dev.get_device_type() in physical and dev.get_state() == NM.DeviceState.ACTIVATED:
+                ac = dev.get_active_connection()
+                on = dev.get_metered() in (NM.Metered.YES, NM.Metered.GUESS_YES)
+                return {"on": on, "conn": ac.get_id() if ac else ""}
+        return {"on": False, "conn": ""}
 
     def row_level(self, ssid, strength):
         """Strength bucket with hysteresis: every row icon change rebuilds the
