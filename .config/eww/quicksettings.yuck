@@ -20,7 +20,7 @@
 ;; the poll only catches outside changes.
 (defpoll vpn  :interval "15s" :initial '{"text":"VPN","class":"disconnected","tooltip":"VPN","alt":"disconnected","detail":""}' "~/.config/eww/scripts/vpn.sh")
 (defpoll metered :interval "15s" :initial '{"class":"disconnected","tooltip":"Data saver"}' "~/.config/eww/scripts/metered.sh")
-(defpoll warp :interval "15s" :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh")
+(deflisten warp :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh listen")
 (defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
 (defpoll tv-state   :interval "20s" :initial '{"state":"disconnected","detail":""}' "~/.config/eww/scripts/kw-state.sh tv")
 ;; Polled for outside changes (F7/F8); brightness.sh pushes it on every drag step.
