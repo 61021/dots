@@ -14,7 +14,7 @@
 (defvar power-arm "")
 
 (defpoll bat-detail :interval "30s" :initial '{"percent":-1,"status":"","charging":false,"time":"","health":0}' "~/.config/eww/scripts/battery-detail.sh")
-(defpoll power-profile :interval "10s" :initial "balanced" "powerprofilesctl get 2>/dev/null || echo balanced")
+(deflisten power-profile :initial "balanced" "~/.config/eww/scripts/power-profile-listen.sh")
 
 ;; Single JSON poll per service; each toggle pushes its own state on click,
 ;; the poll only catches outside changes. VPN and Data saver ride on `net` (nm-listen.py), WARP on warp-cli -l.
