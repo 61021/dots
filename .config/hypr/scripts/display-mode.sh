@@ -15,9 +15,9 @@ if [ "${#ext[@]}" -ne 1 ]; then
 fi
 e=${ext[0]}
 # The TCL TV shows only cinema 4K uncropped (apply-monitor-profile.sh).
-emode=preferred escale=1.0
+emode=preferred escale=1.0 tv=
 if hyprctl -j monitors all | jq -e --arg n "$e" '.[] | select(.name == $n) | .description | contains("Beyond TV")' >/dev/null; then
-    escale=2.0
+    escale=2.0 tv=1
     hyprctl -j monitors all | jq -e --arg n "$e" '.[] | select(.name == $n) | .availableModes | index("4096x2160@59.94Hz")' >/dev/null && emode=4096x2160@59.94
 fi
 # hl.monitor merges into the previous rule, so every rule states disabled and mirror.
@@ -52,11 +52,16 @@ case $mode in
     mirror)
         hyprctl eval "$laptop
 hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[auto]], scale = 1.0, disabled = false, mirror = [[eDP-1]] })" >/dev/null
+        [ -z "$tv" ] || "$dir/tv-light.sh" "$e" preferred || true
         label="Mirrored" ;;
     external)
         hyprctl eval "hl.monitor({ output = [[$e]], mode = [[$emode]], position = [[0x0]], scale = $escale, disabled = false, mirror = \"\" })
 hl.monitor({ output = [[eDP-1]], mode = [[2880x1800@120]], position = [[99999x0]], scale = 2.0, disabled = false, mirror = \"\" })" >/dev/null
         lit "$e"
+        if [ -n "$tv" ] && ! "$dir/tv-light.sh" "$e" "$emode"; then
+            toast "The TV didn't light; leaving the laptop screen on."
+            exit 1
+        fi
         hyprctl eval 'hl.monitor({ output = [[eDP-1]], disabled = true })' >/dev/null
         label="External screen only" ;;
     laptop)

@@ -25,6 +25,7 @@ ext() {
     # When the link comes up capped (HDMI 1.4 rates), 4K60 isn't offered and pushing it leaves the TV grey.
     if echo "$mons_json" | jq -e --arg n "$1" '.[] | select(.name==$n) | .availableModes | index("4096x2160@59.94Hz")' >/dev/null; then
       push "$1" "4096x2160@59.94" "$2" "2.0" 0
+      tv=$1
     else
       push "$1" "preferred" "$2" "2.0" 0
     fi
@@ -75,6 +76,7 @@ esac
 # Apply all monitor rules in one eval chunk (avoids overlap errors during the swap).
 printf -v joined '%s\n' "${batch[@]}"
 hyprctl eval "$joined" >/dev/null
+[[ -z ${tv:-} ]] || "$(dirname "$0")/tv-light.sh" "$tv" "4096x2160@59.94" || true
 
 # Disable laptop only after externals are safely placed (work/TV+ext mode).
 if [[ "$n" -ge 2 ]]; then
