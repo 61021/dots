@@ -36,13 +36,8 @@
                 (box :class "bar-ws-app" :valign "center" :style "background-image: url('${icon}');"))
               (label :class "bar-ws-empty" :text "·" :visible {arraylength(ws.icons) == 0} :show-truncated false))))))))
 
-;; KW opens the app launcher, like GNOME's Activities corner.
 (defwidget bar-left [monitor]
   (box :orientation "h" :space-evenly false :spacing 6 :halign "start" :valign "center"
-    (eventbox :cursor "pointer"
-      (button :class "bar-launcher"
-              :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi &"
-        (label :class "bar-launcher-text" :text "KW" :show-truncated false)))
     (bar-workspaces :monitor monitor)))
 
 ;; The clock opens the date menu (calendar and notifications); it stays lit while open.

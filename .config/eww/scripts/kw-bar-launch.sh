@@ -117,7 +117,7 @@ EOF
   [ "$ok" = 1 ]
 }
 
-# A rendered bar always shows the white "KW" launcher text in the top-left
+# A rendered bar always shows the white clock in the middle of its top
 # strip; a wedged surface shows wallpaper there. Returns 0 if every
 # monitor's strip contains bright pixels.
 verify_render() {
@@ -129,7 +129,8 @@ import sys
 from PIL import Image
 scale = float(sys.argv[1])
 im = Image.open("/tmp/kw-bar-verify.png").convert("RGB")
-strip = im.crop((0, 0, int(90 * scale), int(44 * scale)))
+mid = im.width // 2
+strip = im.crop((mid - int(60 * scale), 0, mid + int(60 * scale), int(44 * scale)))
 ok = any(r > 200 and g > 200 and b > 200 for r, g, b in strip.getdata())
 sys.exit(0 if ok else 1)
 EOF

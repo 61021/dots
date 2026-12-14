@@ -106,25 +106,6 @@
   }
 }
 
-.bar-launcher {
-  @include chip(11px, 0 11px);
-  background: rgba(255, 255, 255, 0.04);
-  min-height: 28px;
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-  &:active {
-    background: rgba($accent, 0.12);
-  }
-}
-
-.bar-launcher-text {
-  color: $fg-hi;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 1.6px;
-}
-
 /* Workspaces - occupied ones only, each a pill of its windows' app icons;
    the active one glows accent. */
 .bar-ws {
