@@ -3,7 +3,18 @@
 # Emits on sink/source/server changes (volume, mute, mic mute, default-device switch).
 set -u
 
-emit() { ~/.config/eww/scripts/bar/audio.sh; }
+# The output list goes to its own variable, and only when it changes, so a
+# volume drag never rebuilds the Quick settings menu rows.
+sinks=""
+emit() {
+  ~/.config/eww/scripts/bar/audio.sh
+  local now
+  now=$(~/.config/eww/scripts/bar/audio-sinks.sh)
+  if [ "$now" != "$sinks" ]; then
+    sinks=$now
+    eww update "audio-sinks=$now" >/dev/null 2>&1 || sinks=""
+  fi
+}
 
 emit
 pactl subscribe 2>/dev/null |

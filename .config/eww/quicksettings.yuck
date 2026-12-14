@@ -2,7 +2,7 @@
 ;; Quick settings: the GNOME-style menu under the bar's status button.
 ;; kw-qs.sh opens it (bar status button, Super+A, ROG key), straight on a menu
 ;; with `kw-qs.sh wifi|bt` (Super+N, Super+B, the controller chip).
-;; `qs-view` names the menu open inside it: "" | wifi | bt | profile | eye | power.
+;; `qs-view` names the menu open inside it: "" | wifi | bt | profile | eye | power | audio.
 ;; Menus open in place under their row, like GNOME's; the rest dims.
 ;; -----------------------------------------------------------------------------
 
@@ -18,6 +18,7 @@
 
 ;; Single JSON poll per service; each toggle pushes its own state on click,
 ;; the poll only catches outside changes. VPN and Data saver ride on `net` (nm-listen.py), WARP on warp-cli -l.
+(defvar audio-sinks "[]")  ;; scripts/bar/audio-listen.sh pushes it when the outputs change
 (defvar vpn-pending "")  ;; vpn-toggle.sh: connecting | disconnecting until nmcli returns
 (defvar metered-pending "")  ;; metered.sh toggle: yes | no until nmcli returns
 (deflisten warp :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh listen")
@@ -137,6 +138,21 @@
   (box :class "qs-sub" :orientation "v" :space-evenly false
     (qs-bar :min 0 :value {eye-state.strength}
             :onchange "~/.config/eww/scripts/eye-comfort.sh set {}")))
+
+;; Sound outputs, as in GNOME's volume slider menu: the active one carries the check.
+(defwidget qs-audio-menu []
+  (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
+    (for s in audio-sinks
+      (eventbox :cursor "pointer"
+        (button :class "qs-row${s.active ? " picked" : ""}"
+                :onclick "pactl set-default-sink ${s.name} &"
+          (box :orientation "h" :space-evenly false :spacing 12
+            (box :class "qs-row-icon ic-${s.icon}${s.active ? "-active" : ""}" :valign "center")
+            (label :class "qs-row-label" :xalign 0 :hexpand true :limit-width 34 :text {s.label})
+            (box :class "qs-row-check${s.active ? " ic-qs-check-active" : ""}" :valign "center")))))
+    (qs-sep)
+    (qs-row :icon "gear-six" :label "Sound settings"
+            :onclick "(~/.config/eww/scripts/kw-qs.sh close; pavucontrol) &")))
 
 (defwidget qs-profile-menu []
   (box :class "qs-sub" :orientation "v" :space-evenly false :spacing 2
@@ -279,10 +295,19 @@
                    :onclick "~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv")))
     (box :class "qs-bars" :orientation "v" :space-evenly false :spacing 8
       ;; Volume follows bar-audio (bar.yuck's listener), so keys and scroll move it live.
-      (qs-bar :icon {replace(replace(bar-audio.icon, ".*/", ""), "[.]svg$", "")} :min 0 :value {bar-audio.vol}
-              :onchange "~/.config/eww/scripts/volume.sh set {}")
-      (qs-bar :icon "sun" :min 1 :value qs-bright
-              :onchange "~/.config/eww/scripts/brightness.sh set {}"))
+      ;; Its arrow opens the output menu under it, like a toggle's.
+      (box :class "qs-bar-row${qs-view == "audio" ? " open" : ""}" :orientation "h" :space-evenly false :spacing 8
+        (box :hexpand true
+          (qs-bar :icon {replace(replace(bar-audio.icon, ".*/", ""), "[.]svg$", "")} :min 0 :value {bar-audio.vol}
+                  :onchange "~/.config/eww/scripts/volume.sh set {}"))
+        (eventbox :cursor "pointer"
+          (button :class "qs-bar-arrow" :tooltip "Sound output"
+                  :onclick "~/.config/eww/scripts/kw-qs.sh view audio &"
+            (box :class "qs-arrow-glyph ic-caret-${qs-view == "audio" ? "down" : "right"}" :halign "center" :valign "center"))))
+      (box :visible {qs-view == "audio"} :orientation "v" (qs-audio-menu))
+      (box :class "qs-bar-row"
+        (qs-bar :icon "sun" :min 1 :value qs-bright
+                :onchange "~/.config/eww/scripts/brightness.sh set {}")))
     (qs-drives)))
 
 ;; --- windows -------------------------------------------------------------------------
