@@ -180,6 +180,21 @@
   }
 }
 
+/* The spare workspace at the end of the row: faint until hovered. */
+.bar-ws-plus {
+  min-width: 12px;
+  min-height: 16px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+  opacity: 0.3;
+  transition: opacity 180ms ease;
+}
+
+.bar-ws-new:hover .bar-ws-plus {
+  opacity: 0.85;
+}
+
 .bar-clock-btn {
   @include chip(9px, 5px 12px);
   &.open,

@@ -4,11 +4,14 @@
 One compact object per line, e.g.:
   {"ws": [{"id": 2, "monitor": "DP-1", "active": true, "urgent": false,
            "icons": ["/usr/share/.../kitty.svg", ...]}, ...],
-   "hl": {"DP-1": {"x": 41, "w": 53}}}
+   "hl": {"DP-1": {"x": 41, "w": 53, "next": 4}}}
 
 `hl` is where each monitor's sliding highlight sits over its row of pills, in
 px from the row's start. GTK gives eww no allocations, so the widths are
-computed here and must match .bar-ws-btn in styles/_bar.scss.
+computed here and must match .bar-ws-btn in styles/_bar.scss. `next` is the
+workspace the row's trailing "new workspace" pill opens: the first free one
+after the monitor's last pill (else the lowest free one), among the workspaces
+bound to that monitor; 0 while the monitor already shows an empty workspace.
 
 Only occupied workspaces (plus each monitor's visible one) are included;
 each window contributes one resolved app-icon path, so icon count ==
@@ -169,6 +172,17 @@ def emit() -> None:
         if w["active"]:
             hl[w["monitor"]] = {"x": x, "w": width}
         offset[w["monitor"]] = x + width + PILL_GAP
+    bound: dict[str, list[int]] = {}
+    for rule in hypr_request("j/workspacerules"):
+        if rule.get("workspaceString", "").isdigit() and rule.get("monitor"):
+            bound.setdefault(rule["monitor"], []).append(int(rule["workspaceString"]))
+    listed = {w["id"] for w in out}
+    for monitor, spot in hl.items():
+        mine = [w for w in out if w["monitor"] == monitor]
+        free = [i for i in sorted(bound.get(monitor) or range(1, 11)) if i not in listed]
+        after = [i for i in free if i > mine[-1]["id"]]
+        on_empty = any(w["active"] and not w["icons"] for w in mine)
+        spot["next"] = 0 if on_empty or not free else (after or free)[0]
     sys.stdout.write(json.dumps({"ws": out, "hl": hl}, separators=(",", ":")) + "\n")
     sys.stdout.flush()
 

@@ -33,6 +33,8 @@
     (box :class "bar-ws" :valign "center"
       (overlay
         (box :orientation "h" :space-evenly false :spacing 3
+         ;; Its own box: a `for` beside a fixed sibling lands after it.
+         (box :orientation "h" :space-evenly false :spacing 3
           (for ws in {bar-workspaces.ws}
             (eventbox :cursor "pointer" :visible {ws.monitor == monitor}
               (button :class "bar-ws-btn${ws.active ? " active" : ws.urgent ? " urgent" : ""}"
@@ -41,6 +43,12 @@
                   (for icon in {ws.icons}
                     (box :class "bar-ws-app" :valign "center" :style "background-image: url('${icon}');"))
                   (label :class "bar-ws-empty" :text "·" :visible {arraylength(ws.icons) == 0} :show-truncated false))))))
+          ;; GNOME's spare workspace: the next free one, hidden while this
+          ;; monitor already sits on an empty workspace.
+          (eventbox :cursor "pointer" :visible {(bar-workspaces.hl[monitor].next ?: 0) > 0}
+            (button :class "bar-ws-btn bar-ws-new" :tooltip "New workspace"
+                    :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}hyprctl dispatch 'hl.dsp.focus({ workspace = ${bar-workspaces.hl[monitor].next ?: 1} })'"
+              (box :class "bar-ws-plus ic-plus" :halign "center" :valign "center"))))
         (box :class "bar-ws-hl" :halign "start"
              :style "margin-left: ${bar-workspaces.hl[monitor].x ?: 0}px; min-width: ${(bar-workspaces.hl[monitor].w ?: 38) - 2}px;")))))
 
