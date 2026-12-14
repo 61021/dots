@@ -8,7 +8,8 @@
 (deflisten bar-clock :initial '{"time":"--:--","date":""}' "~/.config/eww/scripts/bar/clock-listen.sh")
 
 (deflisten net :initial '{"icon":"/home/khaled/.config/eww/icons/wifi-x.svg","label":"--","tip":"","state":"offline","radio":true,"conn":{"ssid":"","signal":0,"icon":"wifi-none","sec":false,"band":"","ip":"","sub":""},"busy":"","scanning":false,"vpn":{"state":"disconnected","name":""},"metered":{"on":false,"conn":""}}' "~/.config/eww/scripts/net/nm-listen.py")
-(deflisten bar-audio  :initial '{"icon":"/home/khaled/.config/eww/icons/speaker-none.svg","label":"--","vol":0,"muted":false,"mic_muted":false}' "~/.config/eww/scripts/bar/audio-listen.sh")
+(deflisten bar-audio  :initial '{"icon":"/home/khaled/.config/eww/icons/speaker-none.svg","label":"--","vol":0,"muted":false,"mic_muted":false,"mic_app":""}' "~/.config/eww/scripts/bar/audio-listen.sh")
+(deflisten bar-privacy :initial '{"screen":false,"cam":false,"cam_app":""}' "~/.config/eww/scripts/bar/privacy-listen.py")
 (deflisten bar-workspaces :initial '{"ws":[],"hl":{}}' "~/.config/eww/scripts/bar/workspaces.py")
 (deflisten drives :initial "[]" "~/.config/eww/scripts/bar/drives-listen.py")
 
@@ -63,6 +64,17 @@
 (defwidget bar-right []
   (box :orientation "h" :space-evenly false :spacing 6 :halign "end" :valign "center"
     (systray :class "bar-tray" :spacing 8 :icon-size 16 :prepend-new true)
+    ;; GNOME's privacy indicators: lit only while the screen is shared, a camera
+    ;; is open or an app records from the mic (a muted mic shows its own chip).
+    (box :class "bar-privacy" :orientation "h" :space-evenly false :spacing 8 :valign "center"
+         :visible {bar-privacy.screen || bar-privacy.cam || (bar-audio.mic_app != "" && !bar-audio.mic_muted)}
+      (box :class "bar-icon ic-screencast-warn" :valign "center" :visible {bar-privacy.screen}
+           :tooltip "Your screen is being shared")
+      (box :class "bar-icon ic-video-camera-warn" :valign "center" :visible {bar-privacy.cam}
+           :tooltip "Camera in use by ${bar-privacy.cam_app}")
+      (box :class "bar-icon ic-microphone-warn" :valign "center"
+           :visible {bar-audio.mic_app != "" && !bar-audio.mic_muted}
+           :tooltip "Microphone in use by ${bar-audio.mic_app}"))
     (eventbox :cursor "pointer" :visible {bar-audio.mic_muted}
       (button :class "bar-stat-btn bar-mic" :tooltip "Microphone is muted. Click to unmute."
               :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0 && ~/.local/bin/kw-volume-sound source"

@@ -74,6 +74,13 @@
   }
 }
 
+/* Something is watching or listening: amber icons, no click. */
+.bar-privacy {
+  background: rgba($warning, 0.12);
+  border-radius: 9px;
+  padding: 5px 10px;
+}
+
 /* Shown only while the default mic is muted: easy to miss on a call otherwise */
 .bar-mic {
   border-radius: 9px;
