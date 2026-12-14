@@ -1,0 +1,132 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs
+
+// The small feeds: privacy (screen share, camera), external drives, WARP, and
+// the toggles whose state only a script can read (eye comfort, TV mode).
+Singleton {
+    id: root
+
+    property var privacy: ({ screen: false, cam: false, cam_app: "" })
+    property var drives: []   // [{disk, name, sub, mount}]
+    property string warp: "disconnected"   // connected | connecting | disconnecting | disconnected
+
+    Listener {
+        command: [Theme.script("privacy-listen.py")]
+        onLine: text => { try { root.privacy = JSON.parse(text); } catch (e) {} }
+    }
+    Listener {
+        command: [Theme.script("drives-listen.py")]
+        onLine: text => { try { root.drives = JSON.parse(text); } catch (e) {} }
+    }
+    Listener {
+        command: [Theme.script("warp.sh"), "listen"]
+        onLine: text => { try { root.warp = JSON.parse(text).class; } catch (e) {} }
+    }
+
+    // A click shows its direction at once; warp-cli's own stream confirms it.
+    // One second of debounce, because a second click would flip it straight back.
+    function toggleWarp(): void {
+        if (warpHold.running || warp === "disconnecting") return;
+        warpHold.start();
+        if (warp === "connected" || warp === "connecting") {
+            warp = "disconnecting";
+            Quickshell.execDetached(["warp-cli", "disconnect"]);
+        } else {
+            warp = "connecting";
+            Quickshell.execDetached(["warp-cli", "connect"]);
+        }
+    }
+    Timer { id: warpHold; interval: 1000 }
+
+    function ejectDrive(d: var): void {
+        Quickshell.execDetached([Theme.script("drive-eject.sh"), d.disk, d.name]);
+    }
+    function openDrive(d: var): void {
+        if (d.mount === "") return;
+        Ui.close();
+        Quickshell.execDetached(["xdg-open", d.mount]);
+    }
+
+    // kw-state.sh <name> prints {"state","detail"}; read on open and after a toggle.
+    Process {
+        id: stateJob
+        property string name: ""
+        stdout: StdioCollector {
+            onStreamFinished: Vars.set(stateJob.name, text.trim())
+        }
+    }
+    property var pendingStates: []
+    function refresh(name: string): void {
+        if (stateJob.running) {
+            if (!pendingStates.includes(name)) pendingStates = pendingStates.concat([name]);
+            return;
+        }
+        stateJob.name = name;
+        stateJob.exec([Theme.script("kw-state.sh"), name]);
+    }
+    Connections {
+        target: stateJob
+        function onExited() {
+            if (root.pendingStates.length === 0) return;
+            const next = root.pendingStates[0];
+            root.pendingStates = root.pendingStates.slice(1);
+            root.refresh(next);
+        }
+    }
+
+    Process {
+        id: brightJob
+        command: [Theme.script("brightness.sh"), "get"]
+        stdout: StdioCollector {
+            onStreamFinished: Vars.set("brightness", text.trim())
+        }
+    }
+    function readBrightness(): void {
+        if (!brightJob.running) brightJob.running = true;
+    }
+    // A drag sends many values; at most one process every 40 ms carries the newest.
+    property int brightWant: -1
+    property int eyeWant: -1
+    Timer {
+        id: flush
+        interval: 40
+        onTriggered: {
+            if (root.brightWant >= 0) Quickshell.execDetached([Theme.script("brightness.sh"), "set", String(root.brightWant)]);
+            if (root.eyeWant >= 0) Quickshell.execDetached([Theme.script("eye-comfort.sh"), "set", String(root.eyeWant)]);
+            root.brightWant = -1;
+            root.eyeWant = -1;
+        }
+    }
+    function setBrightness(pct: int): void {
+        Vars.brightness = pct;
+        brightWant = pct;
+        flush.start();
+    }
+    function setEye(strength: int): void {
+        const e = Vars.eye;
+        Vars.eye = { state: strength > 0 ? "connected" : "disconnected", detail: e.detail, strength: strength };
+        eyeWant = strength;
+        flush.start();
+    }
+    function toggleEye(): void {
+        Quickshell.execDetached([Theme.script("eye-comfort.sh"), "toggle"]);
+    }
+    function toggleTv(): void {
+        tvJob.running = true;
+    }
+    Process {
+        id: tvJob
+        command: [Theme.script("tv-mode.sh"), "toggle"]
+        onExited: root.refresh("tv")
+    }
+
+    Component.onCompleted: {
+        refresh("eye");
+        refresh("tv");
+        readBrightness();
+    }
+}
