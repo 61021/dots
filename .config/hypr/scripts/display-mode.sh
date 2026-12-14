@@ -67,5 +67,4 @@ hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[99999x0]], scal
         label="Laptop screen only" ;;
 esac
 echo "$mode" >"$state"
-[ "$mode" = extend ] || ~/.config/eww/scripts/kw-bar-launch.sh >/dev/null 2>&1 || true
 [ -n "${1:-}" ] || toast "$label"

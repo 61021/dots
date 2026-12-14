@@ -31,9 +31,6 @@ while sleep 1; do
     else
       play "$SOUND_UNPLUG"
     fi
-    # Push fresh battery state to eww immediately
-    command -v eww >/dev/null && \
-      eww update "bar-bat=$(~/.config/eww/scripts/bar/battery.sh)" >/dev/null 2>&1 &
     prev=$cur
     recent=()
     for t in "${flips[@]}" "$EPOCHSECONDS"; do

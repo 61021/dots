@@ -100,7 +100,7 @@ hl.window_rule({
     center = true,
 })
 
--- Blur is on only for the eww menus; no window gets it.
+-- Blur is on only for the shell menus; no window gets it.
 hl.window_rule({
     name    = "no-window-blur",
     match   = { class = ".*" },
@@ -116,47 +116,22 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- ── eww Quick settings + date menu: GNOME-style menus ────────
--- Same layer as the bar (top). Hyprland renders higher `order` FIRST
--- (= below), so order 1 keeps a menu under the bar. Each menu has an
--- invisible click-outside backdrop below it (order 2) that never animates.
+-- ── Shell menus (Quickshell, ~/.config/quickshell) ───────────
+-- Quick settings and the date menu share one surface under the bar and
+-- animate inside it, so Hyprland's own layer animation is off for it.
 -- The cards are 80% black over a blur. ignore_alpha keeps the clear rest of
 -- the surface sharp; at 0.75 the blur also drops the moment a card starts
 -- its fade out, instead of popping off halfway through it.
 hl.layer_rule({
-    name         = "kw-qs",
-    match        = { namespace = "^kw-qs$" },
-    order        = 1,
+    name         = "kw-menu",
+    match        = { namespace = "^kw-menu$" },
     blur         = true,
     ignore_alpha = 0.75,
+    no_anim      = true,
 })
+-- The keys sheet (Super+/) dims the whole screen and fades itself.
 hl.layer_rule({
-    name    = "kw-qs-bg",
-    match   = { namespace = "^kw-qs-bg$" },
-    order   = 2,
+    name    = "kw-sheet",
+    match   = { namespace = "^kw-sheet$" },
     no_anim = true,
 })
-hl.layer_rule({
-    name         = "kw-dm",
-    match        = { namespace = "^kw-dm$" },
-    order        = 1,
-    blur         = true,
-    ignore_alpha = 0.75,
-})
-hl.layer_rule({
-    name    = "kw-dm-bg",
-    match   = { namespace = "^kw-dm-bg$" },
-    order   = 2,
-    no_anim = true,
-})
--- ── eww keys sheet (Super+/) ───────────────────────────────
--- It takes the shared layer motion. Its dimmed backdrop only fades:
--- a full-screen dim must not slide.
-hl.layer_rule({
-    name      = "kw-keys-bg",
-    match     = { namespace = "^kw-keys-bg$" },
-    order     = 2,
-    animation = "fade",
-})
--- The Wi-Fi password dialog (kw-wifi-pw) has no rule: default order 0 keeps
--- it above Quick settings.

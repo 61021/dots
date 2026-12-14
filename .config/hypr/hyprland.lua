@@ -152,7 +152,7 @@ hl.config({
             color        = "rgba(0000008c)",
         },
 
-        -- On for the eww menus' frosted cards only (layer rules in windowrules.lua);
+        -- On for the shell menus' frosted cards only (layer rules in windowrules.lua);
         -- windows opt out there.
         blur = {
             enabled = true,

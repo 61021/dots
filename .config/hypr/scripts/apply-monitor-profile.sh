@@ -138,9 +138,6 @@ if [[ "$(cat "$state" 2>/dev/null)" != "${active_mons[*]}" ]]; then
   printf '%s\n' "${active_mons[*]}" >"$state"
 fi
 
-# Refresh bars (one per active monitor).
-~/.config/eww/scripts/kw-bar-launch.sh >/dev/null 2>&1 || true
-
 # Work-mode (2+ externals) extras: warm up the work GitHub SSH key.
 if [[ "$n" -ge 2 ]]; then
   # Backgrounded: where SSH to GitHub is blocked this hangs ~2 min and the watcher drops hotplugs meanwhile.

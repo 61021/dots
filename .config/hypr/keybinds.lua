@@ -30,16 +30,17 @@ hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Ope
 -- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
 hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
-hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
-hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-datemenu.sh"), { description = "Calendar and notifications" })
-hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh wifi"), { description = "Wi-Fi menu" })
-hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh bt"), { description = "Bluetooth menu" })
+-- The shell's menus open through its global shortcuts (shell.qml), with no process in between.
+hl.bind(mainMod .. " + A",      hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
+hl.bind(mainMod .. " + C",      hl.dsp.global("kw:datemenu"), { description = "Calendar and notifications" })
+hl.bind(mainMod .. " + N",      hl.dsp.global("kw:wifi"), { description = "Wi-Fi menu" })
+hl.bind(mainMod .. " + B",      hl.dsp.global("kw:bluetooth"), { description = "Bluetooth menu" })
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard-picker.sh"), { description = "Clipboard history" })
 hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("~/stuff/constants/scripts/wallpaper/pick-wallpaper.sh"), { description = "Pick wallpaper" })
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -anqdl"), { description = "Pick a color" })
 -- Fn+F9 sends Super+P, the Windows display switcher key
 hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("~/.config/hypr/scripts/display-mode.sh"), { description = "Display mode" })
-hl.bind(mainMod .. " + slash",  hl.dsp.exec_cmd("~/.config/eww/scripts/kw-keys.sh"), { description = "Show keybinds" })
+hl.bind(mainMod .. " + slash",  hl.dsp.global("kw:keys"), { description = "Show keybinds" })
 
 -- Copilot key: the firmware sends Super+Shift+F23 (xkb keycode 201). Focuses Claude,
 -- starts it when it is closed, and jumps back to the last window when Claude has focus.
@@ -59,9 +60,9 @@ end, { description = "Claude (Copilot key)" })
 -- ROG (M4, XF86Launch1) opens Quick settings as Armoury Crate would, Shift+ROG is
 -- game mode; the fan key (Fn+F5, XF86Launch4) steps the power profile through ppd (asusd
 -- follows it), which asusd resets to its AC/battery default on the next plug event.
-hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
+hl.bind("XF86Launch1", hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
-hl.bind("XF86Launch4", hl.dsp.exec_cmd("~/.config/eww/scripts/power-profile.sh"), { description = "Next power profile" })
+hl.bind("XF86Launch4", hl.dsp.exec_cmd("~/.config/quickshell/scripts/power-profile.sh"), { description = "Next power profile" })
 -- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours; red is kept for kw-slash's
 -- danger flash, which restores the colour in the state file. asusd keeps it across reboots.
 local KBD_COLOURS = { "ffffff", "ffb300", "00d492", "00e5ff", "2979ff", "7c4dff", "ff00ff" } -- white, amber, green, cyan, blue, violet, magenta
@@ -193,11 +194,11 @@ hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"
 -- TV mode toggle; also the way OUT while the screen is off (binds still fire under dpms off).
 -- Three keys on purpose: it turns the screen off and stops charging.
 hl.bind(mainMod .. " + SHIFT + T",
-    hl.dsp.exec_cmd("~/.config/eww/scripts/tv-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh tv"),
+    hl.dsp.exec_cmd("~/.config/quickshell/scripts/tv-mode.sh toggle; ~/.config/quickshell/scripts/kw refresh tv"),
     { locked = true, description = "TV mode on or off" })
 -- Away mode: same screen-off rules, so this bind is also the way out.
 hl.bind(mainMod .. " + SHIFT + D",
-    hl.dsp.exec_cmd("~/.config/eww/scripts/away-mode.sh toggle; ~/.config/eww/scripts/kw-refresh.sh away"),
+    hl.dsp.exec_cmd("~/.config/quickshell/scripts/away-mode.sh toggle"),
     { locked = true, description = "Away mode on or off" })
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
 
@@ -206,8 +207,8 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && ~/.local/bin/kw-volume-sound"),      { locked = true, repeating = true, description = "Volume down" })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && ~/.local/bin/kw-volume-sound"),     { locked = true, repeating = true, description = "Mute speakers" })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && ~/.local/bin/kw-volume-sound source"),   { locked = true, repeating = true, description = "Mute microphone" })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("~/.config/eww/scripts/brightness.sh step 5"), { locked = true, repeating = true, description = "Brightness up" })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("~/.config/eww/scripts/brightness.sh step -5"), { locked = true, repeating = true, description = "Brightness down" })
+hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("~/.config/quickshell/scripts/brightness.sh step 5"), { locked = true, repeating = true, description = "Brightness up" })
+hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("~/.config/quickshell/scripts/brightness.sh step -5"), { locked = true, repeating = true, description = "Brightness down" })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true, description = "Next track" })
