@@ -13,6 +13,8 @@ log="$state_dir/nmcli.log"
 connecting_flag="$state_dir/connecting"
 pwfile="$state_dir/secrets"
 
+push() { eww update "vpn=$(~/.config/eww/scripts/vpn.sh)" 2>/dev/null; }
+
 active() {
   [ "$(nmcli -g GENERAL.STATE connection show "$conn" 2>/dev/null | head -1)" = "activated" ]
 }
@@ -41,6 +43,7 @@ connect() {
   kill "$watcher" 2>/dev/null
   shred -u "$pwfile" 2>/dev/null || rm -f "$pwfile"
   rm -f "$connecting_flag"
+  push
 
   if [ $rc -eq 0 ]; then
     if [ "$VPN_STORE" = 1 ]; then
@@ -65,8 +68,10 @@ fi
 
 # Already connected (or mid-connect) -> bring it down / cancel.
 if active || [ -f "$connecting_flag" ]; then
+  eww update 'vpn={"text":"VPN","class":"disconnecting","tooltip":"Disconnecting from VPN…","alt":"disconnecting","detail":""}' 2>/dev/null
   nmcli connection down "$conn" >/dev/null 2>&1
   rm -f "$connecting_flag"
+  push
   exit 0
 fi
 
@@ -88,7 +93,7 @@ fi
 
 # Mark connecting so the indicator updates immediately.
 touch "$connecting_flag"
-eww update "vpn-state=connecting" "vpn-tooltip=Connecting to VPN…" 2>/dev/null
+push
 
 # Connect detached so the eww button returns at once; the status poll takes over.
 # Secrets travel in the environment, never in argv.

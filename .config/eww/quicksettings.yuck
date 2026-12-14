@@ -259,9 +259,9 @@
       (box :visible {qs-view == "eye"} :orientation "v" (qs-eye-menu))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "shield-check" :title "VPN" :tip "Right-click for VPN settings"
-                   :on {vpn.class == "connected"} :busy {vpn.class == "connecting"}
-                   :sub {vpn.class == "connecting" ? "Connecting…" : vpn.class == "connected" ? (vpn.detail ?: "On") : "Off"}
-                   :onclick "~/.config/eww/scripts/vpn-toggle.sh; ~/.config/eww/scripts/kw-refresh.sh vpn"
+                   :on {vpn.class == "connected"} :busy {vpn.class == "connecting" || vpn.class == "disconnecting"}
+                   :sub {vpn.class == "connecting" ? "Connecting…" : vpn.class == "disconnecting" ? "Disconnecting…" : vpn.class == "connected" ? (vpn.detail ?: "On") : "Off"}
+                   :onclick "~/.config/eww/scripts/vpn-toggle.sh"
                    :onrightclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/vpn.sh settings) &")
         (qs-toggle :icon "cloud-check" :title "WARP"
                    :on {warp.class == "connected"} :busy {warp.class == "connecting" || warp.class == "disconnecting"}

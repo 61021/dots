@@ -38,6 +38,8 @@ if [ "$gstate" = "activated" ]; then
   [ -z "$ip_addr" ] && ip_addr="n/a"
   tooltip="VPN connected\nInterface: ${dev}\nIP: ${ip_addr}\n\nLeft-click: disconnect\nRight-click: settings"
   json "$icon_on  VPN" "connected" "$tooltip" "${conn%-vpn}"
+elif [ "$gstate" = "deactivating" ]; then
+  json "$icon_wait  VPN" "disconnecting" "Disconnecting from VPN…"
 elif [ "$gstate" = "activating" ] || [ -f "$connecting_flag" ]; then
   # Drop a stale connecting flag (older than 1 min with nothing activating).
   if [ "$gstate" != "activating" ] && [ -f "$connecting_flag" ] \
