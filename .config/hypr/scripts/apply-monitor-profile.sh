@@ -21,13 +21,12 @@ push() {
 # cinema 4K (4096x2160) whole, and he wants 4K at 60 (Khaled, 2026-12-09).
 ext() {
   if [[ "$(echo "$mons_json" | jq -r --arg n "$1" '.[] | select(.name==$n) | .description')" == *"Beyond TV"* ]]; then
-    # vrr 0: with nvidia-modeset disable_hdmi_frl=1 the driver refuses every TV mode while VRR is on.
     # When the link comes up capped (HDMI 1.4 rates), 4K60 isn't offered and pushing it leaves the TV grey.
     if echo "$mons_json" | jq -e --arg n "$1" '.[] | select(.name==$n) | .availableModes | index("4096x2160@59.94Hz")' >/dev/null; then
-      push "$1" "4096x2160@59.94" "$2" "2.0" 0
+      push "$1" "4096x2160@59.94" "$2" "2.0"
       tv=$1
     else
-      push "$1" "preferred" "$2" "2.0" 0
+      push "$1" "preferred" "$2" "2.0"
     fi
   else
     push "$1" "preferred" "$2" "1.0"

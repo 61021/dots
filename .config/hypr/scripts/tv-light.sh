@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# With nvidia-modeset disable_hdmi_frl=1 the TV sometimes won't light straight into a 4K60 mode:
-# Hyprland lists the output as on while sysfs keeps it disabled. Starting at 4K30 and stepping up
-# works. Usage: tv-light.sh <output> <mode>; exit 1 when the TV stays dark.
+# The TV sometimes won't light straight into a 4K60 mode: Hyprland lists the output as on while
+# sysfs keeps it disabled. Starting at 4K30 and stepping up can bring it back.
+# Usage: tv-light.sh <output> <mode>; exit 1 when the TV stays dark.
 set -uo pipefail
 out=$1 mode=$2
 sys=$(compgen -G "/sys/class/drm/card*-$out/enabled" | head -1)
