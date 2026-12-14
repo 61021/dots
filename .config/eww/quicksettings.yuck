@@ -16,9 +16,9 @@
 (defpoll bat-detail :interval "30s" :initial '{"percent":-1,"status":"","charging":false,"time":"","health":0}' "~/.config/eww/scripts/battery-detail.sh")
 (defpoll power-profile :interval "10s" :initial "balanced" "powerprofilesctl get 2>/dev/null || echo balanced")
 
-;; Single JSON poll per service; kw-refresh.sh pushes instant state on click,
-;; the poll only catches outside changes.
-(defpoll vpn  :interval "15s" :initial '{"text":"VPN","class":"disconnected","tooltip":"VPN","alt":"disconnected","detail":""}' "~/.config/eww/scripts/vpn.sh")
+;; Single JSON poll per service; each toggle pushes its own state on click,
+;; the poll only catches outside changes. VPN rides on `net` (nm-listen.py), WARP on warp-cli -l.
+(defvar vpn-pending "")  ;; vpn-toggle.sh: connecting | disconnecting until nmcli returns
 (defpoll metered :interval "15s" :initial '{"class":"disconnected","tooltip":"Data saver"}' "~/.config/eww/scripts/metered.sh")
 (deflisten warp :initial '{"text":"WARP","class":"disconnected","tooltip":"WARP","alt":"disconnected"}' "~/.config/eww/scripts/warp.sh listen")
 (defpoll eye-state  :interval "20s" :initial '{"state":"disconnected","detail":"","strength":0}' "~/.config/eww/scripts/kw-state.sh eye")
@@ -259,10 +259,11 @@
       (box :visible {qs-view == "eye"} :orientation "v" (qs-eye-menu))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "shield-check" :title "VPN" :tip "Right-click for VPN settings"
-                   :on {vpn.class == "connected"} :busy {vpn.class == "connecting" || vpn.class == "disconnecting"}
-                   :sub {vpn.class == "connecting" ? "Connecting…" : vpn.class == "disconnecting" ? "Disconnecting…" : vpn.class == "connected" ? (vpn.detail ?: "On") : "Off"}
+                   :on {vpn-pending == "" && net.vpn.state == "connected"}
+                   :busy {(vpn-pending ?: net.vpn.state) == "connecting" || (vpn-pending ?: net.vpn.state) == "disconnecting"}
+                   :sub {(vpn-pending ?: net.vpn.state) == "connecting" ? "Connecting…" : (vpn-pending ?: net.vpn.state) == "disconnecting" ? "Disconnecting…" : net.vpn.state == "connected" ? (net.vpn.name ?: "On") : "Off"}
                    :onclick "~/.config/eww/scripts/vpn-toggle.sh"
-                   :onrightclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/vpn.sh settings) &")
+                   :onrightclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/vpn.sh) &")
         (qs-toggle :icon "cloud-check" :title "WARP"
                    :on {warp.class == "connected"} :busy {warp.class == "connecting" || warp.class == "disconnecting"}
                    :sub {warp.class == "connecting" ? "Connecting…" : warp.class == "disconnecting" ? "Disconnecting…" : warp.class == "connected" ? "On" : "Off"}

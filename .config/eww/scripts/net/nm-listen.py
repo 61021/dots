@@ -5,7 +5,7 @@ Event-driven on NetworkManager's D-Bus signals: no polling, no nmcli, and no
 scan unless the panel asked for one. Two outputs so a strength tick can never
 rebuild the row widgets:
 
-  stdout (deflisten `net`)     hot state, one JSON line per real change
+  stdout (deflisten `net`)     hot state, one JSON line per real change (VPN tile too)
   `eww update net-list=...`    the row lists, only when their content changes
 
 SIGUSR1  panel opened / rescan clicked: scan now, then every 15s while open
@@ -354,6 +354,7 @@ class NetWatch:
             "conn": conn,
             "busy": busy,
             "scanning": bool(self.scanning),
+            "vpn": self.vpn_state(),
         }
 
         # SSID -> saved profile UUIDs, most recently used first. Profile names
@@ -400,6 +401,21 @@ class NetWatch:
             "others": [r for r in rows if not r["saved"]][:12],
         }
         return hot, lists
+
+    def vpn_state(self):
+        """The Quick settings VPN tile: the first VPN active connection, if any."""
+        for ac in self.client.get_active_connections():
+            if not ac.get_vpn():
+                continue
+            st = ac.get_state()
+            state = {
+                NM.ActiveConnectionState.ACTIVATING: "connecting",
+                NM.ActiveConnectionState.ACTIVATED: "connected",
+                NM.ActiveConnectionState.DEACTIVATING: "disconnecting",
+            }.get(st)
+            if state:
+                return {"state": state, "name": ac.get_id().removesuffix("-vpn")}
+        return {"state": "disconnected", "name": ""}
 
     def row_level(self, ssid, strength):
         """Strength bucket with hysteresis: every row icon change rebuilds the
