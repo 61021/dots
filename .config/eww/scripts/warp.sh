@@ -27,7 +27,7 @@ case "$state" in
     json "$icon_wait  WARP" "connecting" "Connecting to WARP…"
     ;;
   Disconnecting)
-    json "$icon_wait  WARP" "connecting" "Disconnecting from WARP…"
+    json "$icon_wait  WARP" "disconnecting" "Disconnecting from WARP…"
     ;;
   Disconnected|"")
     json "$icon_off  WARP" "disconnected" "WARP disconnected\n\nLeft-click: connect"

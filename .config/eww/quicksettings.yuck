@@ -264,8 +264,8 @@
                    :onclick "~/.config/eww/scripts/vpn-toggle.sh; ~/.config/eww/scripts/kw-refresh.sh vpn"
                    :onrightclick "(~/.config/eww/scripts/kw-qs.sh close; ~/.config/eww/scripts/vpn.sh settings) &")
         (qs-toggle :icon "cloud-check" :title "WARP"
-                   :on {warp.class == "connected"} :busy {warp.class == "connecting"}
-                   :sub {warp.class == "connecting" ? "Connecting…" : warp.class == "connected" ? "On" : "Off"}
+                   :on {warp.class == "connected"} :busy {warp.class == "connecting" || warp.class == "disconnecting"}
+                   :sub {warp.class == "connecting" ? "Connecting…" : warp.class == "disconnecting" ? "Disconnecting…" : warp.class == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/warp-toggle.sh"))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "gauge" :title "Data saver"
