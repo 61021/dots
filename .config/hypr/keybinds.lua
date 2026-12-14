@@ -10,7 +10,7 @@
 ---------------------
 
 local terminal = "kitty"
-local menu     = "rofi -show drun -show-icons -matching fuzzy -theme $HOME/.config/rofi/launcher.rasi"
+local menu     = "rofi -show drun -show-icons -matching fuzzy -sort -sorting-method fzf -theme $HOME/.config/rofi/launcher.rasi"
 
 
 ---------------------
