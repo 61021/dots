@@ -1,0 +1,37 @@
+//@ pragma UseQApplication
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import qs
+import qs.bar
+import qs.keys
+import qs.services
+
+ShellRoot {
+    Variants {
+        model: Quickshell.screens
+        Bar {}
+    }
+    Menus {}
+    Keys {}
+    Hooks {}
+
+    // scripts/kw <function> [args]
+    IpcHandler {
+        target: "kw"
+        function toggle(what: string): void { Ui.toggle(what); }
+        function view(name: string): void { Ui.toggleView(name); }
+        function close(): void { Ui.close(); }
+        function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
+        function set(name: string, value: string): void { Vars.set(name, value); }
+        function refresh(name: string): void { Sys.refresh(name); }
+    }
+
+    GlobalShortcut { appid: "kw"; name: "quicksettings"; description: "Quick settings"; onPressed: Ui.toggle("qs") }
+    GlobalShortcut { appid: "kw"; name: "datemenu"; description: "Calendar and notifications"; onPressed: Ui.toggle("dm") }
+    GlobalShortcut { appid: "kw"; name: "wifi"; description: "Wi-Fi menu"; onPressed: Ui.toggleView("wifi") }
+    GlobalShortcut { appid: "kw"; name: "bluetooth"; description: "Bluetooth menu"; onPressed: Ui.toggleView("bt") }
+    GlobalShortcut { appid: "kw"; name: "keys"; description: "Show keybinds"; onPressed: Ui.toggle("keys") }
+}
