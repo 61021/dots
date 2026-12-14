@@ -1,0 +1,6 @@
+#!/bin/sh
+# bt-send <command> [args]: one command line to bt-listen.py over its FIFO
+# (open, close, rescan, power on|off, connect|disconnect|pair|forget <path>).
+FIFO="${XDG_RUNTIME_DIR:-/tmp}/kw-shell-bt.fifo"
+# The listener holds the FIFO open; timeout guards against it not running.
+[ -p "$FIFO" ] && timeout 1 sh -c 'printf "%s\n" "$1" > "$2"' _ "$*" "$FIFO"

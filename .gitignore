@@ -50,6 +50,7 @@ stuff/*
 !.config/xsettingsd
 !.config/snappy-switcher
 !.config/eww
+!.config/quickshell
 !.config/feh
 !.config/systemd
 .config/systemd/user/snappy-switcher.service
