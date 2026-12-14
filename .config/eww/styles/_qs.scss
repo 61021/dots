@@ -318,6 +318,31 @@ $qs-w: 372px;
   opacity: 0.45;
 }
 
+/* ...and goes soft. GTK3 CSS has no blur filter: the text is drawn as its own
+   blurred shadow, and the icons swap to blurred copies (styles/_icons.scss). */
+.qs-toggle-title,
+.qs-toggle-sub {
+  transition:
+    color $t-fast ease,
+    text-shadow $t-fast ease;
+}
+
+.qs-card.sub-open .qs-toggle:not(.open) {
+  .qs-toggle-title {
+    color: transparent;
+    text-shadow: 0 0 1.5px $fg-hi;
+  }
+
+  .qs-toggle-sub {
+    color: transparent;
+    text-shadow: 0 0 1.5px $fg-1;
+  }
+
+  &.on .qs-toggle-sub {
+    text-shadow: 0 0 1.5px $success;
+  }
+}
+
 /* --- menus (inset cards) ----------------------------------------------------------- */
 
 .qs-sub {
