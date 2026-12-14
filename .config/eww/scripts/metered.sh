@@ -36,6 +36,7 @@ case "${1:-status}" in
       yes*) want=no ;;
       *)    want=yes ;;
     esac
+    eww update "metered={\"class\":\"busy\",\"want\":\"$want\",\"tooltip\":\"Data saver\"}" 2>/dev/null
     # Off is for this session only: a saved "no" overrides the hotspot's metered hint for good.
     if [ "$want" = yes ]; then
       nmcli connection modify "$conn" connection.metered yes \

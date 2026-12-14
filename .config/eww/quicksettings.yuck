@@ -270,8 +270,8 @@
                    :onclick "~/.config/eww/scripts/warp-toggle.sh"))
       (box :orientation "h" :space-evenly true :spacing 8
         (qs-toggle :icon "gauge" :title "Data saver"
-                   :on {metered.class == "connected"}
-                   :sub {metered.class == "connected" ? "On" : "Off"}
+                   :on {metered.class == "connected"} :busy {metered.class == "busy"}
+                   :sub {metered.class == "busy" ? (metered.want == "yes" ? "Turning on…" : "Turning off…") : metered.class == "connected" ? "On" : "Off"}
                    :onclick "~/.config/eww/scripts/metered.sh toggle &")
         (qs-toggle :icon "monitor" :title "TV mode"
                    :on {tv-state.state == "connected"}
