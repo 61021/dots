@@ -1,0 +1,153 @@
+import QtQuick
+import qs
+
+// GNOME quick toggle: the main part switches, and for toggles with a menu a
+// separate arrow opens it under the row. `icon` is a name in icons/; the on
+// state fades to its green -active twin.
+Dimmable {
+    id: root
+
+    property string icon: ""
+    property string title: ""
+    property string sub: ""
+    property bool on: false
+    property bool busy: false
+    property string menu: ""
+    property string tip: ""
+    readonly property bool open: menu !== "" && Ui.view === menu
+
+    signal clicked
+    signal rightClicked
+
+    dimmed: Ui.view !== "" && !open
+    passRight: menu !== "" ? 37 : 0   // another menu's arrow switches straight to it
+    implicitHeight: 52
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 14
+        color: root.on ? Theme.alpha(Theme.success, 0.1) : Theme.bg1
+        border.width: 1
+        border.color: root.open ? (root.on ? Theme.alpha(Theme.success, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(Theme.success, 0.3) : Theme.borderSoft
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+    }
+
+    // Main part.
+    Rectangle {
+        id: main
+        x: 1
+        y: 1
+        width: parent.width - 2 - (root.menu !== "" ? arrow.width : 0)
+        height: parent.height - 2
+        topLeftRadius: 13
+        bottomLeftRadius: 13
+        topRightRadius: root.menu !== "" ? 0 : 13
+        bottomRightRadius: root.menu !== "" ? 0 : 13
+        color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainArea.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+        MouseArea {
+            id: mainArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+        }
+        Tip {
+            text: root.tip
+            block: mainArea.pressed
+        }
+
+        Item {
+            id: glyph
+            x: 15
+            anchors.verticalCenter: parent.verticalCenter
+            width: 18
+            height: 18
+            Icon {
+                anchors.fill: parent
+                name: root.icon
+                size: 18
+                opacity: root.on ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            }
+            Icon {
+                anchors.fill: parent
+                name: root.icon + "-active"
+                size: 18
+                opacity: root.on ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            }
+        }
+        Column {
+            anchors.left: glyph.right
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            T {
+                width: parent.width
+                text: root.title
+                color: Theme.fgHi
+                font.styleName: "SemiBold"
+            }
+            T {
+                id: subLabel
+                width: parent.width
+                text: root.sub
+                font.pixelSize: 11
+                color: root.busy ? Theme.fgHi : root.on ? Theme.success : Theme.fg1
+                Behavior on color { ColorAnimation { duration: Theme.fast } }
+                SequentialAnimation on opacity {
+                    running: root.busy
+                    loops: Animation.Infinite
+                    alwaysRunToEnd: true
+                    NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                }
+            }
+        }
+    }
+
+    // Arrow: opens the toggle's menu.
+    Rectangle {
+        id: arrow
+        visible: root.menu !== ""
+        anchors.right: parent.right
+        anchors.rightMargin: 1
+        y: 1
+        width: 36
+        height: parent.height - 2
+        topRightRadius: 13
+        bottomRightRadius: 13
+        color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowArea.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+        Rectangle {
+            width: 1
+            height: parent.height
+            color: root.on ? Theme.alpha(Theme.success, 0.25) : Theme.borderSoft
+            Behavior on color { ColorAnimation { duration: Theme.fast } }
+        }
+        Icon {
+            anchors.centerIn: parent
+            anchors.horizontalCenterOffset: -1
+            name: "caret-right"
+            size: 12
+            opacity: 0.75
+            rotation: root.open ? 90 : 0
+            Behavior on rotation {
+                NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+            }
+        }
+        MouseArea {
+            id: arrowArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.setView(root.menu)
+        }
+    }
+}

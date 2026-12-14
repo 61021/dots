@@ -1,0 +1,72 @@
+import QtQuick
+import qs
+
+// A big bar like iOS Control Center: no knob, the fill is the level and the
+// icon sits inside it. `value` and `moved` are fractions from 0 to 1. The fill
+// follows the pointer directly; a change from outside (keys, scroll) eases in.
+Item {
+    id: root
+
+    property real value: 0
+    property real from: 0
+    property string icon: ""
+    property bool inset: false   // inside a menu card: one step lighter, the rows' radius
+    readonly property bool dragging: area.pressed
+
+    signal moved(real v)
+
+    readonly property real r: inset ? 10 : 14
+    property real dragValue: 0
+    property real shown: area.pressed ? dragValue : value
+    Behavior on shown {
+        enabled: !area.pressed
+        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+    }
+
+    implicitHeight: 40
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.r
+        color: area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
+        border.width: 1
+        border.color: root.inset ? "#373737" : Theme.edge
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+    }
+    Rectangle {
+        x: 1
+        y: 1
+        height: parent.height - 2
+        width: Math.max(2 * radius, root.shown * (parent.width - 2))
+        radius: root.r - 1
+        color: root.inset ? (area.containsMouse || area.pressed ? "#313131" : Theme.bg2) : (area.containsMouse || area.pressed ? "#232323" : Theme.bg1)
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+    }
+    Icon {
+        x: 17
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.icon !== ""
+        name: root.icon
+        size: 18
+    }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        preventStealing: true
+        function at(x: real): real {
+            return Math.max(root.from, Math.min(1, x / width));
+        }
+        onPressed: mouse => {
+            root.dragValue = at(mouse.x);
+            root.moved(root.dragValue);
+        }
+        onPositionChanged: mouse => {
+            if (!pressed) return;
+            root.dragValue = at(mouse.x);
+            root.moved(root.dragValue);
+        }
+        onWheel: wheel => root.moved(Math.max(root.from, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+    }
+}

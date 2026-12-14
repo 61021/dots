@@ -1,0 +1,60 @@
+import QtQuick
+import qs
+
+// A clickable surface: hand cursor, a tint that fades in on hover and press,
+// and a tooltip when `tip` is set. Children draw over the tint.
+Rectangle {
+    id: root
+
+    property color base: "transparent"
+    property color hoverTint: Qt.rgba(1, 1, 1, 0.06)
+    property color pressTint: Qt.rgba(1, 1, 1, 0.1)
+    property string tip: ""
+    property bool lit: false   // held in the pressed look (its menu is open)
+    property bool wheelEnabled: false
+    readonly property bool hovered: area.containsMouse
+    readonly property bool pressed: area.pressed
+
+    signal clicked
+    signal rightClicked
+    signal middleClicked
+    signal wheel(int steps)
+
+    color: base
+    radius: 8
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: area.pressed || root.lit ? root.pressTint : area.containsMouse ? root.hoverTint : Theme.alpha(root.hoverTint, 0)
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+    }
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) root.rightClicked();
+            else if (mouse.button === Qt.MiddleButton) root.middleClicked();
+            else root.clicked();
+        }
+        onWheel: wheel => {
+            if (!root.wheelEnabled) {
+                wheel.accepted = false;
+                return;
+            }
+            const d = wheel.angleDelta.y;
+            if (d !== 0) root.wheel(d > 0 ? 1 : -1);
+        }
+    }
+
+    Tip {
+        text: root.tip
+        block: area.pressed || root.lit
+    }
+}
