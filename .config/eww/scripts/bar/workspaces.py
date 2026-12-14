@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Streams Hyprland workspace state as JSON for the bar's `deflisten`.
 
-One compact array per line, e.g.:
-  [{"id": 2, "monitor": "DP-1", "active": true, "urgent": false,
-    "icons": ["/usr/share/.../kitty.svg", ...]}, ...]
+One compact object per line, e.g.:
+  {"ws": [{"id": 2, "monitor": "DP-1", "active": true, "urgent": false,
+           "icons": ["/usr/share/.../kitty.svg", ...]}, ...],
+   "hl": {"DP-1": {"x": 41, "w": 53}}}
+
+`hl` is where each monitor's sliding highlight sits over its row of pills, in
+px from the row's start. GTK gives eww no allocations, so the widths are
+computed here and must match .bar-ws-btn in styles/_bar.scss.
 
 Only occupied workspaces (plus each monitor's visible one) are included;
 each window contributes one resolved app-icon path, so icon count ==
@@ -28,6 +33,9 @@ RUNTIME = os.path.join(
     os.environ["XDG_RUNTIME_DIR"], "hypr", os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
 )
 FALLBACK_ICON = "application-x-executable"
+# .bar-ws-btn: 8px padding each side, content min-width 22px; icons 16px, 5px
+# apart; pills 3px apart.
+PILL_PAD, PILL_MIN, ICON, ICON_GAP, PILL_GAP = 16, 22, 16, 5, 3
 RELEVANT = (
     "workspace",
     "createworkspace",
@@ -152,7 +160,16 @@ def emit() -> None:
         for w in sorted(workspaces, key=lambda w: w["id"])
         if w["id"] in visible_ids or icons_by_ws.get(w["id"])
     ]
-    sys.stdout.write(json.dumps(out, separators=(",", ":")) + "\n")
+    hl: dict[str, dict[str, int]] = {}
+    offset: dict[str, int] = {}
+    for w in out:
+        n = len(w["icons"])
+        width = PILL_PAD + max(PILL_MIN, n * ICON + max(n - 1, 0) * ICON_GAP)
+        x = offset.get(w["monitor"], 0)
+        if w["active"]:
+            hl[w["monitor"]] = {"x": x, "w": width}
+        offset[w["monitor"]] = x + width + PILL_GAP
+    sys.stdout.write(json.dumps({"ws": out, "hl": hl}, separators=(",", ":")) + "\n")
     sys.stdout.flush()
 
 

@@ -106,12 +106,23 @@
   }
 }
 
-/* Workspaces - occupied ones only, each a pill of its windows' app icons;
-   the active one glows accent. */
+/* Workspaces - occupied ones only, each a pill of its windows' app icons.
+   The accent highlight is one box (.bar-ws-hl) that slides and resizes to the
+   active pill; workspaces.py computes its place from the sizes below, so a
+   change to the pill's padding, min-width, icon size or gaps goes there too. */
 .bar-ws {
   background: rgba(255, 255, 255, 0.04);
   border-radius: 9px;
   padding: 3px;
+}
+
+.bar-ws-hl {
+  background: rgba($accent, 0.14);
+  border: 1px solid rgba($accent, 0.25);
+  border-radius: 7px;
+  transition:
+    margin-left 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    min-width 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .bar-ws-btn {
@@ -120,7 +131,7 @@
   border-radius: 7px;
   min-width: 22px;
   padding: 2px 8px;
-  transition: all 180ms ease;
+  transition: background-color 180ms ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.08);
@@ -142,10 +153,6 @@
   }
 
   &.active {
-    background: rgba($accent, 0.14);
-    border: 1px solid rgba($accent, 0.25);
-    padding: 1px 7px; /* compensate border so the pill doesn't jump */
-
     .bar-ws-app {
       opacity: 1;
     }

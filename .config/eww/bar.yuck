@@ -9,7 +9,7 @@
 
 (deflisten net :initial '{"icon":"/home/khaled/.config/eww/icons/wifi-x.svg","label":"--","tip":"","state":"offline","radio":true,"conn":{"ssid":"","signal":0,"icon":"wifi-none","sec":false,"band":"","ip":"","sub":""},"busy":"","scanning":false,"vpn":{"state":"disconnected","name":""},"metered":{"on":false,"conn":""}}' "~/.config/eww/scripts/net/nm-listen.py")
 (deflisten bar-audio  :initial '{"icon":"/home/khaled/.config/eww/icons/speaker-none.svg","label":"--","vol":0,"muted":false,"mic_muted":false}' "~/.config/eww/scripts/bar/audio-listen.sh")
-(deflisten bar-workspaces :initial "[]" "~/.config/eww/scripts/bar/workspaces.py")
+(deflisten bar-workspaces :initial '{"ws":[],"hl":{}}' "~/.config/eww/scripts/bar/workspaces.py")
 (deflisten drives :initial "[]" "~/.config/eww/scripts/bar/drives-listen.py")
 
 ;; --- building blocks ---------------------------------------------------------
@@ -24,17 +24,24 @@
   (box :class "bar-stat" :valign "center"
     (box :class "bar-icon" :valign "center" :style "background-image: url('${icon}');")))
 
+;; One highlight slides and resizes over the row to the active workspace
+;; (GNOME's indicator); workspaces.py computes where it sits per monitor.
+;; min-width excludes the highlight's 1px border on each side, hence - 2.
 (defwidget bar-workspaces [monitor]
   (eventbox :onscroll "~/.config/eww/scripts/ws-scroll.sh {}"
-    (box :class "bar-ws" :orientation "h" :space-evenly false :spacing 3 :valign "center"
-      (for ws in bar-workspaces
-        (eventbox :cursor "pointer" :visible {ws.monitor == monitor}
-          (button :class "bar-ws-btn${ws.active ? " active" : ws.urgent ? " urgent" : ""}"
-                  :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
-            (box :orientation "h" :space-evenly false :spacing 5 :halign "center" :valign "center"
-              (for icon in {ws.icons}
-                (box :class "bar-ws-app" :valign "center" :style "background-image: url('${icon}');"))
-              (label :class "bar-ws-empty" :text "·" :visible {arraylength(ws.icons) == 0} :show-truncated false))))))))
+    (box :class "bar-ws" :valign "center"
+      (overlay
+        (box :orientation "h" :space-evenly false :spacing 3
+          (for ws in {bar-workspaces.ws}
+            (eventbox :cursor "pointer" :visible {ws.monitor == monitor}
+              (button :class "bar-ws-btn${ws.active ? " active" : ws.urgent ? " urgent" : ""}"
+                      :onclick "${qs-open ? "~/.config/eww/scripts/kw-qs.sh close & " : dm-open ? "~/.config/eww/scripts/kw-datemenu.sh close & " : ""}hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
+                (box :orientation "h" :space-evenly false :spacing 5 :halign "center" :valign "center"
+                  (for icon in {ws.icons}
+                    (box :class "bar-ws-app" :valign "center" :style "background-image: url('${icon}');"))
+                  (label :class "bar-ws-empty" :text "·" :visible {arraylength(ws.icons) == 0} :show-truncated false))))))
+        (box :class "bar-ws-hl" :halign "start"
+             :style "margin-left: ${bar-workspaces.hl[monitor].x ?: 0}px; min-width: ${(bar-workspaces.hl[monitor].w ?: 38) - 2}px;")))))
 
 (defwidget bar-left [monitor]
   (box :orientation "h" :space-evenly false :spacing 6 :halign "start" :valign "center"
