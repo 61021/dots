@@ -4,29 +4,30 @@ import qs
 
 // Tooltip for the item it sits in, only where a widget hides its meaning
 // (icon-only buttons, right-click actions, values shown as a glyph).
+// It watches the pointer itself, unless the owner already does: an item with a
+// hover handler takes hover away from a MouseArea lying under it, so a button
+// passes its own `hovered` in and sets `managed`.
 Item {
     id: root
 
     property string text: ""
-    property bool block: false   // true while the owner is pressed or open
+    property bool block: false     // true while the owner is pressed or open
+    property bool managed: false
+    property bool hovered: own.hovered
 
     anchors.fill: parent
 
     HoverHandler {
-        id: hover
+        id: own
+        enabled: !root.managed
     }
     Timer {
         id: delay
         interval: 500
-        running: hover.hovered && root.text !== "" && !root.block
+        running: root.hovered && root.text !== "" && !root.block
         onTriggered: loader.active = true
     }
-    Connections {
-        target: hover
-        function onHoveredChanged() {
-            if (!hover.hovered) loader.active = false;
-        }
-    }
+    onHoveredChanged: if (!hovered) loader.active = false
     onBlockChanged: if (block) loader.active = false
 
     LazyLoader {

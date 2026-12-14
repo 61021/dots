@@ -12,7 +12,7 @@ Rectangle {
     property string tip: ""
     property bool lit: false   // held in the pressed look (its menu is open)
     property bool wheelEnabled: false
-    readonly property bool hovered: area.containsMouse
+    readonly property bool hovered: hover.hovered
     readonly property bool pressed: area.pressed
 
     signal clicked
@@ -26,16 +26,20 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: area.pressed || root.lit ? root.pressTint : area.containsMouse ? root.hoverTint : Theme.alpha(root.hoverTint, 0)
+        color: area.pressed || root.lit ? root.pressTint : hover.hovered ? root.hoverTint : Theme.alpha(root.hoverTint, 0)
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
         }
     }
 
+    // Hover comes from a handler on the button itself, so it holds over any
+    // child (an icon with its own tooltip) and clears the moment the pointer leaves.
+    HoverHandler {
+        id: hover
+    }
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => {
@@ -55,6 +59,8 @@ Rectangle {
 
     Tip {
         text: root.tip
+        managed: true
+        hovered: hover.hovered
         block: area.pressed || root.lit
     }
 }

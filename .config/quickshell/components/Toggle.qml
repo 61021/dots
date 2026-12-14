@@ -44,19 +44,23 @@ Dimmable {
         bottomLeftRadius: 13
         topRightRadius: root.menu !== "" ? 0 : 13
         bottomRightRadius: root.menu !== "" ? 0 : 13
-        color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainArea.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
+        color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
+        HoverHandler {
+            id: mainHover
+        }
         MouseArea {
             id: mainArea
             anchors.fill: parent
-            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
         }
         Tip {
             text: root.tip
+            managed: true
+            hovered: mainHover.hovered
             block: mainArea.pressed
         }
 
@@ -122,7 +126,7 @@ Dimmable {
         height: parent.height - 2
         topRightRadius: 13
         bottomRightRadius: 13
-        color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowArea.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
+        color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
         Rectangle {
@@ -142,10 +146,12 @@ Dimmable {
                 NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
             }
         }
+        HoverHandler {
+            id: arrowHover
+        }
         MouseArea {
             id: arrowArea
             anchors.fill: parent
-            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: Ui.setView(root.menu)
         }
