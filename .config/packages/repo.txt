@@ -76,6 +76,8 @@ lib32-nvidia-utils
 lib32-vulkan-radeon
 libpulse
 libreoffice-fresh
+libretro-core-info
+libretro-mesen
 libva-nvidia-driver
 linux
 linux-firmware
@@ -126,9 +128,12 @@ qt5-wayland
 qt5ct
 qt6-wayland
 qt6ct
+quickshell
 rclone
 reflector
 restic
+retroarch
+retroarch-assets-ozone
 rofi
 rsync
 scrcpy
