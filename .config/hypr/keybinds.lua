@@ -57,11 +57,11 @@ end, { description = "Claude (Copilot key)" })
 
 -- G14 top-row keys, each doing what its label says (captured 2026-12-09):
 -- ROG (M4, XF86Launch1) opens Quick settings as Armoury Crate would, Shift+ROG is
--- game mode; the fan key (Fn+F5, XF86Launch4) steps the asusd power profile, which asusd
--- resets to its AC/battery default on the next plug event.
+-- game mode; the fan key (Fn+F5, XF86Launch4) steps the power profile through ppd (asusd
+-- follows it), which asusd resets to its AC/battery default on the next plug event.
 hl.bind("XF86Launch1", hl.dsp.exec_cmd("~/.config/eww/scripts/kw-qs.sh"), { description = "Quick settings" })
 hl.bind("SHIFT + XF86Launch1", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Game mode" })
-hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl profile next >/dev/null && notify-send -a kw-notify -h string:x-dunst-stack-tag:profile \"Power profile\" \"$(asusctl profile get | sed -n 's/^Active profile: //p')\""), { description = "Next power profile" })
+hl.bind("XF86Launch4", hl.dsp.exec_cmd("~/.config/eww/scripts/power-profile.sh"), { description = "Next power profile" })
 -- Aura (Fn+F4, XF86Launch3) steps the keyboard through these colours; red is kept for kw-slash's
 -- danger flash, which restores the colour in the state file. asusd keeps it across reboots.
 local KBD_COLOURS = { "ffffff", "ffb300", "00d492", "00e5ff", "2979ff", "7c4dff", "ff00ff" } -- white, amber, green, cyan, blue, violet, magenta
