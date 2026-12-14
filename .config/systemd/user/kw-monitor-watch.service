@@ -1,5 +1,5 @@
 [Unit]
-Description=Screen layout follows hotplugs and config reloads; also starts the eww bar (monitor-watch.py)
+Description=Screen layout follows hotplugs and config reloads (monitor-watch.py)
 PartOf=graphical-session.target
 After=graphical-session.target
 
