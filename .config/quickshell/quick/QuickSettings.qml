@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs
 import qs.components
 import qs.services
@@ -13,7 +14,10 @@ PopCard {
 
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.
-    readonly property real fixed: 24 + top.height + 10 + 4 * 52 + 3 * 8 + 10 + 40 + 8 + 40 + drives.implicitHeight
+    readonly property real fixed: 24 + top.height + 10 + 4 * 52 + 3 * 8 + 10 + 40 + (hasPanel ? 48 : 0) + drives.implicitHeight
+    // The brightness bar drives the laptop panel; docked with the lid's screen
+    // off there is nothing for it to move.
+    readonly property bool hasPanel: Quickshell.screens.some(s => s.name.startsWith("eDP"))
     readonly property real listRoom: Math.max(160, room - fixed - 12)
 
     width: 398
@@ -253,17 +257,19 @@ PopCard {
             AudioMenu {}
         }
 
-        Item { width: 1; height: 8 }
-        Dimmable {
-            width: parent.width
-            height: 40
-            dimmed: Ui.view !== ""
-            BigSlider {
-                anchors.fill: parent
-                icon: "sun"
-                from: 0.01
-                value: Vars.brightness / 100
-                onMoved: v => Sys.setBrightness(Math.max(1, Math.round(v * 100)))
+        Collapsible {
+            open: root.hasPanel
+            Dimmable {
+                width: parent.width
+                height: 40
+                dimmed: Ui.view !== ""
+                BigSlider {
+                    anchors.fill: parent
+                    icon: "sun"
+                    from: 0.01
+                    value: Vars.brightness / 100
+                    onMoved: v => Sys.setBrightness(Math.max(1, Math.round(v * 100)))
+                }
             }
         }
 
