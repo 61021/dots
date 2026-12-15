@@ -51,8 +51,8 @@ case $mode in
         label="Extended" ;;
     mirror)
         hyprctl eval "$laptop
-hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[auto]], scale = 1.0, disabled = false, mirror = [[eDP-1]] })" >/dev/null
-        [ -z "$tv" ] || "$dir/tv-light.sh" "$e" preferred || true
+hl.monitor({ output = [[$e]], mode = [[$emode]], position = [[auto]], scale = 1.0, disabled = false, mirror = [[eDP-1]] })" >/dev/null
+        [ -z "$tv" ] || "$dir/tv-light.sh" "$e" "$emode" || true
         label="Mirrored" ;;
     external)
         hyprctl eval "hl.monitor({ output = [[$e]], mode = [[$emode]], position = [[0x0]], scale = $escale, disabled = false, mirror = \"\" })
