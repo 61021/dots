@@ -63,6 +63,6 @@ Singleton {
     }
     function mixer(): void {
         Ui.close();
-        Quickshell.execDetached(["pavucontrol"]);
+        Apps.run(["pavucontrol"], "");
     }
 }

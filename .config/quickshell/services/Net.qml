@@ -139,7 +139,7 @@ Singleton {
 
     function settings(): void {
         Ui.close();
-        Quickshell.execDetached(["nm-connection-editor"]);
+        Apps.run(["nm-connection-editor"], "");
     }
 
     Process {

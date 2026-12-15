@@ -48,7 +48,7 @@ Singleton {
     function openDrive(d: var): void {
         if (d.mount === "") return;
         Ui.close();
-        Quickshell.execDetached(["xdg-open", d.mount]);
+        Apps.run(["xdg-open", d.mount], "");
     }
 
     // kw-state.sh <name> prints {"state","detail"}; read on open and after a toggle.

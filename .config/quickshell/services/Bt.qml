@@ -54,6 +54,6 @@ Singleton {
     }
     function settings(): void {
         Ui.close();
-        Quickshell.execDetached(["blueman-manager"]);
+        Apps.run(["blueman-manager"], "");
     }
 }
