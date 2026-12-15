@@ -15,7 +15,7 @@ ok()   { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
 bad()  { fail=$((fail + 1)); printf '  FAIL  %s\n' "$1"; }
 is()   { [ "$2" = "$3" ] && ok "$1" || bad "$1 (got '$2', wanted '$3')"; }  # is <name> <got> <want>
 
-"$HERE/nest.sh" up >/dev/null || { echo "could not start the test copy"; exit 1; }
+"$HERE/nest.sh" up >/dev/null || { echo "could not start the test copy (nest.sh says why above)"; exit 1; }
 [ "${1:-}" = --keep ] || trap '"$HERE/nest.sh" down' EXIT
 # shellcheck disable=SC1091
 . "$NEST/env.sh"

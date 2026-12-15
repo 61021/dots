@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# DISARMED since 2026-12-15: `up` refuses to run. Read the note at `up` below
+# before changing that. What this header says about safety is not enough.
+#
 # nest.sh up|sync|down: a hidden nested Hyprland running a COPY of this shell,
 # for testing it without touching the real session. `source $NEST/env.sh` after
 # `up` for the helpers (q, nsend, click, key, NW, NH).
@@ -157,6 +160,21 @@ R
 
 case "${1:-}" in
   up)
+    # A nested Hyprland ends the real session at the next Ctrl+C. The real
+    # Hyprland holds the seat through seatd, so nobody holds the login session
+    # in logind, and the nested one, refused by seatd, falls back to logind
+    # and takes it (that is also how it gets the real input devices). When it
+    # exits, logind hands tty1 back in text mode. Every key typed on the
+    # desktop then also reaches tty1, and Ctrl+C there is a SIGINT for the
+    # session started from it: uwsm stops the session and every app with it.
+    # It did, each time within two minutes of a nested run: 2026-12-14 17:42,
+    # 2026-12-15 14:49 and 16:14. Switching the devices off does not help.
+    # Lift this only with the nested instance kept off logind and that
+    # proven: LIBSEAT_BACKEND=seatd is the candidate (libseat then never
+    # falls back), not yet run. Proof = the nested instance lists no real
+    # input device before anything is switched off.
+    echo "nest.sh is disarmed: a nested Hyprland leaves the real session one Ctrl+C from ending (see the note at 'up' in $0)." >&2
+    exit 1
     tools; mkdir -p "$NEST"
     printf 'REAL_SIG=%s\nREAL_WL=%s\nREAL_DISPLAY=%s\n' "$REAL_SIG" "$REAL_WL" "$REAL_DISPLAY" > "$NEST/real"
     cat > "$NEST/nested.lua" <<'L'
