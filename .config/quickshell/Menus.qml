@@ -38,7 +38,9 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "kw-menu"
-    WlrLayershell.layer: WlrLayer.Top
+    // Overlay, not top: a fullscreen window covers the top layer, and a menu
+    // opened there would hold the keyboard without being seen.
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     MouseArea {
