@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# kw-notif-sound: dunst hook (see the [kw-sound] rule in dunstrc).
-# Picks an event sound per notification. Dunst passes appname/summary/body/
-# icon/urgency as $1..$5 and also exports DUNST_* env vars.
+# kw-notif-sound: the shell runs this for each new notification
+# (~/.config/quickshell/services/Notifs.qml) and passes it NOTIF_APP,
+# NOTIF_SUMMARY, NOTIF_URGENCY (LOW | NORMAL | CRITICAL) and NOTIF_TAG.
+# Picks an event sound per notification.
 
-app="${DUNST_APP_NAME:-${1:-}}"
-summary="${DUNST_SUMMARY:-${2:-}}"
-urgency="${DUNST_URGENCY:-${5:-NORMAL}}"
+app="${NOTIF_APP:-}"
+summary="${NOTIF_SUMMARY:-}"
+urgency="${NOTIF_URGENCY:-NORMAL}"
 KW="$HOME/.local/bin/kw-sound"
 
 # Toasts answering a key you just pressed: the toast is the feedback
-case "${DUNST_STACK_TAG:-}" in
+case "${NOTIF_TAG:-}" in
   touchpad | profile | gamemode | display) exit 0 ;;
 esac
 

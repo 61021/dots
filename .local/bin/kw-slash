@@ -7,7 +7,7 @@
   kw-slash run <cmd...>                  busy while cmd runs, then done/fail
   kw-slash claude [attention|idle]       Claude Code hook, event JSON on stdin
   kw-slash status
-  dunst `script =` (no subcommand)       flash on each notification
+  no subcommand, NOTIF_URGENCY set       flash on a notification (the shell runs this)
 
 The highest active layer wins: flash > busy > charging > music > profile.
 Edit LOOKS to restyle a layer; slash modes come from `asusctl slash list`.
@@ -104,11 +104,11 @@ def run(cmd: list[str]) -> int:
     return rc
 
 
-def dunst() -> None:
-    urgency = os.environ.get("DUNST_URGENCY")
+def notification() -> None:
+    urgency = os.environ.get("NOTIF_URGENCY")
     if urgency == "CRITICAL":
         send({"flash": "danger"})
-    elif urgency != "LOW" and os.environ.get("DUNST_APP_NAME") != "battery":
+    elif urgency != "LOW" and os.environ.get("NOTIF_APP") != "battery":
         send({"flash": "notify"})
 
 
@@ -310,8 +310,8 @@ def main() -> None:
         claude_hook(args[1] if len(args) > 1 else "")
     elif cmd == "status":
         status()
-    elif "DUNST_URGENCY" in os.environ:
-        dunst()
+    elif "NOTIF_URGENCY" in os.environ:
+        notification()
     else:
         print(__doc__.strip(), file=sys.stderr)
         sys.exit(2)

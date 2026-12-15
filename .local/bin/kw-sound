@@ -46,9 +46,9 @@ scaled_vol() { awk -v v="$1" -v m="$MASTER_GAIN" 'BEGIN{printf "%.2f", v*m}'; }
 # the first click after boot is as instant as the hundredth. "vol event [fallback...]"
 PRELOAD=(
   '0.85 message-attention window-attention'  # urgent window you can't see
-  '0.85 message-low message'                 # dunst LOW urgency
-  '0.85 message'                             # dunst normal urgency
-  '0.85 dialog-warning'                      # dunst CRITICAL
+  '0.85 message-low message'                 # notification, low urgency
+  '0.85 message'                             # notification, normal urgency
+  '0.85 dialog-warning'                      # notification, critical
   '0.70 dialog-warning-auth'                 # power button armed
   '0.85 desktop-logout'                      # reboot/poweroff confirmed
   '0.75 outcome-success'                     # wifi connected
@@ -64,7 +64,7 @@ PRELOAD=(
   '0.85 device-removed'
   '0.85 network-connectivity-established'
   '0.85 network-connectivity-lost'
-  '0.85 battery-caution dialog-warning'      # dunst battery rules
+  '0.85 battery-caution dialog-warning'      # battery notifications
   '0.85 battery-low message'
   '0.85 power-plug'                          # charge-sound.sh routes here
   '0.85 power-unplug'

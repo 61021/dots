@@ -103,14 +103,14 @@ Singleton {
     }
 
     // kw-notif-sound picks the sound, kw-slash flashes the lid bar; both read
-    // the DUNST_* variables they were written for.
+    // the NOTIF_* variables set here.
     function hooks(e: var): void {
         const env = {
-            DUNST_APP_NAME: e.app,
-            DUNST_SUMMARY: e.summary,
-            DUNST_BODY: e.body,
-            DUNST_URGENCY: e.critical ? "CRITICAL" : e.n.urgency === NotificationUrgency.Low ? "LOW" : "NORMAL",
-            DUNST_STACK_TAG: e.tag
+            NOTIF_APP: e.app,
+            NOTIF_SUMMARY: e.summary,
+            NOTIF_BODY: e.body,
+            NOTIF_URGENCY: e.critical ? "CRITICAL" : e.n.urgency === NotificationUrgency.Low ? "LOW" : "NORMAL",
+            NOTIF_TAG: e.tag
         };
         Quickshell.execDetached({ command: [home + "/.local/bin/kw-notif-sound"], environment: env });
         Quickshell.execDetached({ command: [home + "/.local/bin/kw-slash"], environment: env });
