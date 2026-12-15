@@ -14,10 +14,50 @@ TV_SCRIPT = SCRIPT.with_name("tv-recover.sh")
 EVENTS = {"monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"}
 
 applied_set = None
+applied_ext = []  # descriptions of the externals at the last apply
+wanted = None  # (mode, description): a single-screen mode lost with its screen, to restore on return
 
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def monitors():
+    try:
+        out = subprocess.run(
+            ["hyprctl", "-j", "monitors", "all"], capture_output=True, text=True, timeout=5
+        ).stdout
+        return json.loads(out)
+    except Exception:
+        return []
+
+
+def externals():
+    return [m["description"] for m in monitors() if m["name"] != "eDP-1"]
+
+
+def remember_mode(sig, runtime):
+    """When the only external screen vanishes in mirror or external-only mode (a power cut takes
+    the TV), keep that mode so it comes back with the screen instead of falling to extend."""
+    global wanted
+    try:
+        mode = Path(f"{runtime}/hypr/{sig}/kw-display-mode").read_text().strip()
+    except OSError:
+        return
+    if mode in ("mirror", "external") and len(applied_ext) == 1 and applied_ext[0] not in externals():
+        wanted = (mode, applied_ext[0])
+        log(f"remembering display mode {mode} for {applied_ext[0]}")
+
+
+def restore_mode():
+    global wanted
+    if not wanted:
+        return
+    ext = externals()
+    if ext == [wanted[1]]:
+        log(f"{wanted[1]} is back; restoring display mode {wanted[0]}")
+        subprocess.run([str(MODE_SCRIPT), wanted[0]], capture_output=True, text=True, timeout=120)
+        wanted = None
 
 
 def monitor_set():
@@ -52,8 +92,9 @@ def settle(quiet=2.0, poll=0.5, timeout=20.0):
 
 
 def apply():
-    global applied_set
+    global applied_set, applied_ext
     applied_set = monitor_set()
+    applied_ext = externals()
     log(f"applying monitor profile for {applied_set}")
     try:
         # A jammed NVIDIA output blocks the bar's grim check forever; don't let it stop the watcher.
@@ -101,7 +142,10 @@ def main():
     # Listen first: a screen plugged in during the initial apply would otherwise go unseen.
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(sock_path)
-    apply()  # initial layout
+    # Initial layout; a restart of this watcher keeps a mode set with Super+P instead of resetting it.
+    global applied_set, applied_ext
+    reapply(sig, runtime)
+    applied_set, applied_ext = monitor_set(), externals()
     recover_tv()
 
     buf = b""
@@ -125,9 +169,11 @@ def main():
             settle()
             while monitor_set() != applied_set:
                 log(f"hotplug: set changed {applied_set} -> {monitor_set()}")
+                remember_mode(sig, runtime)
                 apply()
                 settle()
                 recover_tv()
+                restore_mode()
 
 if __name__ == "__main__":
     main()
