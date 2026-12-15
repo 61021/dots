@@ -11,7 +11,10 @@ import qs
 // or its app withdraws it.
 //   - No banner while the date menu is open (the list shows it) or while
 //     paused; a critical one always shows.
-//   - Banners wait while he is away (two idle minutes) and while hovered.
+//   - Every banner leaves after a few seconds: hovering holds it, for 20
+//     seconds at most. An app's own longer timeout never keeps it up.
+//   - Over a fullscreen game or video a banner is one line for 3 seconds
+//     (a maximized window is not fullscreen); a critical one stays whole.
 //   - A notification carrying a stack tag answers a key press (touchpad,
 //     profile...): it replaces the one before it and never reaches the list.
 //   - Bluetooth's own toasts are dropped while Quick settings shows the change.
@@ -25,7 +28,8 @@ Singleton {
     property int minute: 0    // bumps so ages refresh
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property bool idle: away.isIdle
+    // Hyprland reports true fullscreen only (Super+F's maximize says maximized).
+    readonly property bool fullscreen: ToplevelManager.activeToplevel?.fullscreen ?? false
 
     NotificationServer {
         id: server
@@ -36,11 +40,6 @@ Singleton {
         imageSupported: true
         persistenceSupported: true
         onNotification: n => root.arrive(n, true)
-    }
-    IdleMonitor {
-        id: away
-        timeout: 120
-        respectInhibitors: false
     }
     SystemClock {
         precision: SystemClock.Minutes
@@ -54,8 +53,8 @@ Singleton {
             property string tag: ""
             property bool keep: true
             property double at: Date.now()
-            property int duration: 8000
-            property int left: 8000
+            property int left: 5000
+            property bool compact: false
             property bool hovered: false
             readonly property string app: n ? n.appName : ""
             readonly property string summary: n ? root.plain(n.summary) : ""
@@ -76,9 +75,11 @@ Singleton {
         if (fresh && Ui.popup === "qs" && n.appName === "blueman") return;   // left untracked: the server drops it
         n.tracked = true;
 
-        // expireTimeout is in milliseconds; 0 (never) and -1 (the server's choice) take ours.
-        const span = n.expireTimeout > 0 ? Math.round(n.expireTimeout) : critical ? 15000 : n.urgency === NotificationUrgency.Low ? 5000 : 8000;
-        const entry = entryType.createObject(root, { n: n, tag: tag, keep: tag === "" && !n.transient, duration: span, left: span });
+        // expireTimeout is in milliseconds; an app may shorten a banner, never lengthen it.
+        const compact = fullscreen && !critical;
+        const ours = compact ? 3000 : critical ? 10000 : n.urgency === NotificationUrgency.Low ? 4000 : 5000;
+        const span = n.expireTimeout > 0 ? Math.min(Math.round(n.expireTimeout), ours) : ours;
+        const entry = entryType.createObject(root, { n: n, tag: tag, keep: tag === "" && !n.transient, left: span, compact: compact });
         n.closed.connect(() => root.drop(entry));
 
         if (tag !== "")
@@ -150,20 +151,13 @@ Singleton {
     Timer {
         interval: 200
         repeat: true
-        running: root.toasts.length > 0 && !away.isIdle
+        running: root.toasts.length > 0
         onTriggered: {
             for (const e of root.toasts) {
-                if (e.hovered) continue;
+                if (e.hovered && Date.now() - e.at < 20000) continue;
                 e.left -= interval;
                 if (e.left <= 0) root.hide(e);
             }
-        }
-    }
-    // Back at the desk: every waiting banner gets its full time again.
-    Connections {
-        target: away
-        function onIsIdleChanged() {
-            if (!away.isIdle) for (const e of root.toasts) e.left = e.duration;
         }
     }
 

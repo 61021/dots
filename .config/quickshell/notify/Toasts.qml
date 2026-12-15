@@ -57,9 +57,12 @@ PanelWindow {
             readonly property string body: e ? e.body : ""
             readonly property bool critical: e ? e.critical : false
             readonly property var actions: e ? e.actions : []
+            // Over a fullscreen game: the title alone, as wide as it needs.
+            readonly property bool compact: e ? e.compact : false
 
-            width: list.width
-            height: Math.max(44, words.implicitHeight + 24)
+            x: (list.width - width) / 2
+            width: compact ? Math.min(list.width, words.x + title.implicitWidth + 14) : list.width
+            height: compact ? 36 : Math.max(44, words.implicitHeight + 24)
             radius: 14
             color: Theme.bg0
             border.width: 1
@@ -82,7 +85,7 @@ PanelWindow {
             ClippingRectangle {
                 id: glyph
                 x: 14
-                y: 12
+                y: toast.compact ? 8 : 12
                 width: 20
                 height: 20
                 radius: toast.mark.photo ? 5 : 0
@@ -97,10 +100,11 @@ PanelWindow {
             Column {
                 id: words
                 x: 14 + 20 + 12
-                y: 12
-                width: parent.width - x - 14 - (hover.hovered ? 18 : 0)
+                y: toast.compact ? (toast.height - title.implicitHeight) / 2 : 12
+                width: parent.width - x - 14 - (hover.hovered && !toast.compact ? 18 : 0)
                 spacing: 3
                 T {
+                    id: title
                     width: parent.width
                     text: toast.summary
                     color: Theme.fgHi
@@ -108,14 +112,14 @@ PanelWindow {
                 }
                 T {
                     width: parent.width
-                    visible: toast.body !== ""
+                    visible: toast.body !== "" && !toast.compact
                     text: toast.body
                     color: Theme.fg1
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                 }
                 Row {
-                    visible: toast.actions.length > 0
+                    visible: toast.actions.length > 0 && !toast.compact
                     topPadding: 4
                     spacing: 6
                     Repeater {
@@ -139,7 +143,7 @@ PanelWindow {
                 anchors.rightMargin: 8
                 y: 8
                 icon: "x"
-                opacity: hover.hovered ? 1 : 0
+                opacity: hover.hovered && !toast.compact ? 1 : 0
                 visible: opacity > 0
                 tip: "Dismiss"
                 onClicked: Notifs.dismiss(toast.e)
