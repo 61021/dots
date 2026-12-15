@@ -7,9 +7,9 @@ import qs.components
 // Status notifier icons. Left click activates; right click opens the app's menu
 // as a card under the icon (bar/TrayMenu.qml).
 Row {
-    spacing: 9
-    leftPadding: 5
-    rightPadding: 5
+    spacing: 8
+    leftPadding: 4
+    rightPadding: 4
 
     Repeater {
         model: SystemTray.items
@@ -17,8 +17,8 @@ Row {
         Item {
             id: item
             required property SystemTrayItem modelData
-            width: Theme.barIcon
-            height: Theme.barIcon
+            width: 16
+            height: 16
 
             Icon {
                 anchors.fill: parent

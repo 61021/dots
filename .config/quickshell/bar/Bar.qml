@@ -18,8 +18,8 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 47
-    exclusiveZone: 47
+    implicitHeight: 44
+    exclusiveZone: 44
     color: "transparent"
     WlrLayershell.namespace: "kw-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -33,8 +33,8 @@ PanelWindow {
         x: 18
         y: 8
         width: parent.width - 36
-        height: 39
-        radius: 13
+        height: 36
+        radius: 12
         color: Theme.bg0
         border.color: Qt.rgba(1, 1, 1, 0.1)
         border.width: 1
@@ -57,7 +57,7 @@ PanelWindow {
 
             Tray {
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 5 + 6
+                rightPadding: 4 + 6
             }
 
             // GNOME's privacy indicators: lit only while something watches or listens.
@@ -65,23 +65,21 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 shown: Sys.privacy.screen || Sys.privacy.cam || micLive.live
                 Rectangle {
-                    width: marks.implicitWidth + 22
-                    height: 29
-                    radius: 10
+                    width: marks.implicitWidth + 20
+                    height: 26
+                    radius: 9
                     color: Theme.alpha(Theme.warning, 0.12)
                     Row {
                         id: marks
                         anchors.centerIn: parent
-                        spacing: 9
+                        spacing: 8
                         Icon {
                             name: "screencast-warn"
-                            size: Theme.barIcon
                             visible: Sys.privacy.screen
                             Tip { text: "Your screen is being shared" }
                         }
                         Icon {
                             name: "video-camera-warn"
-                            size: Theme.barIcon
                             visible: Sys.privacy.cam
                             Tip { text: "Camera in use by " + Sys.privacy.cam_app }
                         }
@@ -89,7 +87,6 @@ PanelWindow {
                             id: micLive
                             readonly property bool live: Audio.micApp !== "" && !Audio.micMuted
                             name: "microphone-warn"
-                            size: Theme.barIcon
                             visible: live
                             Tip { text: "Microphone in use by " + Audio.micApp }
                         }
@@ -102,9 +99,9 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 shown: Audio.micMuted
                 Btn {
-                    width: 39
-                    height: 29
-                    radius: 10
+                    width: 36
+                    height: 26
+                    radius: 9
                     base: Theme.alpha(Theme.error, 0.14)
                     hoverTint: Theme.alpha(Theme.error, 0.08)
                     pressTint: Theme.alpha(Theme.error, 0.14)
@@ -113,7 +110,7 @@ PanelWindow {
                         Ui.close();
                         Audio.unmuteMic();
                     }
-                    Icon { anchors.centerIn: parent; name: "microphone-slash-alert"; size: Theme.barIcon }
+                    Icon { anchors.centerIn: parent; name: "microphone-slash-alert" }
                 }
             }
 

@@ -22,12 +22,12 @@ Rectangle {
     }
     readonly property int next: Hypr.next[monitor] ?? 0
 
-    readonly property int pillH: 31
+    readonly property int pillH: 28
     readonly property int gap: 3
     function pillW(id: int): real {
         const w = Hypr.byId[id];
         const n = w ? w.icons.length : 0;
-        return 18 + Math.max(23, n * Theme.barIcon + Math.max(n - 1, 0) * 5);
+        return 16 + Math.max(22, n * 16 + Math.max(n - 1, 0) * 5);
     }
     readonly property real listW: {
         let x = 0;
@@ -44,9 +44,9 @@ Rectangle {
     }
 
     color: Qt.rgba(1, 1, 1, 0.04)
-    radius: 12
+    radius: 11
     implicitHeight: pillH + 6
-    implicitWidth: 6 + listW + (next > 0 ? gap + 41 : 0)
+    implicitWidth: 6 + listW + (next > 0 ? gap + 38 : 0)
     Behavior on implicitWidth {
         enabled: settle.done
         NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -68,9 +68,9 @@ Rectangle {
     Rectangle {
         x: 3 + root.hlX
         y: 3
-        width: root.activeId >= 0 ? root.pillW(root.activeId) : 41
+        width: root.activeId >= 0 ? root.pillW(root.activeId) : 38
         height: root.pillH
-        radius: 9
+        radius: 8
         visible: root.activeId >= 0
         color: Theme.alpha(Theme.accent, 0.14)
         border.color: Theme.alpha(Theme.accent, 0.25)
@@ -105,7 +105,7 @@ Rectangle {
 
             width: root.pillW(modelData)
             height: root.pillH
-            radius: 9
+            radius: 8
             base: urgent ? Theme.alpha(Theme.error, 0.16) : "transparent"
             border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
             border.width: 1
@@ -126,7 +126,7 @@ Rectangle {
                     Icon {
                         required property string modelData
                         path: modelData
-                        size: Theme.barIcon
+                        size: 16
                         opacity: pill.active || pill.urgent ? 1 : 0.55
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     }
@@ -136,7 +136,6 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: pill.w.icons.length === 0
                 text: "·"
-                font.pixelSize: Theme.barText
                 font.styleName: "Bold"
                 color: pill.active ? Theme.accent : Theme.fg1
             }
@@ -161,9 +160,9 @@ Rectangle {
         id: plus
         x: 3 + root.listW + root.gap
         y: 3
-        width: 41
+        width: 38
         height: root.pillH
-        radius: 9
+        radius: 8
         visible: opacity > 0
         opacity: root.next > 0 ? 1 : 0
         hoverTint: Qt.rgba(1, 1, 1, 0.08)
@@ -180,7 +179,7 @@ Rectangle {
         Icon {
             anchors.centerIn: parent
             name: "plus"
-            size: 13
+            size: 11
             opacity: plus.hovered ? 0.85 : 0.3
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
