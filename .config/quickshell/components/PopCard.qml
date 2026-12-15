@@ -8,6 +8,8 @@ Rectangle {
 
     property bool shown: false
     property real offset: -8
+    property int inMs: Theme.menuIn
+    property int outMs: Theme.menuOut
 
     opacity: 0
     visible: opacity > 0
@@ -28,11 +30,11 @@ Rectangle {
     transitions: [
         Transition {
             to: "in"
-            NumberAnimation { properties: "opacity,offset"; duration: Theme.menuIn; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+            NumberAnimation { properties: "opacity,offset"; duration: root.inMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
         },
         Transition {
             from: "in"
-            NumberAnimation { properties: "opacity,offset"; duration: Theme.menuOut; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.inOut }
+            NumberAnimation { properties: "opacity,offset"; duration: root.outMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.inOut }
         }
     ]
 

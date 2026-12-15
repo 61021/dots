@@ -5,7 +5,7 @@ import Quickshell
 import qs.services
 
 // What is open: one popup at a time ("qs" Quick settings, "dm" date menu,
-// "keys" the keys sheet) on the monitor that had focus when it opened, and
+// "run" the launcher, "keys" the keys sheet) on the monitor that had focus when it opened, and
 // inside Quick settings one menu (wifi | bt | profile | eye | power | audio).
 Singleton {
     id: root

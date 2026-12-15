@@ -5,6 +5,7 @@ import qs
 import qs.bar
 import qs.quick
 import qs.date
+import qs.launcher
 import qs.services
 
 // The surface the menus live in: everything under the bar on the monitor that
@@ -14,7 +15,7 @@ import qs.services
 PanelWindow {
     id: win
 
-    readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm" || Ui.popup === "tray"
+    readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm" || Ui.popup === "tray" || Ui.popup === "run"
     property bool mapped: false
     onWantChanged: {
         if (want) {
@@ -75,6 +76,11 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 6
             shown: Ui.popup === "dm" && win.backingWindowVisible
+        }
+        Launcher {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 6
+            shown: Ui.popup === "run" && win.backingWindowVisible
         }
         TrayMenu {
             id: tray

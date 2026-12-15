@@ -41,5 +41,6 @@ ShellRoot {
     GlobalShortcut { appid: "kw"; name: "datemenu"; description: "Calendar and notifications"; onPressed: Ui.toggle("dm") }
     GlobalShortcut { appid: "kw"; name: "wifi"; description: "Wi-Fi menu"; onPressed: Ui.toggleView("wifi") }
     GlobalShortcut { appid: "kw"; name: "bluetooth"; description: "Bluetooth menu"; onPressed: Ui.toggleView("bt") }
+    GlobalShortcut { appid: "kw"; name: "launcher"; description: "App launcher"; onPressed: Ui.toggle("run") }
     GlobalShortcut { appid: "kw"; name: "keys"; description: "Show keybinds"; onPressed: Ui.toggle("keys") }
 }
