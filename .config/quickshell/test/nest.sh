@@ -6,14 +6,23 @@
 # What keeps it away from the real desktop:
 #   - HYPRLAND_NO_SD_VARS: the nested instance never rewrites the systemd or
 #     D-Bus activation environment.
-#   - Its window floats at -6000,0 on workspace 9. A nested window gets the real
-#     pointer wherever it overlaps the screen, hidden workspace or not, so it
-#     sits where no pointer can reach.
+#   - Every input device it finds at start is switched off. A nested Hyprland
+#     opens the machine's real mouse, touchpad and keyboard through the seat,
+#     hidden workspace or not, so every move, click and key on the desktop
+#     would also land in the copy. Only the virtual pointer and keyboard the
+#     tests create afterwards work in it. The window also carries no_focus and
+#     is parked at -6000,0.
+#     A device plugged in while it runs is not covered; check.sh stops when
+#     the copy's pointer moves by itself.
+#   - It never runs a terminal: for six minutes on 2026-12-15 one sat in it and
+#     ran every line typed on the real keyboard as a command.
+#   - Never start it with LIBSEAT_BACKEND=noop to keep devices out: it then
+#     opens the real GPU and tries mode sets on it.
 #   - The copy's acting scripts are no-ops, the network and Bluetooth listeners
-#     are fakes, and the notification hooks point at /bin/true.
+#     are fakes, and every detached command in its QML is turned into a log line.
 #   - It runs on a private session bus, so it owns notifications there, not here.
-# Still real in the copy: volume, power profile, WARP, the power menu rows and
-# tray entries. A test never presses those.
+# Still real in the copy: volume, the power profile and media keys of a
+# player on the real bus. A test never presses those.
 set -u
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 TOOLS=${XDG_CACHE_HOME:-$HOME/.cache}/kw-shell-test
@@ -66,12 +75,14 @@ case "$1" in
 esac
 F
   chmod +x ./*
-  sed -i 's|home + "/.local/bin/kw-notif-sound"|"/bin/true"|; s|home + "/.local/bin/kw-slash"|"/bin/true"|' "$NEST/full/services/Notifs.qml"
+  # Nothing the copy starts detached may run: warp-cli, systemctl, kw-lock,
+  # the settings apps, the notification hooks.
+  grep -rl 'Quickshell\.execDetached(' "$NEST/full" --include=*.qml | xargs -r sed -i 's/Quickshell\.execDetached(/console.log("not run:", /g'
   # What is open, and a little more, for the checks to read.
   python3 - "$NEST/full/shell.qml" <<'P'
 import re, sys
 p = sys.argv[1]; s = open(p).read()
-s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off"); }', s)
+s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off") + " ws=" + Hypr.ws.map(w => w.id + ":" + w.icons.length + (w.active ? "*" : "")).join(","); }', s)
 assert n == 1, "state() not found in shell.qml"
 open(p, "w").write(s)
 P
@@ -108,7 +119,7 @@ hl.layer_rule({ name = "kw-sheet", match = { namespace = "^kw-sheet$" }, no_anim
 hl.layer_rule({ name = "kw-toasts", match = { namespace = "^kw-toasts$" }, no_anim = true })
 L
     sync_copy
-    hyprctl eval "hl.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 Hyprland --config $NEST/nested.lua\", { workspace = \"9 silent\", render_unfocused = true })" >/dev/null
+    hyprctl eval "hl.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 Hyprland --config $NEST/nested.lua\", { workspace = \"9 silent\", render_unfocused = true, no_focus = true, float = true })" >/dev/null
     sleep 3
     addr=$(hyprctl clients -j | jq -r '.[] | select(.class=="aquamarine") | .address' | head -1)
     [ -n "$addr" ] || { echo "the nested Hyprland did not start" >&2; exit 1; }
@@ -120,6 +131,9 @@ L
     [ "$at" = -6000 ] || { echo "the nested window is not off-screen (at $at): stopping" >&2; "$0" down; exit 1; }
     nest=""; for d in /run/user/1000/hypr/*/; do s=$(basename "$d"); [ "$s" != "$REAL_SIG" ] && nest=$s; done
     printf 'NEST_SIG=%s\n' "$nest" >> "$NEST/real"
+    for dev in $(HYPRLAND_INSTANCE_SIGNATURE=$nest hyprctl devices -j | jq -r '[.mice[], .keyboards[], .tablets[]?, .touch[]?] | .[].name'); do
+      HYPRLAND_INSTANCE_SIGNATURE=$nest hyprctl eval "hl.device({ name = [[$dev]], enabled = false })" >/dev/null
+    done
     wl=$(sed -n 2p "/run/user/1000/hypr/$nest/hyprland.lock")
     cat > "$NEST/env.sh" <<E
 export XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE=$nest WAYLAND_DISPLAY=$wl
@@ -141,11 +155,32 @@ E
     ;;
   down)
     [ -f "$NEST/real" ] && . "$NEST/real"
+    REAL_SIG=${REAL_SIG:-$HYPRLAND_INSTANCE_SIGNATURE}
     stop_copy
-    [ -n "${NEST_SIG:-}" ] && kill "$(sed -n 1p "/run/user/1000/hypr/$NEST_SIG/hyprland.lock" 2>/dev/null)" 2>/dev/null
-    sleep 1.2
-    [ -n "${NEST_SIG:-}" ] && rm -rf "/run/user/1000/hypr/$NEST_SIG"
-    [ -n "${REAL_SIG:-}" ] && real_env
+    [ -n "${NEST_SIG:-}" ] && HYPRLAND_INSTANCE_SIGNATURE=$NEST_SIG hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
+    sleep 1
+    # Whatever nested instance is still alive goes too (one came back once after
+    # a plain kill), and never the real one.
+    for _ in 1 2 3 4 5 6; do
+      left=0
+      for d in /run/user/1000/hypr/*/; do
+        s=$(basename "$d")
+        [ "$s" = "$REAL_SIG" ] || [ "$s" = "$HYPRLAND_INSTANCE_SIGNATURE" ] && continue
+        pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then kill "$pid"; left=1; else rm -rf "$d"; fi
+      done
+      [ "$left" = 0 ] && break
+      sleep 1
+    done
+    # A dying instance can write its folder back once more.
+    sleep 1.5
+    for d in /run/user/1000/hypr/*/; do
+      s=$(basename "$d")
+      [ "$s" = "$REAL_SIG" ] || [ "$s" = "$HYPRLAND_INSTANCE_SIGNATURE" ] && continue
+      pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
+      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || rm -rf "$d"
+    done
+    REAL_WL=${REAL_WL:-$WAYLAND_DISPLAY} real_env
     ;;
   *) echo "usage: nest.sh up|sync|down" >&2; exit 2 ;;
 esac

@@ -27,6 +27,14 @@ field()  { q state | tr ' ' '\n' | sed -n "s/^$1=//p"; }
 layer()  { hyprctl layers | grep -c "namespace: $1,"; }
 px()     { grim -g "$1,$2 1x1" -t ppm - | tail -c 3 | od -An -tu1 | awk '{print $1}'; }  # red channel at x,y
 settle() { sleep "${1:-0.5}"; }
+# Nothing but the tests may move the copy's pointer: if it is not where the
+# last virtual move left it, real input is reaching the copy and the run stops.
+at=""
+click()  { vptr "$NW" "$NH" "$@"; at="$1, $2"; }
+alone()  {
+  [ -z "$at" ] || [ "$(hyprctl cursorpos)" = "$at" ] && return
+  echo "  STOP  the copy's pointer moved by itself ($(hyprctl cursorpos), left at $at): real input is leaking in"; exit 2
+}
 # The pointer's own pixels at x,y: the screen with the cursor minus the screen without.
 cursor() { python3 - "$1" "$2" <<'P'
 import subprocess, sys
@@ -55,6 +63,7 @@ click 702 26; settle 0.5
 click 400 500; settle 0.5
 is "clock chip is black again after leaving" "$(px 702 15)" 0
 
+alone
 echo "cursor"
 click 400 500; settle 0.3; arrow=$(cursor 400 500)
 [ "$arrow" != none ] && ok "pointer is visible over the desktop ($arrow)" || bad "no pointer captured over the desktop"
@@ -63,6 +72,7 @@ for spot in "clock 702 26" "status 1355 26"; do
   [ "$got" != none ] && [ "$got" != "$arrow" ] && ok "hand cursor on the $1 ($got)" || bad "no hand cursor on the $1 (got $got, arrow is $arrow)"
 done
 
+alone
 echo "menus"
 click 400 500
 click 1355 26 click; settle 0.6
@@ -88,6 +98,20 @@ is "a click on the bar closes" "$(popup)" closed
 click 400 500; settle 0.4
 is "clock chip is black after its menu closed" "$(px 702 15)" 0
 
+alone
+echo "workspaces"
+is "the visible workspace has a pill" "$(field ws)" "1:0*"
+hyprctl eval 'hl.exec_cmd("zenity --info --text=check")' >/dev/null   # never a terminal
+for _ in $(seq 16); do [ "$(field ws)" = "1:1*" ] && break; sleep 0.5; done
+is "a window puts its icon on the pill" "$(field ws)" "1:1*"
+hyprctl dispatch 'hl.dsp.focus({ workspace = 3 })' >/dev/null; settle 0.5
+is "an empty workspace gets a pill while it is visible" "$(field ws)" "1:1,3:0*"
+click 30 26 click; settle 0.5
+is "a click on a pill switches to it, and the empty one goes" "$(field ws)" "1:1*"
+hyprctl dispatch 'hl.dsp.window.close()' >/dev/null; settle 0.8
+is "closing the window empties the pill" "$(field ws)" "1:0*"
+
+alone
 echo "keyboard"
 if [ "$have_keys" = 1 ]; then
   q toggle qs >/dev/null; settle 0.6
@@ -107,6 +131,7 @@ else
   echo "  skip  no wtype"
 fi
 
+alone
 echo "notifications"
 click 400 500
 nsend "Check one" "a normal notification"; settle 0.6
@@ -130,6 +155,7 @@ t=$(field toasts); nsend "While open" "goes to the list"; settle 0.5
 [ "$(field toasts)" -le "$t" ] && ok "no banner while the date menu is open" || bad "a banner showed over the open date menu"
 q close >/dev/null; settle 0.4
 
+alone
 echo "log"
 if grep -qE "TypeError|ReferenceError|WARN scene|ERROR" "$NEST/qs.log"; then
   bad "the log has warnings: $(grep -m1 -E 'TypeError|ReferenceError|WARN scene|ERROR' "$NEST/qs.log" | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-140)"
