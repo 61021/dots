@@ -18,13 +18,6 @@ case "${1:-}" in
     else
       out disconnected
     fi ;;
-  dnd)
-    if [ "$(dunstctl is-paused)" = "true" ]; then
-      n=$(dunstctl count waiting 2>/dev/null || echo 0)
-      [ "${n:-0}" -gt 0 ] 2>/dev/null && out disconnected "$n waiting" || out disconnected
-    else
-      out connected
-    fi ;;
   eye)  ~/.config/quickshell/scripts/eye-comfort.sh get ;;
   tv)   out "$(~/.config/quickshell/scripts/tv-mode.sh get)" ;;
   away) out "$(~/.config/quickshell/scripts/away-mode.sh get)" "$(~/.config/quickshell/scripts/away-mode.sh detail)" ;;

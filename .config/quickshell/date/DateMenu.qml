@@ -6,7 +6,9 @@ import qs.services
 
 // The date menu under the clock: now playing and the notification list with
 // its switch on the left, the month on the right. While it is open, new
-// notifications land in the list instead of a toast over it.
+// notifications land in the list instead of a banner over it. A click on one
+// runs its app's default action (open the chat, focus the window) and clears
+// it; the cross only clears it.
 PopCard {
     id: root
 
@@ -77,6 +79,7 @@ PopCard {
             delegate: Btn {
                 id: note
                 required property var modelData
+                readonly property var first: modelData.entries[0]
                 width: list.width - (list.contentHeight > list.height ? 8 : 0)
                 height: body.implicitHeight + 19
                 radius: 14
@@ -85,7 +88,7 @@ PopCard {
                 pressTint: Qt.rgba(1, 1, 1, 0.04)
                 border.width: 1
                 border.color: hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.borderSoft
-                onClicked: Notifs.dismiss(modelData)
+                onClicked: Notifs.activateGroup(modelData)
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                 Column {
@@ -101,7 +104,7 @@ PopCard {
                             anchors.left: parent.left
                             anchors.right: age.left
                             anchors.rightMargin: 6
-                            text: note.modelData.count > 1 ? note.modelData.app + " (" + note.modelData.count + ")" : note.modelData.app
+                            text: note.modelData.entries.length > 1 ? note.first.app + " (" + note.modelData.entries.length + ")" : note.first.app
                             font.pixelSize: 11
                             font.styleName: "SemiBold"
                             color: Theme.fg1
@@ -110,31 +113,35 @@ PopCard {
                             id: age
                             anchors.right: close.left
                             anchors.rightMargin: 6
-                            text: note.modelData.age
+                            text: Notifs.age(note.first.at)
                             font.pixelSize: 11
                             color: Theme.fg1
                             tnum: true
                         }
-                        Icon {
+                        IconBtn {
                             id: close
                             anchors.right: parent.right
+                            anchors.rightMargin: -6
                             anchors.verticalCenter: parent.verticalCenter
-                            name: "x"
-                            size: 10
-                            opacity: note.hovered ? 0.75 : 0
+                            icon: "x"
+                            navigable: false
+                            opacity: note.hovered ? 1 : 0
+                            visible: opacity > 0
+                            tip: "Clear"
+                            onClicked: Notifs.dismissGroup(note.modelData)
                             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                         }
                     }
                     T {
                         width: parent.width
-                        text: note.modelData.summary
+                        text: note.first.summary
                         color: Theme.fgHi
                         font.styleName: "SemiBold"
                     }
                     T {
                         width: parent.width
-                        visible: note.modelData.body !== ""
-                        text: note.modelData.body
+                        visible: note.first.body !== ""
+                        text: note.first.body
                         font.pixelSize: 12
                         color: Theme.fg1
                         wrapMode: Text.Wrap
@@ -178,7 +185,7 @@ PopCard {
                 anchors.verticalCenterOffset: 5
                 T { text: "Notifications"; color: Theme.fgHi; font.styleName: "SemiBold" }
                 T {
-                    text: !Notifs.paused ? "Showing" : Notifs.waiting !== "" ? "Paused, " + Notifs.waiting : "Paused"
+                    text: Notifs.paused ? "Paused: no banners, the list still fills" : "Showing"
                     font.pixelSize: 11
                     color: Theme.fg1
                 }

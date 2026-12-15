@@ -169,7 +169,7 @@ on() {
     # Long enough to read the toast, then lock, pause toasts and go dark.
     sleep 3
     setsid -f "$LOCK" >/dev/null 2>&1
-    [ "$(dunstctl is-paused)" = true ] && touch "$DIR/dnd-was-on" || dunstctl set-paused true
+    [ "$("${0%/*}/kw" dnd get)" = on ] && touch "$DIR/dnd-was-on" || "${0%/*}/kw" dnd on >/dev/null
     hyprctl dispatch 'hl.dsp.dpms({ action = "off" })' >/dev/null 2>&1
 }
 
@@ -184,7 +184,7 @@ off() {
     [ -s "$DIR/ppd" ] && powerprofilesctl set "$(cat "$DIR/ppd")"
     [ -f "$DIR/bt" ] && xargs -r -n1 rfkill unblock < "$DIR/bt"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
-    [ -f "$DIR/dnd-was-on" ] || dunstctl set-paused false
+    [ -f "$DIR/dnd-was-on" ] || "${0%/*}/kw" dnd off >/dev/null
     pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
     rm -f "$DIR"/{inhibit.pid,watch.pid,ppd,bt,kbd,dnd-was-on,cpu}
     [ "${1:-}" = quiet ] && return

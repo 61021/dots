@@ -3,4 +3,6 @@
 #   kw toggle qs|dm|keys    kw view wifi|bt|...    kw close
 #   kw set <name> <value>   scripts push state the shell can't see by itself
 #   kw refresh eye|tv
-exec qs ipc call kw "$@" >/dev/null 2>&1
+#   kw dnd on|off|toggle|get   banners paused or not; prints on or off
+#   kw state                   what is open
+exec qs ipc call kw "$@" 2>/dev/null

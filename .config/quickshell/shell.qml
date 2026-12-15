@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs
 import qs.bar
 import qs.keys
+import qs.notify
 import qs.services
 
 ShellRoot {
@@ -16,6 +17,7 @@ ShellRoot {
     }
     Menus {}
     Keys {}
+    Toasts {}
     Hooks {}
 
     // scripts/kw <function> [args]
@@ -27,6 +29,12 @@ ShellRoot {
         function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
         function set(name: string, value: string): void { Vars.set(name, value); }
         function refresh(name: string): void { Sys.refresh(name); }
+        // kw dnd on|off|toggle|get: banners paused or not; prints the state.
+        function dnd(action: string): string {
+            if (action === "on" || action === "off") Notifs.setPaused(action === "on");
+            else if (action === "toggle") Notifs.togglePaused();
+            return Notifs.paused ? "on" : "off";
+        }
     }
 
     GlobalShortcut { appid: "kw"; name: "quicksettings"; description: "Quick settings"; onPressed: Ui.toggle("qs") }
