@@ -9,9 +9,9 @@ import qs.services
 Btn {
     id: root
 
-    implicitWidth: row.implicitWidth + 28
-    implicitHeight: 40
-    radius: 13
+    implicitWidth: row.implicitWidth + 26
+    implicitHeight: 37
+    radius: 12
     base: Qt.rgba(1, 1, 1, 0.04)
     hoverTint: Qt.rgba(1, 1, 1, 0.04)
     pressTint: Qt.rgba(1, 1, 1, 0.09)
@@ -29,11 +29,11 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 14
+        spacing: 13
 
         // Every connected Bluetooth device and external drive.
         Row {
-            spacing: 12
+            spacing: 11
             visible: Bt.d.devs.length + Sys.drives.length > 0
             Repeater {
                 model: Bt.d.devs
@@ -44,7 +44,7 @@ Btn {
                     implicitHeight: pair.implicitHeight
                     Row {
                         id: pair
-                        spacing: 7
+                        spacing: 6
                         Icon { name: "bt-" + dev.modelData.icon; size: Theme.barIcon; anchors.verticalCenter: parent.verticalCenter }
                         T {
                             visible: dev.modelData.bat >= 0
@@ -80,7 +80,7 @@ Btn {
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         Row {
-            spacing: 7
+            spacing: 6
             Icon { name: Power.icon; size: Theme.barIcon; anchors.verticalCenter: parent.verticalCenter }
             T {
                 text: Power.label

@@ -22,12 +22,12 @@ Rectangle {
     }
     readonly property int next: Hypr.next[monitor] ?? 0
 
-    readonly property int pillH: 34
+    readonly property int pillH: 31
     readonly property int gap: 3
     function pillW(id: int): real {
         const w = Hypr.byId[id];
         const n = w ? w.icons.length : 0;
-        return 18 + Math.max(26, n * Theme.barIcon + Math.max(n - 1, 0) * 6);
+        return 18 + Math.max(23, n * Theme.barIcon + Math.max(n - 1, 0) * 5);
     }
     readonly property real listW: {
         let x = 0;
@@ -44,9 +44,9 @@ Rectangle {
     }
 
     color: Qt.rgba(1, 1, 1, 0.04)
-    radius: 13
+    radius: 12
     implicitHeight: pillH + 6
-    implicitWidth: 6 + listW + (next > 0 ? gap + 44 : 0)
+    implicitWidth: 6 + listW + (next > 0 ? gap + 41 : 0)
     Behavior on implicitWidth {
         enabled: settle.done
         NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -68,9 +68,9 @@ Rectangle {
     Rectangle {
         x: 3 + root.hlX
         y: 3
-        width: root.activeId >= 0 ? root.pillW(root.activeId) : 44
+        width: root.activeId >= 0 ? root.pillW(root.activeId) : 41
         height: root.pillH
-        radius: 10
+        radius: 9
         visible: root.activeId >= 0
         color: Theme.alpha(Theme.accent, 0.14)
         border.color: Theme.alpha(Theme.accent, 0.25)
@@ -105,7 +105,7 @@ Rectangle {
 
             width: root.pillW(modelData)
             height: root.pillH
-            radius: 10
+            radius: 9
             base: urgent ? Theme.alpha(Theme.error, 0.16) : "transparent"
             border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
             border.width: 1
@@ -120,7 +120,7 @@ Rectangle {
 
             Row {
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: 5
                 Repeater {
                     model: pill.w.icons
                     Icon {
@@ -161,9 +161,9 @@ Rectangle {
         id: plus
         x: 3 + root.listW + root.gap
         y: 3
-        width: 44
+        width: 41
         height: root.pillH
-        radius: 10
+        radius: 9
         visible: opacity > 0
         opacity: root.next > 0 ? 1 : 0
         hoverTint: Qt.rgba(1, 1, 1, 0.08)

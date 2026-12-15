@@ -17,8 +17,8 @@ Btn {
         return String(h).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     }
 
-    implicitWidth: row.implicitWidth + 28
-    implicitHeight: 30
+    implicitWidth: row.implicitWidth + 26
+    implicitHeight: 29
     radius: 10
     lit: Ui.popup === "dm"
     pressTint: Qt.rgba(1, 1, 1, 0.13)
@@ -27,7 +27,7 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 12
+        spacing: 11
         T {
             text: root.time
             color: Theme.fgHi

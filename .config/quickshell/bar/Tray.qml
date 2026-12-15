@@ -7,7 +7,7 @@ import qs.components
 // Status notifier icons. Left click activates; right click opens the app's menu
 // as a card under the icon (bar/TrayMenu.qml).
 Row {
-    spacing: 10
+    spacing: 9
     leftPadding: 5
     rightPadding: 5
 
@@ -26,7 +26,7 @@ Row {
             }
             MouseArea {
                 anchors.fill: parent
-                anchors.margins: -5
+                anchors.margins: -4
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: mouse => {
