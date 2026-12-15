@@ -9,13 +9,11 @@ Singleton {
     property int brightness: 50
     property var eye: ({ state: "disconnected", detail: "", strength: 0 })
     property var tv: ({ state: "disconnected", detail: "" })
-    property string vpnPending: ""
     property var driveAct: ({ disk: "", text: "" })
 
     function set(name: string, value: string): void {
         switch (name) {
         case "brightness": brightness = parseInt(value) || brightness; break;
-        case "vpnPending": vpnPending = value; break;
         case "eye": case "tv": case "driveAct":
             try { this[name] = JSON.parse(value); } catch (e) { console.warn("kw set", name, "bad JSON:", value); }
             break;

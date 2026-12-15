@@ -2,5 +2,5 @@
 # kw <function> [args...]: call the running shell (the IpcHandler in shell.qml).
 #   kw toggle qs|dm|keys    kw view wifi|bt|...    kw close
 #   kw set <name> <value>   scripts push state the shell can't see by itself
-#   kw refresh eye|tv|notif
+#   kw refresh eye|tv
 exec qs ipc call kw "$@" >/dev/null 2>&1

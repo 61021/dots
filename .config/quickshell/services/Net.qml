@@ -30,7 +30,12 @@ Singleton {
 
     readonly property bool radio: radioWant !== "" ? radioWant === "on" : d.radio
     readonly property bool connecting: d.busy !== "" || busy !== ""
-    readonly property string vpnState: Vars.vpnPending !== "" ? Vars.vpnPending : d.vpn.state
+    // VPN (dev2-uat through scripts/vpn-toggle.sh): its code is asked in the VPN menu.
+    property string vpnError: ""
+    property bool vpnNeedsPassword: false   // nothing saved yet, or the last sign-in failed
+    property bool vpnStopping: false
+    readonly property bool vpnOn: d.vpn.state === "connected" && !vpnStopping
+    readonly property string vpnState: vpnStopping ? "disconnecting" : vpnJob.running ? "connecting" : d.vpn.state
 
     function rowBusy(ssid: string): bool {
         return busy === ssid || d.busy === ssid;
@@ -148,8 +153,58 @@ Singleton {
         meteredJob.running = true;
     }
 
-    function toggleVpn(): void {
-        Quickshell.execDetached([Theme.script("vpn-toggle.sh")]);
+    Process {
+        id: vpnNeed
+        command: [Theme.script("vpn-toggle.sh"), "need"]
+        stdout: StdioCollector {
+            onStreamFinished: root.vpnNeedsPassword = text.trim() === "password"
+        }
+    }
+    Process {
+        id: vpnJob
+        property string feed: ""
+        stdinEnabled: true
+        stdout: StdioCollector {
+            // vpn-toggle.sh up prints only on failure: the line to show.
+            onStreamFinished: {
+                const msg = text.trim();
+                if (root.vpnStopping) return;
+                root.vpnError = msg;
+                if (msg === "") {
+                    if (Ui.view === "vpn") Ui.view = "";
+                } else root.vpnNeedsPassword = true;
+            }
+        }
+        onStarted: {
+            write(feed);
+            feed = "";
+        }
+    }
+    Process {
+        id: vpnDown
+        command: [Theme.script("vpn-toggle.sh"), "down"]
+        onExited: root.vpnStopping = false
+    }
+    // The tile: on or connecting, a click takes it down; off, it opens the menu that asks for the code.
+    function vpnClick(): void {
+        if (d.vpn.state === "connected" || vpnJob.running) vpnStop();
+        else Ui.setView("vpn");
+    }
+    function vpnAsk(): void {
+        vpnError = "";
+        if (!vpnNeed.running) vpnNeed.running = true;
+    }
+    function vpnConnect(code: string, password: string): void {
+        if (vpnJob.running) return;
+        vpnError = "";
+        vpnJob.feed = code + "\n" + password + "\n";
+        vpnJob.exec([Theme.script("vpn-toggle.sh"), "up"]);
+    }
+    function vpnStop(): void {
+        if (vpnDown.running) return;
+        vpnStopping = true;
+        vpnError = "";
+        vpnDown.running = true;
     }
     function vpnSettings(): void {
         Ui.close();

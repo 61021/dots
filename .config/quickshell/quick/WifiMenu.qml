@@ -79,45 +79,20 @@ MenuCard {
         Collapsible {
             open: entry.asking
             gap: 4
-            onOpenChanged: if (open) {
-                field.text = "";
-                field.forceActiveFocus();
-            }
+            onOpenChanged: if (open) field.grab()
             Column {
                 width: parent.width
                 spacing: 6
                 bottomPadding: 6
-                Rectangle {
+                Field {
+                    id: field
                     x: 10
                     width: parent.width - 20
-                    height: 34
-                    radius: 10
-                    color: Theme.bg2
-                    border.width: 1
-                    border.color: field.activeFocus ? Theme.alpha(Theme.accent, 0.6) : Qt.rgba(1, 1, 1, 0.14)
-                    Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-                    TextInput {
-                        id: field
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        verticalAlignment: TextInput.AlignVCenter
-                        echoMode: TextInput.Password
-                        color: Theme.fgHi
-                        selectionColor: Theme.alpha(Theme.accent, 0.3)
-                        font.family: Theme.font
-                        font.pixelSize: 13
-                        clip: true
-                        enabled: !entry.busy
-                        onAccepted: Net.connectPass(text)
-                        Keys.onEscapePressed: Net.prompt = ""
-                    }
-                    T {
-                        anchors.fill: field
-                        visible: field.text === ""
-                        text: "Password, then Enter"
-                        color: Theme.fg1
-                    }
+                    password: true
+                    placeholder: "Password, then Enter"
+                    busy: entry.busy
+                    onAccepted: text => Net.connectPass(text)
+                    onCancelled: Net.prompt = ""
                 }
                 T {
                     x: 12

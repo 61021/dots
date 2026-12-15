@@ -170,11 +170,11 @@ PopCard {
                 width: (parent.width - 8) / 2
                 icon: "shield-check"
                 title: "VPN"
-                tip: "Right-click for VPN settings"
-                on: Vars.vpnPending === "" && Net.d.vpn.state === "connected"
+                menu: "vpn"
+                on: Net.vpnOn
                 busy: Net.vpnState === "connecting" || Net.vpnState === "disconnecting"
                 sub: Net.vpnState === "connecting" ? "Connecting…" : Net.vpnState === "disconnecting" ? "Disconnecting…" : Net.d.vpn.state === "connected" ? (Net.d.vpn.name || "On") : "Off"
-                onClicked: Net.toggleVpn()
+                onClicked: Net.vpnClick()
                 onRightClicked: Net.vpnSettings()
             }
             Toggle {
@@ -186,6 +186,10 @@ PopCard {
                 sub: Sys.warp === "connecting" ? "Connecting…" : Sys.warp === "disconnecting" ? "Disconnecting…" : Sys.warp === "connected" ? "On" : "Off"
                 onClicked: Sys.toggleWarp()
             }
+        }
+        Collapsible {
+            open: Ui.view === "vpn"
+            VpnMenu {}
         }
 
         Item { width: 1; height: 8 }
