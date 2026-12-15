@@ -15,11 +15,23 @@ Singleton {
     property var screen: null
     // True while arrows or Tab are moving through a menu: focus rings show.
     property bool keyNav: false
+    // The tray icon whose menu is open (popup "tray"), and where it sits on the bar.
+    property var trayItem: null
+    property real trayX: 0
 
     function open(name: string, v: string): void {
         if (popup === "") screen = Hypr.focusedScreen();
         view = name === "qs" ? v : "";
         popup = name;
+    }
+    function openTray(item: var, x: real): void {
+        if (popup === "tray" && trayItem === item) {
+            close();
+            return;
+        }
+        trayItem = item;
+        trayX = x;
+        open("tray", "");
     }
     function close(): void {
         keyNav = false;

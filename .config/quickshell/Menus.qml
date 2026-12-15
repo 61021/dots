@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs
+import qs.bar
 import qs.quick
 import qs.date
 import qs.services
@@ -13,7 +14,7 @@ import qs.services
 PanelWindow {
     id: win
 
-    readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm"
+    readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm" || Ui.popup === "tray"
     property bool mapped: false
     onWantChanged: {
         if (want) {
@@ -73,6 +74,14 @@ PanelWindow {
             y: 6
             shown: Ui.popup === "dm" && win.backingWindowVisible
         }
+        TrayMenu {
+            id: tray
+            x: Math.max(18, Math.min(parent.width - width - 18, Ui.trayX - width / 2))
+            y: 6
+            room: win.height - 18
+            shown: Ui.popup === "tray" && win.backingWindowVisible
+        }
+
         // Keyboard: Tab and the arrows walk the open card's controls, Enter
         // and Space press the one in focus (each control handles those itself).
         // The rings go once the pointer really moves (the handler also fires
@@ -112,7 +121,7 @@ PanelWindow {
             for (let i = 0; i < kids.length; i++) stops(kids[i], out, dim);
         }
         function move(dir: string): void {
-            const card = Ui.popup === "qs" ? qs : dm;
+            const card = Ui.popup === "qs" ? qs : Ui.popup === "dm" ? dm : tray;
             const list = [];
             stops(card, list, false);
             if (list.length === 0) return;

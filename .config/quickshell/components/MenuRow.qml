@@ -7,6 +7,8 @@ Btn {
     id: root
 
     property string icon: ""
+    property string iconPath: ""   // an image instead of a named icon
+    property bool submenu: false   // opens another level: a caret on the right
     property string label: ""
     property string sub: ""
     property bool picked: false
@@ -24,14 +26,18 @@ Btn {
 
     Icon {
         id: glyph
+        readonly property bool has: root.icon !== "" || root.iconPath !== ""
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        name: root.icon + (root.picked ? "-active" : "")
+        width: has ? 16 : 0
+        visible: has
+        name: root.icon !== "" ? root.icon + (root.picked ? "-active" : "") : ""
+        path: root.iconPath
         opacity: root.picked ? 1 : 0.85
     }
     Column {
         anchors.left: glyph.right
-        anchors.leftMargin: 12
+        anchors.leftMargin: glyph.has ? 12 : 0
         anchors.right: check.left
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
@@ -54,10 +60,10 @@ Btn {
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        width: root.checkable ? 16 : 0
-        name: "qs-check-active"
-        size: 14
-        opacity: root.picked ? 1 : 0
+        width: root.checkable || root.submenu ? 16 : 0
+        name: root.submenu ? "caret-right" : "qs-check-active"
+        size: root.submenu ? 12 : 14
+        opacity: root.submenu ? 0.75 : root.picked ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     }
 }
