@@ -1,7 +1,7 @@
 [Unit]
 Description=Claude Code Remote Control from the home folder (claude remote-control)
 StartLimitIntervalSec=5min
-StartLimitBurst=5
+StartLimitBurst=10
 
 [Service]
 WorkingDirectory=%h
