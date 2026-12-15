@@ -1,0 +1,13 @@
+[Unit]
+Description=Claude Code Remote Control from the home folder (claude remote-control)
+StartLimitIntervalSec=5min
+StartLimitBurst=5
+
+[Service]
+WorkingDirectory=%h
+ExecStart=/usr/sbin/claude remote-control
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
