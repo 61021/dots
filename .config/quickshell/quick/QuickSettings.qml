@@ -14,10 +14,7 @@ PopCard {
 
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.
-    readonly property real fixed: 24 + top.height + 10 + 4 * 52 + 3 * 8 + 10 + 40 + (hasPanel ? 48 : 0) + drives.implicitHeight
-    // The brightness bar drives the laptop panel; docked with the lid's screen
-    // off there is nothing for it to move.
-    readonly property bool hasPanel: Quickshell.screens.some(s => s.name.startsWith("eDP"))
+    readonly property real fixed: 24 + top.height + 10 + 4 * 52 + 3 * 8 + 10 + 40 + (Vars.canDim ? 48 : 0) + drives.implicitHeight
     readonly property real listRoom: Math.max(160, room - fixed - 12)
 
     width: 398
@@ -262,7 +259,9 @@ PopCard {
         }
 
         Collapsible {
-            open: root.hasPanel
+            // The laptop panel, or docked the monitors that take DDC/CI; with
+            // neither there is nothing for the bar to move.
+            open: Vars.canDim
             Dimmable {
                 width: parent.width
                 height: 40

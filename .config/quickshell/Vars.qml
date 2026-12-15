@@ -7,6 +7,8 @@ import Quickshell
 // shell has no signal for it (F7/F8 brightness, hyprsunset, a running eject).
 Singleton {
     property int brightness: 50
+    // False when brightness.sh finds no screen it can set.
+    property bool canDim: true
     property var eye: ({ state: "disconnected", detail: "", strength: 0 })
     property var tv: ({ state: "disconnected", detail: "" })
     property var driveAct: ({ disk: "", text: "" })

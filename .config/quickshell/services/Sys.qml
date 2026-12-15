@@ -82,11 +82,24 @@ Singleton {
         id: brightJob
         command: [Theme.script("brightness.sh"), "get"]
         stdout: StdioCollector {
-            onStreamFinished: Vars.set("brightness", text.trim())
+            onStreamFinished: {
+                // Nothing back: no screen here can be dimmed (docked on a
+                // monitor without DDC/CI), and the bar folds away.
+                const pct = text.trim();
+                Vars.canDim = pct !== "";
+                if (pct !== "") Vars.set("brightness", pct);
+            }
         }
     }
     function readBrightness(): void {
         if (!brightJob.running) brightJob.running = true;
+    }
+    // Docking or undocking changes which screen the bar moves.
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.readBrightness();
+        }
     }
     // A drag sends many values; at most one process every 40 ms carries the newest.
     property int brightWant: -1

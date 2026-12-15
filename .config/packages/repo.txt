@@ -20,6 +20,7 @@ btop
 calf
 cliphist
 cmatrix
+ddcutil
 dkms
 dolphin
 dolphin-emu
