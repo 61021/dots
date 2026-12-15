@@ -9,9 +9,9 @@ import qs.services
 Btn {
     id: root
 
-    implicitWidth: row.implicitWidth + 24
-    implicitHeight: 34
-    radius: 11
+    implicitWidth: row.implicitWidth + 28
+    implicitHeight: 40
+    radius: 13
     base: Qt.rgba(1, 1, 1, 0.04)
     hoverTint: Qt.rgba(1, 1, 1, 0.04)
     pressTint: Qt.rgba(1, 1, 1, 0.09)
@@ -29,11 +29,11 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 12
+        spacing: 14
 
         // Every connected Bluetooth device and external drive.
         Row {
-            spacing: 10
+            spacing: 12
             visible: Bt.d.devs.length + Sys.drives.length > 0
             Repeater {
                 model: Bt.d.devs
@@ -44,12 +44,13 @@ Btn {
                     implicitHeight: pair.implicitHeight
                     Row {
                         id: pair
-                        spacing: 6
-                        Icon { name: "bt-" + dev.modelData.icon; anchors.verticalCenter: parent.verticalCenter }
+                        spacing: 7
+                        Icon { name: "bt-" + dev.modelData.icon; size: Theme.barIcon; anchors.verticalCenter: parent.verticalCenter }
                         T {
                             visible: dev.modelData.bat >= 0
                             text: dev.modelData.bat + "%"
                             color: root.tint(dev.modelData.state)
+                            font.pixelSize: Theme.barText
                             font.styleName: "Medium"
                             font.letterSpacing: 0.2
                             tnum: true
@@ -63,24 +64,28 @@ Btn {
                 Icon {
                     required property var modelData
                     name: "hard-drive"
+                    size: Theme.barIcon
                     Tip { text: modelData.name + ", " + modelData.sub; block: root.pressed || root.lit }
                 }
             }
         }
         Icon {
             path: Net.d.icon
+            size: Theme.barIcon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
         Icon {
             name: Audio.icon
+            size: Theme.barIcon
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         Row {
-            spacing: 6
-            Icon { name: Power.icon; anchors.verticalCenter: parent.verticalCenter }
+            spacing: 7
+            Icon { name: Power.icon; size: Theme.barIcon; anchors.verticalCenter: parent.verticalCenter }
             T {
                 text: Power.label
                 color: root.tint(Power.level)
+                font.pixelSize: Theme.barText
                 font.styleName: "Medium"
                 font.letterSpacing: 0.2
                 tnum: true

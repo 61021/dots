@@ -21,6 +21,9 @@ Singleton {
     readonly property color edge: "#2a2a2a"
 
     readonly property string font: "IBM Plex Sans"
+    // The bar's own scale; the menus keep 13px text and 16px icons.
+    readonly property int barText: 15
+    readonly property int barIcon: 18
 
     readonly property int fast: 180
     readonly property int menuIn: 140

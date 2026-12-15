@@ -7,9 +7,9 @@ import qs.components
 // Status notifier icons. Left click activates; right click opens the app's menu
 // as a card under the icon (bar/TrayMenu.qml).
 Row {
-    spacing: 8
-    leftPadding: 4
-    rightPadding: 4
+    spacing: 10
+    leftPadding: 5
+    rightPadding: 5
 
     Repeater {
         model: SystemTray.items
@@ -17,8 +17,8 @@ Row {
         Item {
             id: item
             required property SystemTrayItem modelData
-            width: 16
-            height: 16
+            width: Theme.barIcon
+            height: Theme.barIcon
 
             Icon {
                 anchors.fill: parent
@@ -26,7 +26,7 @@ Row {
             }
             MouseArea {
                 anchors.fill: parent
-                anchors.margins: -4
+                anchors.margins: -5
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: mouse => {
