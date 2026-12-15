@@ -23,6 +23,6 @@
 - `~/stuff/constants/colors/rofi.rasi` (Rofi palette)
 - `~/.config/quickshell/Theme.qml` (the shell's colours)
 - `~/.config/quickshell/icons/*.svg` and `~/.config/rofi/icons/*.svg` (colours are baked into the files: fg-0, accent, success, warning, error)
-- `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/gtk.css`, `~/.config/kitty/kitty.conf`, `~/.config/dunst/dunstrc`, `~/.config/hypr/hyprlock.conf`
+- `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/gtk.css`, `~/.config/kitty/kitty.conf`, `~/.config/hypr/hyprlock.conf`
 
 Values are Tailwind v4 steps (named in the usage column); bg-0 stays pure black for the OLED panel.
