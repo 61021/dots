@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs
+import qs.auth
 import qs.bar
 import qs.keys
 import qs.notify
@@ -18,6 +19,7 @@ ShellRoot {
     Menus {}
     Keys {}
     Toasts {}
+    AuthPrompt {}
     Hooks {}
 
     // scripts/kw <function> [args]

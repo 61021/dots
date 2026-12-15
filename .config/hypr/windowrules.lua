@@ -135,6 +135,14 @@ hl.layer_rule({
     match   = { namespace = "^kw-sheet$" },
     no_anim = true,
 })
+-- The password prompt dims the screen and fades itself; only its card blurs.
+hl.layer_rule({
+    name         = "kw-auth",
+    match        = { namespace = "^kw-auth$" },
+    blur         = true,
+    ignore_alpha = 0.75,
+    no_anim      = true,
+})
 -- Notification banners: each one drops in and lifts out by itself.
 hl.layer_rule({
     name    = "kw-toasts",
