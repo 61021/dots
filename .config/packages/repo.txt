@@ -22,6 +22,7 @@ cliphist
 cmatrix
 dkms
 dolphin
+dolphin-emu
 dosfstools
 dotnet-sdk
 dunst
@@ -77,6 +78,8 @@ lib32-vulkan-radeon
 libpulse
 libreoffice-fresh
 libretro-core-info
+libretro-desmume
+libretro-melonds
 libretro-mesen
 libva-nvidia-driver
 linux

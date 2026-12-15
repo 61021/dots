@@ -2,12 +2,12 @@ anydesk-bin
 atlas
 bazarr
 bibata-cursor-theme
+claude-code
 claude-desktop
 cleanuparr-bin
 cloudflare-warp-bin
 eden
 evillimiter-ng
-eww
 figma-agent-linux-bin
 figma-linux
 flaresolverr
