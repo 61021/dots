@@ -132,6 +132,32 @@ else
 fi
 
 alone
+echo "launcher"
+if [ "$have_keys" = 1 ]; then
+  rm -f "$NEST/launched"
+  q toggle run; settle 0.6
+  is "the launcher opens" "$(st 1)" "run"
+  is "with nothing typed it lists every app" "$([ "$(field run | cut -d/ -f2)" -gt 20 ] && echo many)" "many"
+  wtype "zz probe"; settle 0.4
+  is "typing narrows the list to the match" "$(field run)" "kw-check-probe/1"
+  click 702 300; settle 0.2
+  key Down; key Up; settle 0.2
+  is "a pointer lying still does not move the pick" "$(st 1)" "run"
+  key Return; settle 1
+  is "Enter closes the launcher" "$(st 1)" "closed"
+  is "and the app really started" "$([ -e "$NEST/launched" ] && echo yes || echo no)" "yes"
+  q toggle run; settle 0.5
+  is "it opens empty the next time" "$([ "$(field run | cut -d/ -f2)" -gt 20 ] && echo many)" "many"
+  wtype "qqzzxx"; settle 0.3
+  is "no match shows an empty list" "$(field run)" "-/0"
+  key Escape; settle 0.4
+  is "Escape closes it" "$(st 1)" "closed"
+  click 400 500
+else
+  echo "  skip  launcher (wtype is not installed)"
+fi
+
+alone
 echo "notifications"
 click 400 500
 nsend "Check one" "a normal notification"; settle 0.6

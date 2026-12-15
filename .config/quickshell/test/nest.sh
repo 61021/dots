@@ -77,12 +77,16 @@ F
   chmod +x ./*
   # Nothing the copy starts detached may run: warp-cli, systemctl, kw-lock,
   # the settings apps, the notification hooks.
+  # Apps start through Hyprland; only the launcher check's own entry may.
+  sed -i 's|^\( *\)Hyprland\.dispatch(|\1if (!line.includes("kw-shell-test")) console.log("not run:", line); else Hyprland.dispatch(|' "$NEST/full/services/Apps.qml"
+  mkdir -p "$NEST/data/applications"
+  printf '[Desktop Entry]\nType=Application\nName=Zz Shell Check Probe\nExec=touch %s/launched\nIcon=application-x-executable\n' "$NEST" > "$NEST/data/applications/kw-check-probe.desktop"
   grep -rl 'Quickshell\.execDetached(' "$NEST/full" --include=*.qml | xargs -r sed -i 's/Quickshell\.execDetached(/console.log("not run:", /g'
   # What is open, and a little more, for the checks to read.
   python3 - "$NEST/full/shell.qml" <<'P'
 import re, sys
 p = sys.argv[1]; s = open(p).read()
-s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off") + " ws=" + Hypr.ws.map(w => w.id + ":" + w.icons.length + (w.active ? "*" : "")).join(","); }', s)
+s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off") + " run=" + (Apps.results.length > 0 ? Apps.results[0].id : "-") + "/" + Apps.results.length + " ws=" + Hypr.ws.map(w => w.id + ":" + w.icons.length + (w.active ? "*" : "")).join(","); }', s)
 assert n == 1, "state() not found in shell.qml"
 open(p, "w").write(s)
 P
@@ -92,6 +96,7 @@ start_copy() {
 #!/bin/sh
 [ -S $NEST/bus ] || dbus-daemon --session --address=unix:path=$NEST/bus --fork
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$NEST/bus
+export XDG_DATA_DIRS=\${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$NEST/data
 exec /usr/bin/quickshell -p $NEST/full >$NEST/qs.log 2>&1
 R
   chmod +x "$NEST/run.sh"
@@ -119,6 +124,11 @@ hl.layer_rule({ name = "kw-sheet", match = { namespace = "^kw-sheet$" }, no_anim
 hl.layer_rule({ name = "kw-toasts", match = { namespace = "^kw-toasts$" }, no_anim = true })
 L
     sync_copy
+    # A folder left by an instance that is gone would be taken for the new one.
+    for d in /run/user/1000/hypr/*/; do
+      pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
+      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || rm -rf "$d"
+    done
     hyprctl eval "hl.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 Hyprland --config $NEST/nested.lua\", { workspace = \"9 silent\", render_unfocused = true, no_focus = true, float = true })" >/dev/null
     sleep 3
     addr=$(hyprctl clients -j | jq -r '.[] | select(.class=="aquamarine") | .address' | head -1)
