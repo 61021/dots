@@ -4,15 +4,42 @@ import Quickshell.Widgets
 import qs
 import qs.components
 
-// Now playing: the playing player, else the first one. Hidden with no player.
+// Now playing. A player counts when it carries a real track (an artist or a
+// length); a music app wins over a browser tab, playing over paused. A browser
+// tab that only names itself (a chat tab after its notification blip) shows
+// once it has kept playing for three seconds, and never while paused.
 Rectangle {
     id: root
 
-    readonly property var player: {
-        const all = Mpris.players.values;
-        for (const p of all) if (p.isPlaying) return p;
-        return all.length > 0 ? all[0] : null;
+    function browser(p: var): bool {
+        return /firefox|chrom|brave|vivaldi|zen|librewolf/i.test(p.desktopEntry + " " + p.identity + " " + p.dbusName);
     }
+    function track(p: var): bool {
+        return p.trackTitle !== "" && (p.trackArtist !== "" || (p.lengthSupported && p.length > 0));
+    }
+    readonly property var best: {
+        let pick = null, rank = 9;
+        for (const p of Mpris.players.values) {
+            if (!track(p)) continue;
+            const r = (p.isPlaying ? 0 : 2) + (browser(p) ? 1 : 0);
+            if (r < rank) { pick = p; rank = r; }
+        }
+        return pick;
+    }
+    readonly property var loose: {
+        for (const p of Mpris.players.values)
+            if (p.isPlaying && p.trackTitle !== "" && !track(p)) return p;
+        return null;
+    }
+    property bool looseHeld: false
+    onLooseChanged: if (loose === null) looseHeld = false
+    Timer {
+        interval: 3000
+        running: root.loose !== null && !root.looseHeld
+        onTriggered: root.looseHeld = true
+    }
+
+    readonly property var player: best !== null ? best : looseHeld ? loose : null
     readonly property bool has: player !== null
 
     component Ctl: Btn {
