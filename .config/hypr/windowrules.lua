@@ -135,3 +135,9 @@ hl.layer_rule({
     match   = { namespace = "^kw-sheet$" },
     no_anim = true,
 })
+-- Notification banners: each one drops in and lifts out by itself.
+hl.layer_rule({
+    name    = "kw-toasts",
+    match   = { namespace = "^kw-toasts$" },
+    no_anim = true,
+})
