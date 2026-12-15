@@ -20,7 +20,9 @@ PanelWindow {
         if (want) {
             unmap.stop();
             mapped = true;
-            Qt.callLater(keys.forceActiveFocus);
+            // At once, not deferred: a menu that opens straight onto a field
+            // (the VPN code) takes the focus after this, and must keep it.
+            keys.forceActiveFocus();
         } else unmap.restart();
     }
     Timer {

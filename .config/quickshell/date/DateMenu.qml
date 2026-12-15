@@ -79,7 +79,12 @@ PopCard {
             delegate: Btn {
                 id: note
                 required property var modelData
-                readonly property var first: modelData.entries[0]
+                // A card outlives its notification for the length of its fade.
+                readonly property var first: modelData.entries.length > 0 ? modelData.entries[0] : null
+                readonly property string app: first ? first.app : ""
+                readonly property string summary: first ? first.summary : ""
+                readonly property string body: first ? first.body : ""
+                readonly property double at: first ? first.at : 0
                 width: list.width - (list.contentHeight > list.height ? 8 : 0)
                 height: body.implicitHeight + 19
                 radius: 14
@@ -104,7 +109,7 @@ PopCard {
                             anchors.left: parent.left
                             anchors.right: age.left
                             anchors.rightMargin: 6
-                            text: note.modelData.entries.length > 1 ? note.first.app + " (" + note.modelData.entries.length + ")" : note.first.app
+                            text: note.modelData.entries.length > 1 ? note.app + " (" + note.modelData.entries.length + ")" : note.app
                             font.pixelSize: 11
                             font.styleName: "SemiBold"
                             color: Theme.fg1
@@ -113,7 +118,7 @@ PopCard {
                             id: age
                             anchors.right: close.left
                             anchors.rightMargin: 6
-                            text: Notifs.age(note.first.at)
+                            text: Notifs.age(note.at)
                             font.pixelSize: 11
                             color: Theme.fg1
                             tnum: true
@@ -134,14 +139,14 @@ PopCard {
                     }
                     T {
                         width: parent.width
-                        text: note.first.summary
+                        text: note.summary
                         color: Theme.fgHi
                         font.styleName: "SemiBold"
                     }
                     T {
                         width: parent.width
-                        visible: note.first.body !== ""
-                        text: note.first.body
+                        visible: note.body !== ""
+                        text: note.body
                         font.pixelSize: 12
                         color: Theme.fg1
                         wrapMode: Text.Wrap

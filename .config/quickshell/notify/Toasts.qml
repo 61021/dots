@@ -52,17 +52,22 @@ PanelWindow {
             required property var modelData
             readonly property var e: modelData
             readonly property var mark: Notifs.icon(e)
+            // A banner outlives its notification for the length of its fade.
+            readonly property string summary: e ? e.summary : ""
+            readonly property string body: e ? e.body : ""
+            readonly property bool critical: e ? e.critical : false
+            readonly property var actions: e ? e.actions : []
 
             width: list.width
             height: Math.max(44, words.implicitHeight + 24)
             radius: 14
             color: Theme.bg0
             border.width: 1
-            border.color: e.critical ? Theme.alpha(Theme.error, 0.4) : Qt.rgba(1, 1, 1, 0.1)
+            border.color: critical ? Theme.alpha(Theme.error, 0.4) : Qt.rgba(1, 1, 1, 0.1)
 
             HoverHandler {
                 id: hover
-                onHoveredChanged: toast.e.hovered = hovered
+                onHoveredChanged: if (toast.e) toast.e.hovered = hovered
             }
             MouseArea {
                 anchors.fill: parent
@@ -97,24 +102,24 @@ PanelWindow {
                 spacing: 3
                 T {
                     width: parent.width
-                    text: toast.e.summary
+                    text: toast.summary
                     color: Theme.fgHi
                     font.styleName: "SemiBold"
                 }
                 T {
                     width: parent.width
-                    visible: toast.e.body !== ""
-                    text: toast.e.body
+                    visible: toast.body !== ""
+                    text: toast.body
                     color: Theme.fg1
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                 }
                 Row {
-                    visible: toast.e.actions.length > 0
+                    visible: toast.actions.length > 0
                     topPadding: 4
                     spacing: 6
                     Repeater {
-                        model: toast.e.actions.slice(0, 3)
+                        model: toast.actions.slice(0, 3)
                         Btn {
                             required property var modelData
                             width: label.implicitWidth + 20

@@ -212,7 +212,7 @@ Singleton {
     }
 
     function icon(e: var): var {
-        if (!e.n) return { name: "bell", path: "", photo: false };
+        if (!e || !e.n) return { name: "bell", path: "", photo: false };
         if (e.app === "battery") return { name: "battery-warning", path: "", photo: false };
         if (e.n.image !== "") return { name: "", path: e.n.image, photo: true };
         const ic = e.n.appIcon;
