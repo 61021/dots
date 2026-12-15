@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 
-ICONS = os.path.expanduser('~/.config/dunst/icons')
+ICONS = os.path.expanduser('~/.config/quickshell/icons/notify')
 MATCHES = ['SYSLOG_IDENTIFIER=kw-torrent-done']
 
 

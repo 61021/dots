@@ -18,8 +18,9 @@ Arch + Hyprland dotfiles, managed as a detached git dir over `$HOME`.
 
 ## What's here
 
-Hyprland, Quickshell (bar, Quick settings, date menu), kitty, fish, neovim,
-rofi, dunst,
+Hyprland, Quickshell (bar, Quick settings, date menu, notifications, app
+launcher, password prompts), kitty, fish, neovim, rofi (clipboard and
+wallpaper pickers),
 btop, mpv, GTK/Qt theming, fontconfig (IBM Plex + JetBrainsMono Nerd Font,
 Arabic → IBM Plex Sans Arabic), and assorted scripts under `stuff/scripts`.
 

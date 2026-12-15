@@ -25,7 +25,6 @@ dolphin
 dolphin-emu
 dosfstools
 dotnet-sdk
-dunst
 earlyoom
 easyeffects
 efibootmgr

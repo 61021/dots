@@ -28,8 +28,8 @@ if [ "$want" = on ]; then
         })
         hl.animation({ leaf = "borderangle", enabled = false })
     ' >/dev/null
-    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/dunst/icons/game-controller.svg "Game mode on" "Effects off, Performance profile on AC"
+    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/quickshell/icons/notify/game-controller.svg "Game mode on" "Effects off, Performance profile on AC"
 else
-    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/dunst/icons/game-controller.svg "Game mode off"
+    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/quickshell/icons/notify/game-controller.svg "Game mode off"
     hyprctl reload
 fi

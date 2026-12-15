@@ -4,7 +4,7 @@
 export LC_ALL=C
 
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/kw-notify
-ICONS=$HOME/.config/dunst/icons
+ICONS=$HOME/.config/quickshell/icons/notify
 # One SSID per line; metered links count as hotspots too.
 HOTSPOT_SSIDS="Khaled's S24 Ultra"
 TODAY=$(date +%F)

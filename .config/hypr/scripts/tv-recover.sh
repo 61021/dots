@@ -7,7 +7,7 @@ set -uo pipefail
 
 mons() { timeout 5 hyprctl -j monitors all; }
 toast() {
-  notify-send -a kw-notify -u "$1" -i "$HOME/.config/dunst/icons/warning-circle.svg" "TV" "$2" 2>/dev/null || true
+  notify-send -a kw-notify -u "$1" -i "$HOME/.config/quickshell/icons/notify/warning-circle.svg" "TV" "$2" 2>/dev/null || true
 }
 
 tv=$(mons | jq -r '.[] | select(.description | contains("Beyond TV")) | .name' | head -1)

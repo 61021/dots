@@ -23,7 +23,7 @@ while sleep "$STEP"; do
             if [ "$(powerprofilesctl get)" != power-saver ]; then
                 powerprofilesctl set power-saver && note="Switched to Power saver to cool down."
             fi
-            notify-send -u critical -a kw-heat -i "$HOME/.config/dunst/icons/thermometer-hot.svg" \
+            notify-send -u critical -a kw-heat -i "$HOME/.config/quickshell/icons/notify/thermometer-hot.svg" \
                 "CPU overheating (${t}°C)" "Above ${HOT}°C for ${HOLD} seconds. $note"
             armed=0
         fi

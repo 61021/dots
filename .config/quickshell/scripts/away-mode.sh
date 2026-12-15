@@ -138,7 +138,7 @@ watch() {
     done
 }
 
-notify() { notify-send -a away-mode -i "$HOME/.config/dunst/icons/door-open.svg" "$@"; }
+notify() { notify-send -a away-mode -i "$HOME/.config/quickshell/icons/notify/door-open.svg" "$@"; }
 
 on() {
     is_on && return
