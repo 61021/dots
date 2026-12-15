@@ -47,6 +47,22 @@ Dimmable {
         color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
+        readonly property bool navigable: true
+        Keys.onReturnPressed: root.clicked()
+        Keys.onEnterPressed: root.clicked()
+        Keys.onSpacePressed: root.clicked()
+        Rectangle {
+            anchors.fill: parent
+            topLeftRadius: parent.topLeftRadius
+            bottomLeftRadius: parent.bottomLeftRadius
+            topRightRadius: parent.topRightRadius
+            bottomRightRadius: parent.bottomRightRadius
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.alpha(Theme.accent, 0.75)
+            visible: main.activeFocus && Ui.keyNav
+        }
+
         HoverHandler {
             id: mainHover
         }
@@ -128,6 +144,22 @@ Dimmable {
         bottomRightRadius: 13
         color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+        // Reachable while dimmed too: it switches straight to its own menu.
+        readonly property bool navigable: true
+        readonly property bool navWhenDimmed: true
+        Keys.onReturnPressed: Ui.setView(root.menu)
+        Keys.onEnterPressed: Ui.setView(root.menu)
+        Keys.onSpacePressed: Ui.setView(root.menu)
+        Rectangle {
+            anchors.fill: parent
+            topRightRadius: 13
+            bottomRightRadius: 13
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.alpha(Theme.accent, 0.75)
+            visible: arrow.activeFocus && Ui.keyNav
+        }
 
         Rectangle {
             width: 1

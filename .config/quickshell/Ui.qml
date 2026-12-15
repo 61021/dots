@@ -13,6 +13,8 @@ Singleton {
     property string popup: ""
     property string view: ""
     property var screen: null
+    // True while arrows or Tab are moving through a menu: focus rings show.
+    property bool keyNav: false
 
     function open(name: string, v: string): void {
         if (popup === "") screen = Hypr.focusedScreen();
@@ -20,6 +22,7 @@ Singleton {
         popup = name;
     }
     function close(): void {
+        keyNav = false;
         popup = "";
         view = "";
     }

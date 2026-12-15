@@ -19,6 +19,7 @@ PanelWindow {
         if (want) {
             unmap.stop();
             mapped = true;
+            Qt.callLater(keys.forceActiveFocus);
         } else unmap.restart();
     }
     Timer {
@@ -59,6 +60,7 @@ PanelWindow {
         }
 
         QuickSettings {
+            id: qs
             anchors.right: parent.right
             anchors.rightMargin: 18
             y: 6
@@ -66,9 +68,99 @@ PanelWindow {
             shown: Ui.popup === "qs" && win.backingWindowVisible
         }
         DateMenu {
+            id: dm
             anchors.horizontalCenter: parent.horizontalCenter
             y: 6
             shown: Ui.popup === "dm" && win.backingWindowVisible
+        }
+        // Keyboard: Tab and the arrows walk the open card's controls, Enter
+        // and Space press the one in focus (each control handles those itself).
+        // The rings go once the pointer really moves (the handler also fires
+        // when what is under a still pointer changes, which is not that).
+        property point navAt
+        HoverHandler {
+            id: pointer
+            onPointChanged: {
+                if (!Ui.keyNav) return;
+                const p = point.position;
+                if (Math.abs(p.x - keys.navAt.x) + Math.abs(p.y - keys.navAt.y) > 4) Ui.keyNav = false;
+            }
+        }
+        Keys.onPressed: event => {
+            let dir = "";
+            switch (event.key) {
+            case Qt.Key_Tab: dir = event.modifiers & Qt.ShiftModifier ? "prev" : "next"; break;
+            case Qt.Key_Backtab: dir = "prev"; break;
+            case Qt.Key_Down: dir = "down"; break;
+            case Qt.Key_Up: dir = "up"; break;
+            case Qt.Key_Left: dir = "left"; break;
+            case Qt.Key_Right: dir = "right"; break;
+            default: return;
+            }
+            event.accepted = true;
+            keys.move(dir);
+        }
+
+        function stops(item: Item, out: var, dimmed: bool): void {
+            if (!item.visible || item.opacity === 0) return;
+            const dim = dimmed || item.dimmed === true;
+            if (item.navigable === true && item.enabled && (!dim || item.navWhenDimmed === true)) {
+                const p = item.mapToItem(keys, 0, 0);
+                out.push({ item: item, x: p.x, y: p.y, w: item.width, h: item.height, cx: p.x + item.width / 2, cy: p.y + item.height / 2 });
+            }
+            const kids = item.children;
+            for (let i = 0; i < kids.length; i++) stops(kids[i], out, dim);
+        }
+        function move(dir: string): void {
+            const card = Ui.popup === "qs" ? qs : dm;
+            const list = [];
+            stops(card, list, false);
+            if (list.length === 0) return;
+            // Reading order: rows top to bottom, each left to right.
+            list.sort((a, b) => Math.abs(a.cy - b.cy) < 10 ? a.x - b.x : a.cy - b.cy);
+            if (!Ui.keyNav) {
+                keys.navAt = pointer.point.position;
+                Ui.keyNav = true;
+            }
+            const focused = keys.Window.activeFocusItem;
+            const cur = list.find(e => e.item === focused) ?? null;
+            let target = null;
+            if (cur === null) target = dir === "prev" || dir === "up" ? list[list.length - 1] : list[0];
+            else if (dir === "next" || dir === "prev") {
+                const i = list.indexOf(cur);
+                target = list[(i + (dir === "next" ? 1 : -1) + list.length) % list.length];
+            } else {
+                const across = dir === "left" || dir === "right";
+                const sign = dir === "right" || dir === "down" ? 1 : -1;
+                let best = Infinity;
+                for (const e of list) {
+                    if (e === cur) continue;
+                    const dx = e.cx - cur.cx, dy = e.cy - cur.cy;
+                    let score;
+                    if (across) {
+                        if (sign * dx <= 4 || Math.abs(dy) > Math.max(cur.h, e.h) / 2) continue;
+                        score = Math.abs(dx);
+                    } else {
+                        if (sign * dy <= 4) continue;
+                        const overlap = Math.min(cur.x + cur.w, e.x + e.w) - Math.max(cur.x, e.x);
+                        score = Math.abs(dy) + (overlap > 0 ? 0 : Math.abs(dx));
+                    }
+                    if (score < best) {
+                        best = score;
+                        target = e;
+                    }
+                }
+            }
+            if (target === null) return;
+            target.item.forceActiveFocus();
+            // Bring it into view when it sits in a scrolling list.
+            for (let p = target.item.parent; p; p = p.parent) {
+                if (p.contentY === undefined || p.contentItem === undefined) continue;
+                const top = target.item.mapToItem(p.contentItem, 0, 0).y;
+                if (top < p.contentY) p.contentY = top;
+                else if (top + target.item.height > p.contentY + p.height) p.contentY = top + target.item.height - p.height;
+                break;
+            }
         }
     }
 

@@ -25,6 +25,14 @@ Item {
 
     implicitHeight: 40
 
+    readonly property bool navigable: true
+    readonly property real radius: r
+    function nudge(d: real): void {
+        moved(Math.max(from, Math.min(1, Math.round((value + d) * 100) / 100)));
+    }
+    Keys.onLeftPressed: nudge(-0.05)
+    Keys.onRightPressed: nudge(0.05)
+
     Rectangle {
         anchors.fill: parent
         radius: root.r
@@ -49,6 +57,7 @@ Item {
         name: root.icon
         size: 18
     }
+    Ring {}
     MouseArea {
         id: area
         anchors.fill: parent

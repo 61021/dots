@@ -11,6 +11,10 @@ Rectangle {
     implicitWidth: 38
     implicitHeight: 22
     radius: 11
+    readonly property bool navigable: true
+    Keys.onReturnPressed: toggled()
+    Keys.onEnterPressed: toggled()
+    Keys.onSpacePressed: toggled()
     color: on ? (area.containsMouse ? Qt.lighter(Theme.success, 1.12) : Theme.success) : Qt.rgba(1, 1, 1, area.containsMouse ? 0.2 : 0.14)
     Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -24,6 +28,15 @@ Rectangle {
         Behavior on x {
             NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
         }
+    }
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: height / 2
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.alpha(Theme.accent, 0.75)
+        visible: root.activeFocus && Ui.keyNav
     }
     MouseArea {
         id: area

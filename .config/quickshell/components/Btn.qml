@@ -12,6 +12,8 @@ Rectangle {
     property string tip: ""
     property bool lit: false   // held in the pressed look (its menu is open)
     property bool wheelEnabled: false
+    // Arrow keys and Tab stop here (Menus.qml walks the open card for these).
+    property bool navigable: true
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: area.pressed
 
@@ -22,6 +24,9 @@ Rectangle {
 
     color: base
     radius: 8
+    Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
+    Keys.onSpacePressed: clicked()
 
     Rectangle {
         anchors.fill: parent
@@ -57,6 +62,7 @@ Rectangle {
         }
     }
 
+    Ring {}
     Tip {
         text: root.tip
         managed: true
