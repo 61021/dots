@@ -113,7 +113,8 @@ Singleton {
             NOTIF_URGENCY: e.critical ? "CRITICAL" : e.n.urgency === NotificationUrgency.Low ? "LOW" : "NORMAL",
             NOTIF_TAG: e.tag
         };
-        Quickshell.execDetached({ command: [home + "/.local/bin/kw-notif-sound"], environment: env });
+        // Silent over a fullscreen game or video; a critical one still sounds.
+        if (!e.compact) Quickshell.execDetached({ command: [home + "/.local/bin/kw-notif-sound"], environment: env });
         Quickshell.execDetached({ command: [home + "/.local/bin/kw-slash"], environment: env });
     }
 
