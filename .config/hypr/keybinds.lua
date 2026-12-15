@@ -10,7 +10,6 @@
 ---------------------
 
 local terminal = "kitty"
-local menu     = "rofi -show drun -show-icons -matching fuzzy -sort -sorting-method fzf -theme $HOME/.config/rofi/launcher.rasi"
 
 
 ---------------------
@@ -22,13 +21,14 @@ local menu     = "rofi -show drun -show-icons -matching fuzzy -sort -sorting-met
 local mainMod = "SUPER"
 
 -- Open
-hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
+hl.bind(mainMod .. " + Space",  hl.dsp.global("kw:launcher"), { description = "App launcher" })
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
 -- The pre-Super keys stay too (Khaled, 2026-12-09). Ctrl+Shift+Return shadows kitty's own new-window key.
-hl.bind("CTRL + SHIFT + Space",  hl.dsp.exec_cmd(menu), { description = "App launcher" })
+hl.bind("CTRL + SHIFT + Space",  hl.dsp.global("kw:launcher"), { description = "App launcher" })
 hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
 -- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
-hl.bind("SUPER + Super_L", hl.dsp.exec_cmd(menu), { release = true, description = "App launcher" })
+-- Through the shell's IPC: a release bind only sends a global shortcut's release.
+hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("~/.config/quickshell/scripts/kw toggle run"), { release = true, description = "App launcher" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"), { description = "File manager" })
 -- The shell's menus open through its global shortcuts (shell.qml), with no process in between.
 hl.bind(mainMod .. " + A",      hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
