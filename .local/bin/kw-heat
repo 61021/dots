@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kw-heat: when the CPU stays at HOT °C or above for HOLD seconds, switch to the Quiet profile and
+# kw-heat: when the CPU stays at HOT °C or above for HOLD seconds, switch to Power saver and
 # send a critical toast, once per hot spell (it re-arms below COOL). Critical toasts also pulse
 # the keyboard red through kw-slash. Nobody may see the toast (lid shut in away mode), so the
 # profile change is the real protection.
@@ -18,8 +18,10 @@ while sleep "$STEP"; do
         hot=$((hot + STEP))
         if [ "$armed" = 1 ] && [ "$hot" -ge "$HOLD" ]; then
             note="Close heavy apps or check the vents."
-            if [ "$(asusctl profile get | sed -n 's/^Active profile: //p')" != Quiet ]; then
-                asusctl profile set Quiet >/dev/null && note="Switched to the Quiet profile to cool down."
+            # Through power-profiles-daemon, which asusd follows: setting the asus
+            # profile directly left ppd, and the Power mode tile, on the old one.
+            if [ "$(powerprofilesctl get)" != power-saver ]; then
+                powerprofilesctl set power-saver && note="Switched to Power saver to cool down."
             fi
             notify-send -u critical -a kw-heat -i "$HOME/.config/dunst/icons/thermometer-hot.svg" \
                 "CPU overheating (${t}°C)" "Above ${HOT}°C for ${HOLD} seconds. $note"
