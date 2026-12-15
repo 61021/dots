@@ -8,6 +8,6 @@
     bg-sel: #ffffff14;   /* selected row tint */
     fg0:    #e5e5e5;     /* primary text */
     fg1:    #a1a1a1;     /* muted text */
-    accent: #fafafa;     /* matches eww accent */
+    accent: #fafafa;     /* matches the shell's accent */
     border: #ffffff14;   /* matches bar/sidebar separator (border-soft) */
 }

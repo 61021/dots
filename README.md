@@ -18,8 +18,8 @@ Arch + Hyprland dotfiles, managed as a detached git dir over `$HOME`.
 
 ## What's here
 
-Hyprland, Quickshell (bar, Quick settings, date menu; the eww shell it
-replaced is still in the tree), kitty, fish, neovim, rofi, dunst,
+Hyprland, Quickshell (bar, Quick settings, date menu), kitty, fish, neovim,
+rofi, dunst,
 btop, mpv, GTK/Qt theming, fontconfig (IBM Plex + JetBrainsMono Nerd Font,
 Arabic → IBM Plex Sans Arabic), and assorted scripts under `stuff/scripts`.
 

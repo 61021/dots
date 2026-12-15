@@ -49,7 +49,6 @@ stuff/*
 !.config/user-dirs.dirs
 !.config/xsettingsd
 !.config/snappy-switcher
-!.config/eww
 !.config/quickshell
 !.config/feh
 !.config/systemd
