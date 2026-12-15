@@ -38,6 +38,24 @@ tools() {
   fi
   command -v wtype >/dev/null || [ -x "$TOOLS/wtype" ] || echo "no wtype (put the binary in $TOOLS): key tests will be skipped" >&2
 }
+# Which Hyprland is which comes from the processes, never from the caller's
+# environment (it may be the copy's own, after sourcing env.sh): a nested one
+# was started with this helper's config, the real one was not. Only a nested
+# one is ever stopped.
+RUN=/run/user/$(id -u)/hypr
+lockpid() { sed -n 1p "$1/hyprland.lock" 2>/dev/null; }
+alive()   { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
+nested()  { tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null | grep -q -- "--config $NEST/nested.lua"; }
+REAL_SIG="" NEST_SIG=""
+for d in "$RUN"/*/; do
+  pid=$(lockpid "$d"); alive "$pid" || continue
+  if nested "$pid"; then NEST_SIG=$(basename "$d"); else REAL_SIG=$(basename "$d"); fi
+done
+[ -n "$REAL_SIG" ] || { echo "no running Hyprland session found" >&2; exit 1; }
+REAL_WL=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); REAL_WL=${REAL_WL:-wayland-1}
+REAL_DISPLAY=$(systemctl --user show-environment | sed -n 's/^DISPLAY=//p'); REAL_DISPLAY=${REAL_DISPLAY:-:0}
+export HYPRLAND_INSTANCE_SIGNATURE=$REAL_SIG WAYLAND_DISPLAY=$REAL_WL DISPLAY=$REAL_DISPLAY
+
 real_env() { # in case anything did touch it
   DISPLAY=${REAL_DISPLAY:-:0} WAYLAND_DISPLAY=$REAL_WL HYPRLAND_INSTANCE_SIGNATURE=$REAL_SIG \
     dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
@@ -77,6 +95,36 @@ F
   chmod +x ./*
   # Nothing the copy starts detached may run: warp-cli, systemctl, kw-lock,
   # the settings apps, the notification hooks.
+  # The session has one polkit agent, and it is the real shell: the copy gets
+  # a stand-in that takes "right" and refuses anything else.
+  cat > "$NEST/full/services/Auth.qml" <<'A'
+pragma Singleton
+import QtQuick
+import Quickshell
+Singleton {
+    id: root
+    property var flow: null
+    property string last: ""
+    function ask(): void { last = ""; fake.failed = false; flow = fake; }
+    QtObject {
+        id: fake
+        signal authenticationFailed
+        property string message: "Authentication is needed to run a check as the super user"
+        property string inputPrompt: "Password: "
+        property bool responseVisible: false
+        property bool isResponseRequired: true
+        property string supplementaryMessage: ""
+        property bool supplementaryIsError: false
+        property bool failed: false
+        function submit(value: string): void {
+            root.last = value === "right" ? "accepted" : "refused";
+            if (value === "right") root.flow = null;
+            else { failed = true; authenticationFailed(); }
+        }
+        function cancelAuthenticationRequest(): void { root.last = "cancelled"; root.flow = null; }
+    }
+}
+A
   # Apps start through Hyprland; only the launcher check's own entry may.
   sed -i 's|^\( *\)Hyprland\.dispatch(|\1if (!line.includes("kw-shell-test")) console.log("not run:", line); else Hyprland.dispatch(|' "$NEST/full/services/Apps.qml"
   mkdir -p "$NEST/data/applications"
@@ -86,8 +134,10 @@ F
   python3 - "$NEST/full/shell.qml" <<'P'
 import re, sys
 p = sys.argv[1]; s = open(p).read()
-s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off") + " run=" + (Apps.results.length > 0 ? Apps.results[0].id : "-") + "/" + Apps.results.length + " ws=" + Hypr.ws.map(w => w.id + ":" + w.icons.length + (w.active ? "*" : "")).join(","); }', s)
+s, n = re.subn(r'function state\(\): string \{[^\n]*\}', 'function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : "") + " toasts=" + Notifs.toasts.length + " list=" + Notifs.all.length + " dnd=" + (Notifs.paused ? "on" : "off") + " auth=" + (Auth.last || "-") + " run=" + (Apps.results.length > 0 ? Apps.results[0].id : "-") + "/" + Apps.results.length + " ws=" + Hypr.ws.map(w => w.id + ":" + w.icons.length + (w.active ? "*" : "")).join(","); }', s)
 assert n == 1, "state() not found in shell.qml"
+s, n = re.subn(r'(function close\(\): void \{ Ui\.close\(\); \})', r'\1\n        function auth(): void { Auth.ask(); }', s)
+assert n == 1, "close() not found in shell.qml"
 open(p, "w").write(s)
 P
 }
@@ -108,7 +158,6 @@ R
 case "${1:-}" in
   up)
     tools; mkdir -p "$NEST"
-    REAL_SIG=$HYPRLAND_INSTANCE_SIGNATURE REAL_WL=$WAYLAND_DISPLAY REAL_DISPLAY=${DISPLAY:-:0}
     printf 'REAL_SIG=%s\nREAL_WL=%s\nREAL_DISPLAY=%s\n' "$REAL_SIG" "$REAL_WL" "$REAL_DISPLAY" > "$NEST/real"
     cat > "$NEST/nested.lua" <<'L'
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.0 })
@@ -122,13 +171,11 @@ hl.config({
 hl.layer_rule({ name = "kw-menu", match = { namespace = "^kw-menu$" }, blur = true, ignore_alpha = 0.75, no_anim = true })
 hl.layer_rule({ name = "kw-sheet", match = { namespace = "^kw-sheet$" }, no_anim = true })
 hl.layer_rule({ name = "kw-toasts", match = { namespace = "^kw-toasts$" }, no_anim = true })
+hl.layer_rule({ name = "kw-auth", match = { namespace = "^kw-auth$" }, blur = true, ignore_alpha = 0.75, no_anim = true })
 L
     sync_copy
     # A folder left by an instance that is gone would be taken for the new one.
-    for d in /run/user/1000/hypr/*/; do
-      pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
-      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || rm -rf "$d"
-    done
+    for d in "$RUN"/*/; do alive "$(lockpid "$d")" || rm -rf "$d"; done
     hyprctl eval "hl.exec_cmd(\"env HYPRLAND_NO_SD_VARS=1 Hyprland --config $NEST/nested.lua\", { workspace = \"9 silent\", render_unfocused = true, no_focus = true, float = true })" >/dev/null
     sleep 3
     addr=$(hyprctl clients -j | jq -r '.[] | select(.class=="aquamarine") | .address' | head -1)
@@ -139,7 +186,8 @@ L
     sleep 0.6
     at=$(hyprctl clients -j | jq -r '.[] | select(.class=="aquamarine") | "\(.at[0])"')
     [ "$at" = -6000 ] || { echo "the nested window is not off-screen (at $at): stopping" >&2; "$0" down; exit 1; }
-    nest=""; for d in /run/user/1000/hypr/*/; do s=$(basename "$d"); [ "$s" != "$REAL_SIG" ] && nest=$s; done
+    nest=""; for d in "$RUN"/*/; do pid=$(lockpid "$d"); alive "$pid" && nested "$pid" && nest=$(basename "$d"); done
+    [ -n "$nest" ] || { echo "the nested Hyprland is not running" >&2; exit 1; }
     printf 'NEST_SIG=%s\n' "$nest" >> "$NEST/real"
     for dev in $(HYPRLAND_INSTANCE_SIGNATURE=$nest hyprctl devices -j | jq -r '[.mice[], .keyboards[], .tablets[]?, .touch[]?] | .[].name'); do
       HYPRLAND_INSTANCE_SIGNATURE=$nest hyprctl eval "hl.device({ name = [[$dev]], enabled = false })" >/dev/null
@@ -164,33 +212,24 @@ E
     stop_copy; sync_copy; start_copy
     ;;
   down)
-    [ -f "$NEST/real" ] && . "$NEST/real"
-    REAL_SIG=${REAL_SIG:-$HYPRLAND_INSTANCE_SIGNATURE}
     stop_copy
-    [ -n "${NEST_SIG:-}" ] && HYPRLAND_INSTANCE_SIGNATURE=$NEST_SIG hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
+    [ -n "$NEST_SIG" ] && HYPRLAND_INSTANCE_SIGNATURE=$NEST_SIG hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
     sleep 1
     # Whatever nested instance is still alive goes too (one came back once after
-    # a plain kill), and never the real one.
+    # a plain kill). The real one is never a candidate.
     for _ in 1 2 3 4 5 6; do
       left=0
-      for d in /run/user/1000/hypr/*/; do
-        s=$(basename "$d")
-        [ "$s" = "$REAL_SIG" ] || [ "$s" = "$HYPRLAND_INSTANCE_SIGNATURE" ] && continue
-        pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then kill "$pid"; left=1; else rm -rf "$d"; fi
+      for d in "$RUN"/*/; do
+        pid=$(lockpid "$d")
+        if alive "$pid"; then nested "$pid" && { kill "$pid"; left=1; }; else rm -rf "$d"; fi
       done
       [ "$left" = 0 ] && break
       sleep 1
     done
     # A dying instance can write its folder back once more.
     sleep 1.5
-    for d in /run/user/1000/hypr/*/; do
-      s=$(basename "$d")
-      [ "$s" = "$REAL_SIG" ] || [ "$s" = "$HYPRLAND_INSTANCE_SIGNATURE" ] && continue
-      pid=$(sed -n 1p "$d/hyprland.lock" 2>/dev/null)
-      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || rm -rf "$d"
-    done
-    REAL_WL=${REAL_WL:-$WAYLAND_DISPLAY} real_env
+    for d in "$RUN"/*/; do alive "$(lockpid "$d")" || rm -rf "$d"; done
+    real_env
     ;;
   *) echo "usage: nest.sh up|sync|down" >&2; exit 2 ;;
 esac

@@ -158,6 +158,28 @@ else
 fi
 
 alone
+echo "password prompt"
+if [ "$have_keys" = 1 ]; then
+  q toggle qs; settle 0.4
+  q auth; settle 0.7
+  is "a request maps the prompt" "$(layer kw-auth)" 1
+  is "and closes an open menu" "$(st 1)" "closed"
+  click 200 600 click; settle 0.3
+  is "a click outside does not throw it away" "$(layer kw-auth)$(field auth)" "1-"
+  wtype "wrong"; key Return; settle 0.5
+  is "a refused password keeps it open" "$(layer kw-auth)$(field auth)" "1refused"
+  wtype "right"; key Return; settle 0.6
+  is "the field was emptied, so the next try goes through" "$(field auth)" "accepted"
+  is "and the prompt goes" "$(layer kw-auth)" 0
+  q auth; settle 0.6
+  key Escape; settle 0.6
+  is "Escape cancels the request" "$(layer kw-auth)$(field auth)" "0cancelled"
+  click 400 500
+else
+  echo "  skip  password prompt (wtype is not installed)"
+fi
+
+alone
 echo "notifications"
 click 400 500
 nsend "Check one" "a normal notification"; settle 0.6
