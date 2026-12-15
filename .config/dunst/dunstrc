@@ -81,15 +81,16 @@
     summary = ".*"
     script = /home/khaled/.local/bin/kw-slash
 
-# eww menus: off by default, switched on by the scripts while a menu is open.
-# Quick settings (kw-qs.sh): it already shows Bluetooth connecting and dropping.
+# Shell menus: off by default; the shell switches them on while a menu is
+# open (~/.config/quickshell/Hooks.qml).
+# Quick settings: it already shows Bluetooth connecting and dropping.
 [kw-qs-quiet]
     appname = "^blueman$"
     skip_display = true
     history_ignore = true
     enabled = false
 
-# Date menu (kw-datemenu.sh): toasts go straight into its list instead of over it.
+# Date menu: toasts go straight into its list instead of over it.
 [kw-dm-quiet]
     summary = ".*"
     skip_display = true

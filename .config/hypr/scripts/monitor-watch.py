@@ -34,8 +34,8 @@ def monitor_set():
 def settle(quiet=2.0, poll=0.5, timeout=20.0):
     """Block until the monitor set has been unchanged for `quiet` seconds.
 
-    Docks bring monitors up one at a time; applying (and relaunching the
-    bar) mid-shuffle leaves eww with a wedged invisible surface.
+    Docks bring monitors up one at a time; applying mid-shuffle would lay
+    out a set that is about to change.
     """
     last = monitor_set()
     stable_since = time.monotonic()

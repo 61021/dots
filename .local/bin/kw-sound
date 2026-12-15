@@ -165,8 +165,8 @@ name="kw.${1//\//_}@$vol2"
 
 if command -v pactl >/dev/null; then
   # Fire-and-forget: play-sample blocks for the sample's duration, and the
-  # miss path renders+uploads; none of that may delay the caller (eww kills
-  # onclick handlers after 200ms).
+  # miss path renders+uploads; none of that may delay the caller (a key
+  # bind or a button in the shell).
   (
     pactl play-sample "$name" 2>/dev/null \
       || { ensure_sample "$name" "$vol2" "$@" && pactl play-sample "$name"; }
