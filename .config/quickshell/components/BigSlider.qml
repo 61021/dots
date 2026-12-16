@@ -14,6 +14,7 @@ Item {
     property string label: ""        // a name after the icon (an app, a microphone)
     property bool iconTappable: false
     property bool showValue: inset    // the level in numbers at the right end
+    property var valueText: v => Math.round(v * 100) + "%"
     property bool inset: false   // inside a menu card: one step lighter, the rows' radius
     readonly property bool dragging: area.pressed
 
@@ -77,7 +78,7 @@ Item {
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         visible: root.showValue
-        text: Math.round(root.shown * 100) + "%"
+        text: root.valueText(root.shown)
         color: Theme.fg1
         tnum: true
     }
