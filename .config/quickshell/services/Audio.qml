@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs
 
@@ -15,10 +16,30 @@ Singleton {
     readonly property PwNode source: Pipewire.defaultAudioSource
 
     // Apps with an open playback stream; the mixers' own and one-shot event players stay out.
-    readonly property var apps: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream && n.audio && !/easyeffects|pavucontrol|pw-play|pw-cat/i.test(n.name))
+    readonly property var apps: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream && n.audio && !/easyeffects|pavucontrol|pw-play|pw-cat|kw-volume-tone/i.test(n.name))
 
     PwObjectTracker {
-        objects: [root.sink, root.source].concat(root.apps ?? [])
+        objects: [root.sink, root.source, root.toneNode].concat(root.apps ?? [])
+    }
+
+    // A held sound slider plays a steady tone (scripts/volume-tone.py, which
+    // stays silent when something already plays). The output's slider needs
+    // nothing more; for an app's slider the tone takes that app's level.
+    property var toneFor: null
+    readonly property PwNode toneNode: Pipewire.nodes.values.find(n => n.isStream && n.name === "kw-volume-tone") ?? null
+    Process {
+        id: tone
+        command: [Theme.script("volume-tone.py")]
+    }
+    Binding {
+        when: root.toneNode !== null && root.toneNode.audio !== null
+        target: root.toneNode ? root.toneNode.audio : null
+        property: "volume"
+        value: !root.toneFor || !root.toneFor.audio ? 1 : root.toneFor.audio.muted ? 0 : root.toneFor.audio.volume
+    }
+    function holdTone(on: bool, app: var): void {
+        toneFor = on ? (app ?? null) : null;
+        tone.running = on;
     }
 
     // The same 0..1 scale wpctl and the volume keys use.

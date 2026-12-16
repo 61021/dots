@@ -225,6 +225,7 @@ PopCard {
                 icon: Audio.icon
                 value: Math.min(1, Audio.volume)
                 onMoved: v => Audio.setVolume(v)
+                onDraggingChanged: Audio.holdTone(dragging, null)
             }
             Btn {
                 id: outputs

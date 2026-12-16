@@ -65,6 +65,7 @@ MenuCard {
                 opacity: app.muted ? 0.55 : 1
                 value: app.modelData.audio && !app.muted ? Math.min(1, app.modelData.audio.volume) : 0
                 onMoved: v => Audio.setAppVolume(app.modelData, v)
+                onDraggingChanged: Audio.holdTone(dragging, app.modelData)
                 onIconClicked: if (app.modelData.audio) app.modelData.audio.muted = !app.muted
             }
         }
