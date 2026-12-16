@@ -19,7 +19,7 @@ Btn {
     width: parent ? parent.width : 0
     implicitHeight: sub !== "" ? 48 : 36
     height: implicitHeight
-    radius: 10
+    radius: 8   // a menu card's 16, less its 8 of padding
     base: armed ? Theme.alpha(Theme.error, 0.16) : picked ? Theme.alpha(Theme.success, 0.07) : "transparent"
     hoverTint: armed ? Theme.alpha(Theme.error, 0) : danger ? Theme.alpha(Theme.error, 0.08) : Qt.rgba(1, 1, 1, 0.06)
     Behavior on color { ColorAnimation { duration: Theme.fast } }

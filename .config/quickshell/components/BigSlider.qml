@@ -21,7 +21,7 @@ Item {
     signal moved(real v)
     signal iconClicked
 
-    readonly property real r: inset ? 10 : 14
+    readonly property real r: inset ? 8 : 14
     property real dragValue: 0
     property real shown: area.pressed ? dragValue : value
     Behavior on shown {
