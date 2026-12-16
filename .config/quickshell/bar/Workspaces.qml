@@ -4,7 +4,7 @@ import qs
 import qs.components
 import qs.services
 
-// One pill per occupied workspace with its windows' icons, as in GNOME. A
+// One pill per workspace up to the highest used one, with its windows' icons. A
 // single highlight slides and resizes to the active one; a faint plus at the
 // end opens the next free workspace.
 Rectangle {
@@ -14,11 +14,17 @@ Rectangle {
 
     readonly property var mine: Hypr.ws.filter(w => w.monitor === monitor)
     readonly property int activeId: Hypr.activeOn(monitor)
-    // The visible workspace always has a pill, even before the script lists it.
+    // The visible workspace always has a pill, even before the script lists it,
+    // and every free workspace below the highest one shows as an empty pill, so
+    // a window on 3 shows 1 and 2 too. Docked, only this monitor's own ids.
     readonly property var ids: {
-        const out = mine.map(w => w.id);
-        if (activeId > 0 && !out.includes(activeId)) out.push(activeId);
-        return out.sort((a, b) => a - b);
+        const used = mine.map(w => w.id);
+        if (activeId > 0 && !used.includes(activeId)) used.push(activeId);
+        if (used.length === 0) return [];
+        const top = Math.max(...used);
+        const others = Hypr.ws.filter(w => w.monitor !== monitor).map(w => w.id);
+        const pool = Hypr.bound[monitor] ?? Array.from({ length: top }, (_, i) => i + 1);
+        return pool.filter(i => i <= top && (used.includes(i) || !others.includes(i))).sort((a, b) => a - b);
     }
     readonly property int next: Hypr.next[monitor] ?? 0
 
