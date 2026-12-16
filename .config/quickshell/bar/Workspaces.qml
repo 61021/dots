@@ -146,7 +146,7 @@ Rectangle {
                 height: 10
                 radius: 3
                 color: "transparent"
-                border.width: 1.5
+                border.width: 1
                 border.color: pill.active ? Theme.accent : Theme.fg1
                 opacity: pill.active ? 1 : 0.55
             }
