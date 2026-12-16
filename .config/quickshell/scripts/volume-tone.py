@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A steady tone while a sound slider is held, so the level can be heard as it
+"""A steady soft sound while a sound slider is held, so the level can be heard as it
 moves, unless something is already playing. Runs until SIGTERM, then fades out so the release doesn't click. The
 shell sets this stream's own volume (an app slider) by its node name."""
 import math
@@ -8,7 +8,7 @@ import struct
 import subprocess
 import sys
 
-RATE, HZ, AMP = 48000, 440, 0.18
+RATE, AMP = 48000, 0.10
 
 # Set first: a release can come while the rest is still starting.
 stopping = False
@@ -42,8 +42,21 @@ player = subprocess.Popen(
 # A small pipe keeps little queued, so the tone stops right at the release.
 __import__("fcntl").fcntl(player.stdin.fileno(), 1031, 4096)   # F_SETPIPE_SZ
 
-# One second holds a whole number of 440 Hz cycles, so it loops without a seam.
-wave = [AMP * math.sin(2 * math.pi * HZ * i / RATE) for i in range(RATE)]
+# A soft low rush (brown noise) rather than a beep: steady to judge by, easy to hear for long.
+# The last 0.2 s fades into the first, so the one-second loop has no seam.
+import random
+rng = random.Random(7)
+XF = RATE // 5
+raw, v = [], 0.0
+for _ in range(RATE + XF):
+    v = 0.995 * v + rng.uniform(-1, 1) * 0.06
+    raw.append(v)
+for i in range(XF):
+    t = i / XF
+    raw[i] = raw[i] * t + raw[RATE + i] * (1 - t)
+raw = raw[:RATE]
+peak = max(abs(x) for x in raw)
+wave = [AMP * x / peak for x in raw]
 def frames(samples, gain=lambda i: 1.0):
     return b"".join(struct.pack("<hh", v, v) for v in (int(32767 * s * gain(i)) for i, s in enumerate(samples)))
 
