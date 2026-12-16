@@ -86,6 +86,8 @@ end, { description = "Next keyboard color" })
 -- Windows
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
 hl.bind("ALT + Q", hl.dsp.window.close(), { description = "Close window" })
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill(), { dont_inhibit = true, description = "Force close a frozen window" })
+hl.bind("ALT + SHIFT + Q", hl.dsp.window.kill(), { dont_inhibit = true, description = "Force close a frozen window" })
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Maximize window" })
 -- client = 0: the app is told nothing, so a game set to windowed can't undo it
 hl.bind(mainMod .. " + SHIFT + F", function()
