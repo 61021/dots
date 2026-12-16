@@ -2,7 +2,9 @@ import QtQuick
 import qs
 
 // A one-line text field for a menu: a password or a short code. Enter accepts,
-// Escape cancels. `grab()` clears it and takes the keyboard.
+// Escape cancels. `grab()` clears it and takes the keyboard; `retry()` keeps
+// the text, selected, so Enter tries it again and typing replaces it.
+// A password can be shown with the eye at its end.
 Rectangle {
     id: root
 
@@ -11,13 +13,21 @@ Rectangle {
     property bool password: false
     property bool digits: false
     property bool busy: false
+    property bool reveal: false
 
     signal accepted(string text)
     signal cancelled
 
     function grab(): void {
         input.text = "";
+        reveal = false;
         Qt.callLater(input.forceActiveFocus);
+    }
+    function retry(): void {
+        Qt.callLater(() => {
+            input.forceActiveFocus();
+            input.selectAll();
+        });
     }
 
     width: parent ? parent.width : 0
@@ -34,9 +44,9 @@ Rectangle {
         readonly property bool navigable: true
         anchors.fill: parent
         anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.rightMargin: root.password ? 36 : 12
         verticalAlignment: TextInput.AlignVCenter
-        echoMode: root.password ? TextInput.Password : TextInput.Normal
+        echoMode: root.password && !root.reveal ? TextInput.Password : TextInput.Normal
         inputMethodHints: root.digits ? Qt.ImhDigitsOnly : Qt.ImhNone
         validator: root.digits ? digitsOnly : null
         color: Theme.fgHi
@@ -58,5 +68,18 @@ Rectangle {
         visible: input.text === ""
         text: root.placeholder
         color: Theme.fg1
+    }
+    IconBtn {
+        anchors.right: parent.right
+        anchors.rightMargin: 5
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.password
+        navigable: false
+        icon: root.reveal ? "eye-slash" : "eye"
+        tip: root.reveal ? "Hide password" : "Show password"
+        onClicked: {
+            root.reveal = !root.reveal;
+            input.forceActiveFocus();
+        }
     }
 }

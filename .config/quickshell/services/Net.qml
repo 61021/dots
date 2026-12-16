@@ -73,8 +73,8 @@ Singleton {
             // wifi.sh prints only on failure: the line to show.
             onStreamFinished: {
                 const msg = text.trim();
-                root.busy = "";
                 root.error = msg;
+                root.busy = "";
                 if (msg === "") root.prompt = "";
             }
         }

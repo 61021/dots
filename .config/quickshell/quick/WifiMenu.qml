@@ -86,7 +86,8 @@ MenuCard {
         Collapsible {
             open: entry.asking && !entry.busy
             gap: 4
-            onOpenChanged: if (open) field.grab()
+            // Back after a failure: the password stays, selected, to retry or retype.
+            onOpenChanged: if (open) Net.error !== "" ? field.retry() : field.grab()
             Column {
                 width: parent.width
                 spacing: 6
