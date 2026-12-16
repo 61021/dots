@@ -61,10 +61,16 @@ MenuCard {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
                 T {
+                    anchors.verticalCenter: parent.verticalCenter
                     text: entry.armed ? "Forget?" : entry.busy ? "Connecting…" : ""
                     font.pixelSize: 11
                     color: entry.armed ? Theme.error : Theme.accent
+                }
+                Spinner {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: entry.busy && !entry.armed
                 }
                 Icon {
                     name: "lock-key"
@@ -75,9 +81,10 @@ MenuCard {
             }
         }
 
-        // Password, asked under the row it belongs to.
+        // Password, asked under the row it belongs to; it folds away while the
+        // row connects and comes back, with the reason, if that fails.
         Collapsible {
-            open: entry.asking
+            open: entry.asking && !entry.busy
             gap: 4
             onOpenChanged: if (open) field.grab()
             Column {
@@ -98,9 +105,9 @@ MenuCard {
                     x: 12
                     width: parent.width - 24
                     visible: text !== ""
-                    text: entry.busy ? "Connecting…" : Net.error
+                    text: Net.error
                     font.pixelSize: 11
-                    color: entry.busy ? Theme.accent : Theme.error
+                    color: Theme.error
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                 }
