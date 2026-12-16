@@ -23,11 +23,8 @@ Item {
 
     readonly property real r: inset ? 8 : 14
     property real dragValue: 0
+    // No easing on outside changes: they come from volume keys and arrow keys.
     property real shown: area.pressed ? dragValue : value
-    Behavior on shown {
-        enabled: !area.pressed
-        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-    }
 
     // Inside a menu: a slimmer level on a dark well, so it never reads as a row or a button.
     implicitHeight: inset ? 36 : 40

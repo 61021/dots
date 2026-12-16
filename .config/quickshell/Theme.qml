@@ -22,7 +22,8 @@ Singleton {
 
     readonly property string font: "IBM Plex Sans"
 
-    readonly property int fast: 180
+    // Hover and small state fades: seen tens of times a day, so kept at 150.
+    readonly property int fast: 150
     readonly property int menuIn: 140
     readonly property int menuOut: 110
     readonly property int expand: 220
