@@ -29,7 +29,8 @@ Item {
         NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
 
-    implicitHeight: 40
+    // Inside a menu: a slimmer level on a dark well, so it never reads as a row or a button.
+    implicitHeight: inset ? 36 : 40
 
     readonly property bool navigable: true
     readonly property real radius: r
@@ -42,9 +43,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.r
-        color: area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
-        border.width: 1
-        border.color: root.inset ? "#373737" : Theme.edge
+        color: root.inset ? (area.containsMouse || area.pressed ? "#0b0b0b" : "#0e0e0e") : area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
+        border.width: root.inset ? 0 : 1
+        border.color: Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     Rectangle {
@@ -53,7 +54,7 @@ Item {
         height: parent.height - 2
         width: Math.max(2 * radius, root.shown * (parent.width - 2))
         radius: root.r - 1
-        color: root.inset ? (area.containsMouse || area.pressed ? "#313131" : Theme.bg2) : (area.containsMouse || area.pressed ? "#232323" : Theme.bg1)
+        color: root.inset ? (area.containsMouse || area.pressed ? "#353535" : "#2c2c2c") : (area.containsMouse || area.pressed ? "#232323" : Theme.bg1)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     // Inside a menu the icon and name sit on the rows' own columns.
