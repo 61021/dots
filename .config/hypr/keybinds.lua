@@ -170,7 +170,7 @@ hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"), { 
 hl.bind(mainMod .. " + CTRL + S",   hl.dsp.window.move({ workspace = "special:magic" }), { description = "Move window to scratchpad" })
 
 -- Screen. Super+Shift+S is Windows' snip shortcut, which the F6 key also sends.
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to clipboard" })
 -- no toast on any of these (--silent; clipboard-only never has one), so the shutter plays from the bind
 hl.bind("CTRL + F12",    hl.dsp.exec_cmd("hyprshot -m region -o ~/stuff/screenshots --silent && ~/.local/bin/kw-sound camera-shutter"), { description = "Screenshot a region to file" })
 -- The G14 has no Print key. Its snip key (Fn+F6) sends Super+Shift+S, so modifiers on it pick
