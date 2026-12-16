@@ -4,8 +4,8 @@ import qs
 Text {
     property bool tnum: false
 
-    // Weights go by style name ("Medium", "SemiBold", "Bold"): Qt files every IBM
-    // Plex Sans face under weight 400, so font.weight picks Regular each time.
+    // Weights go by style name ("Medium", "SemiBold", "Bold"): Qt can file every
+    // face of a family under weight 400 (IBM Plex Sans did), so font.weight may miss.
     color: Theme.fg0
     font.family: Theme.font
     font.pixelSize: 13

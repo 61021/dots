@@ -20,7 +20,7 @@ Singleton {
     // The soft hairline as it reads over bg1 (an off toggle's edge).
     readonly property color edge: "#2a2a2a"
 
-    readonly property string font: "IBM Plex Sans"
+    readonly property string font: "Figtree"
 
     // Hover and small state fades: seen tens of times a day, so kept at 150.
     readonly property int fast: 150
