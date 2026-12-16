@@ -33,7 +33,7 @@ MenuCard {
         Btn {
             width: parent.width
             height: 36
-            radius: 10
+            radius: 8
             base: entry.armed ? Theme.alpha(Theme.error, 0.12) : entry.busy || entry.asking ? Theme.alpha(Theme.accent, 0.08) : "transparent"
             hoverTint: entry.armed ? Theme.alpha(Theme.error, 0.06) : Qt.rgba(1, 1, 1, 0.06)
             tip: entry.modelData.saved && !entry.armed ? "Right-click to forget" : ""
@@ -194,31 +194,17 @@ MenuCard {
             id: rows
             width: flick.width
 
-            T {
+            Caption {
                 visible: Net.list.known.length > 0
-                leftPadding: 6
-                topPadding: 8
-                bottomPadding: 4
                 text: "Known networks"
-                font.pixelSize: 11
-                font.styleName: "SemiBold"
-                font.letterSpacing: 0.3
-                color: Theme.fg1
             }
             Repeater {
                 model: Net.list.known
                 Row_ {}
             }
-            T {
+            Caption {
                 visible: Net.list.others.length > 0
-                leftPadding: 6
-                topPadding: 8
-                bottomPadding: 4
                 text: "Other networks"
-                font.pixelSize: 11
-                font.styleName: "SemiBold"
-                font.letterSpacing: 0.3
-                color: Theme.fg1
             }
             Repeater {
                 model: Net.list.others
@@ -227,7 +213,7 @@ MenuCard {
             T {
                 visible: Net.list.others.length === 0
                 width: parent.width
-                leftPadding: 8
+                leftPadding: 10
                 topPadding: 6
                 bottomPadding: 8
                 text: Net.d.scanning ? "Looking for networks…" : "No other networks in range"

@@ -20,7 +20,7 @@ MenuCard {
 
         width: parent ? parent.width : 0
         height: 50
-        radius: 12
+        radius: 8
         base: armed ? Theme.alpha(Theme.error, 0.12) : modelData.conn ? Theme.alpha(Theme.success, 0.07) : busy ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
         hoverTint: armed ? Theme.alpha(Theme.error, 0.06) : modelData.conn ? Theme.alpha(Theme.success, 0.05) : Qt.rgba(1, 1, 1, 0.06)
         tip: mine && !armed ? "Right-click to forget" : ""
@@ -30,7 +30,7 @@ MenuCard {
 
         Rectangle {
             id: tile
-            x: 8
+            x: 10
             anchors.verticalCenter: parent.verticalCenter
             width: 34
             height: 34
@@ -123,31 +123,17 @@ MenuCard {
             width: flick.width
             spacing: 2
 
-            T {
+            Caption {
                 visible: Bt.list.mine.length > 0
-                leftPadding: 6
-                topPadding: 8
-                bottomPadding: 4
                 text: "My devices"
-                font.pixelSize: 11
-                font.styleName: "SemiBold"
-                font.letterSpacing: 0.3
-                color: Theme.fg1
             }
             Repeater {
                 model: Bt.list.mine
                 Device { mine: true }
             }
-            T {
+            Caption {
                 visible: Bt.list.nearby.length > 0
-                leftPadding: 6
-                topPadding: 8
-                bottomPadding: 4
                 text: "Nearby"
-                font.pixelSize: 11
-                font.styleName: "SemiBold"
-                font.letterSpacing: 0.3
-                color: Theme.fg1
             }
             Repeater {
                 model: Bt.list.nearby
@@ -156,8 +142,8 @@ MenuCard {
             T {
                 visible: Bt.list.nearby.length === 0
                 width: parent.width
-                leftPadding: 8
-                rightPadding: 8
+                leftPadding: 10
+                rightPadding: 10
                 topPadding: 6
                 bottomPadding: 8
                 text: Bt.d.scanning ? "Looking for devices. Put yours in pairing mode." : "Nothing new nearby. Put your device in pairing mode, then search again."

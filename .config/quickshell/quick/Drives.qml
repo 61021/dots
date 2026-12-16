@@ -19,12 +19,12 @@ MenuCard {
                 anchors.right: eject.left
                 anchors.rightMargin: 6
                 height: parent.height
-                radius: 12
+                radius: 8
                 onClicked: Sys.openDrive(row.modelData)
 
                 Rectangle {
                     id: tile
-                    x: 8
+                    x: 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34
                     height: 34
