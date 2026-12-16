@@ -112,9 +112,9 @@ Rectangle {
             width: root.pillW(modelData)
             height: root.pillH
             radius: 8
-            // An empty workspace is a plain filled pill; the active one already has the highlight.
-            base: urgent ? Theme.alpha(Theme.error, 0.16) : w.icons.length === 0 && !active ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : w.icons.length === 0 && !active ? Theme.edge : "transparent"
+            // Every pill sits on a faint fill and edge; the active one has the highlight instead.
+            base: urgent ? Theme.alpha(Theme.error, 0.16) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.06)
+            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : active ? "transparent" : Theme.edge
             border.width: 1
             hoverTint: Qt.rgba(1, 1, 1, active ? 0 : 0.08)
             onClicked: {
