@@ -48,29 +48,40 @@ MenuCard {
 
     Sep { visible: Audio.apps.length > 0 }
     Caption { visible: Audio.apps.length > 0; text: "Apps" }
-    Repeater {
-        model: Audio.apps
-        Item {
-            id: app
-            required property var modelData
-            readonly property bool muted: modelData.audio ? modelData.audio.muted : false
-            width: parent.width
-            height: 38
-            BigSlider {
-                width: parent.width
-                inset: true
-                iconPath: Audio.appIcon(app.modelData)
-                label: Audio.appName(app.modelData)
-                iconTappable: true
-                opacity: app.muted ? 0.55 : 1
-                value: app.modelData.audio && !app.muted ? Math.min(1, app.modelData.audio.volume) : 0
-                onMoved: v => Audio.setAppVolume(app.modelData, v)
-                onDraggingChanged: Audio.holdTone(dragging, app.modelData)
-                onIconClicked: if (app.modelData.audio) app.modelData.audio.muted = !app.muted
+    // Four apps show at once; past that the group scrolls, so a pile of
+    // tabs and games never pushes the menu off the screen.
+    Scroller {
+        id: appList
+        cap: 4 * 38 + 3 * 2
+        visible: Audio.apps.length > 0
+        Column {
+            // Room for the scroll bar once the list scrolls, so it never sits on a level.
+            width: Audio.apps.length > 4 ? appList.width - 8 : appList.width
+            spacing: 2
+            Repeater {
+                model: Audio.apps
+                Item {
+                    id: app
+                    required property var modelData
+                    readonly property bool muted: modelData.audio ? modelData.audio.muted : false
+                    width: parent.width
+                    height: 38
+                    BigSlider {
+                        width: parent.width
+                        inset: true
+                        iconPath: Audio.appIcon(app.modelData)
+                        label: Audio.appName(app.modelData)
+                        iconTappable: true
+                        opacity: app.muted ? 0.55 : 1
+                        value: app.modelData.audio && !app.muted ? Math.min(1, app.modelData.audio.volume) : 0
+                        onMoved: v => Audio.setAppVolume(app.modelData, v)
+                        onDraggingChanged: Audio.holdTone(dragging, app.modelData)
+                        onIconClicked: if (app.modelData.audio) app.modelData.audio.muted = !app.muted
+                    }
+                }
             }
         }
     }
-
     Sep {}
     MenuRow {
         icon: "gear-six"
