@@ -154,6 +154,7 @@ ttf-ibm-plex
 ttf-jetbrains-mono-nerd
 tumbler
 typst
+udiskie
 ufw
 usbmuxd
 uwsm
