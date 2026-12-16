@@ -22,6 +22,10 @@ Dimmable {
     dimmed: Ui.view !== "" && !open
     passRight: menu !== "" ? 37 : 0   // another menu's arrow switches straight to it
     implicitHeight: 52
+    scale: (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.975 : 1
+    Behavior on scale {
+        NumberAnimation { duration: mainArea.pressed || arrowArea.pressed ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+    }
 
     Rectangle {
         anchors.fill: parent
