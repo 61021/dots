@@ -46,6 +46,7 @@ stuff/*
 !.config/qt5ct
 !.config/qt6ct
 !.config/rofi
+!.config/udiskie
 !.config/user-dirs.dirs
 !.config/xsettingsd
 !.config/snappy-switcher
