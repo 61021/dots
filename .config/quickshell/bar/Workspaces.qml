@@ -143,7 +143,7 @@ Rectangle {
 
         add: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
         }
         remove: Transition {
             NumberAnimation { property: "opacity"; to: 0; duration: 120 }

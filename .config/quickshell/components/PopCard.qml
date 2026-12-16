@@ -34,7 +34,7 @@ Rectangle {
         },
         Transition {
             from: "in"
-            NumberAnimation { properties: "opacity,offset"; duration: root.outMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.inOut }
+            NumberAnimation { properties: "opacity,offset"; duration: root.outMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
         }
     ]
 
