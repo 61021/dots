@@ -28,8 +28,9 @@ PopCard {
     width: 520
     height: 10 + field.height + 6 + list.height + 10
     radius: 18
-    inMs: 80
-    outMs: 60
+    // Opened from the keyboard many times a day, so it shows and goes at once (Emil: no motion on keyboard actions).
+    inMs: 0
+    outMs: 0
     onShownChanged: {
         if (!shown) return;
         input.text = "";
