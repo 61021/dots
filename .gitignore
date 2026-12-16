@@ -25,7 +25,6 @@ stuff/*
 !.config/Thunar
 !.config/bat
 !.config/btop
-!.config/dunst
 !.config/fastfetch
 !.config/fish
 !.config/flameshot
