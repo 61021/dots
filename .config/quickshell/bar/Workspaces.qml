@@ -112,7 +112,8 @@ Rectangle {
             width: root.pillW(modelData)
             height: root.pillH
             radius: 8
-            base: urgent ? Theme.alpha(Theme.error, 0.16) : "transparent"
+            // An empty workspace is a plain filled pill; the active one already has the highlight.
+            base: urgent ? Theme.alpha(Theme.error, 0.16) : w.icons.length === 0 && !active ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
             border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
             border.width: 1
             hoverTint: Qt.rgba(1, 1, 1, active ? 0 : 0.08)
@@ -137,18 +138,6 @@ Rectangle {
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     }
                 }
-            }
-            // An empty workspace: a small hollow screen where the icons would sit.
-            Rectangle {
-                anchors.centerIn: parent
-                visible: pill.w.icons.length === 0
-                width: 16
-                height: 12
-                radius: 3
-                color: "transparent"
-                border.width: 1
-                border.color: pill.active ? Theme.accent : Theme.fg1
-                opacity: pill.active ? 1 : 0.55
             }
         }
 
