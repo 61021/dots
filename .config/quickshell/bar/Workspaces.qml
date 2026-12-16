@@ -112,9 +112,9 @@ Rectangle {
             width: root.pillW(modelData)
             height: root.pillH
             radius: 8
-            // Every pill sits on a faint fill and edge; the active one has the highlight instead.
+            // Every pill sits on a faint fill; the active one has the highlight instead.
             base: urgent ? Theme.alpha(Theme.error, 0.16) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
-            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.16)
+            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
             border.width: 1
             hoverTint: Qt.rgba(1, 1, 1, active ? 0 : 0.08)
             onClicked: {
