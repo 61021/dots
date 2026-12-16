@@ -209,7 +209,13 @@ Singleton {
     function icon(e: var): var {
         if (!e || !e.n) return { name: "bell", path: "", photo: false };
         if (e.app === "battery") return { name: "battery-warning", path: "", photo: false };
-        if (e.n.image !== "") return { name: "", path: e.n.image, photo: true };
+        // `notify-send -i <name>` arrives as a theme icon here; one the theme lacks
+        // would draw Qt's missing-image square, so it falls through to the app icon.
+        const img = e.n.image;
+        if (img.startsWith("image://icon/")) {
+            const p = Quickshell.iconPath(img.slice(13), true);
+            if (p !== "") return { name: "", path: p, photo: false };
+        } else if (img !== "") return { name: "", path: img, photo: true };
         const ic = e.n.appIcon;
         if (ic.startsWith("/") || ic.startsWith("file:")) return { name: "", path: ic, photo: false };
         if (ic !== "") {
