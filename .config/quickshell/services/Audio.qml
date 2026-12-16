@@ -48,7 +48,9 @@ Singleton {
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
     readonly property bool micMuted: source && source.audio ? source.audio.muted : false
     readonly property real micVolume: source && source.audio ? source.audio.volume : 0
-    readonly property string icon: muted || !sink ? "speaker-x" : percent >= 66 ? "speaker-high" : percent > 0 ? "speaker-low" : "speaker-none"
+    // Earphones, headphones and headsets (USB, Bluetooth or the headphone jack) show as such.
+    readonly property bool onHeadphones: sinks.some(s => s.active && s.icon === "bt-headphones")
+    readonly property string icon: muted || !sink ? "speaker-x" : onHeadphones ? "bt-headphones" : percent >= 66 ? "speaker-high" : percent > 0 ? "speaker-low" : "speaker-none"
 
     property var sinks: []       // [{name, label, icon, active}]
     property var sources: []     // [{name, label, active}], real inputs only
