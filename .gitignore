@@ -48,6 +48,7 @@ stuff/*
 !.config/rofi
 !.config/udiskie
 !.config/user-dirs.dirs
+!.config/wireplumber
 !.config/xsettingsd
 !.config/snappy-switcher
 !.config/quickshell
