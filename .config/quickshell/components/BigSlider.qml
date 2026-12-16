@@ -13,6 +13,7 @@ Item {
     property string iconPath: ""     // an app icon instead of a named one
     property string label: ""        // a name after the icon (an app, a microphone)
     property bool iconTappable: false
+    property bool showValue: inset    // the level in numbers at the right end
     property bool inset: false   // inside a menu card: one step lighter, the rows' radius
     readonly property bool dragging: area.pressed
 
@@ -54,9 +55,10 @@ Item {
         color: root.inset ? (area.containsMouse || area.pressed ? "#313131" : Theme.bg2) : (area.containsMouse || area.pressed ? "#232323" : Theme.bg1)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
+    // Inside a menu the icon and name sit on the rows' own columns.
     Icon {
         id: glyph
-        x: 17
+        x: root.inset ? 9 : 17
         anchors.verticalCenter: parent.verticalCenter
         visible: root.icon !== "" || root.iconPath !== ""
         name: root.icon
@@ -64,11 +66,20 @@ Item {
         size: 18
     }
     T {
-        x: 17 + 18 + 11
-        width: parent.width - x - 14
+        x: root.inset ? 38 : 46
+        width: parent.width - x - (root.showValue ? 56 : 14)
         anchors.verticalCenter: parent.verticalCenter
         visible: root.label !== ""
         text: root.label
+    }
+    T {
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.showValue
+        text: Math.round(root.shown * 100) + "%"
+        color: Theme.fg1
+        tnum: true
     }
     Ring {}
     MouseArea {
@@ -94,7 +105,7 @@ Item {
     // The icon mutes: a click there never moves the level.
     MouseArea {
         x: 0
-        width: 44
+        width: root.inset ? 32 : 44
         height: parent.height
         visible: root.iconTappable
         cursorShape: Qt.PointingHandCursor

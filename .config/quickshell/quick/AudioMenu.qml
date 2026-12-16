@@ -25,6 +25,7 @@ MenuCard {
         visible: Audio.source !== null
         inset: true
         icon: Audio.micMuted ? "microphone-slash" : "microphone"
+        label: Audio.micMuted ? "Microphone muted" : "Microphone"
         iconTappable: true
         value: Audio.micMuted ? 0 : Math.min(1, Audio.micVolume)
         onMoved: v => Audio.setMicVolume(v)
@@ -54,7 +55,7 @@ MenuCard {
                 width: parent.width
                 inset: true
                 iconPath: Audio.appIcon(app.modelData)
-                label: Audio.appName(app.modelData)
+                label: Audio.appName(app.modelData) + (app.modelData.audio && app.modelData.audio.muted ? " muted" : "")
                 iconTappable: true
                 opacity: app.modelData.audio && app.modelData.audio.muted ? 0.55 : 1
                 value: app.modelData.audio && !app.modelData.audio.muted ? Math.min(1, app.modelData.audio.volume) : 0

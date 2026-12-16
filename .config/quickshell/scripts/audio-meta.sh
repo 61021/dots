@@ -21,8 +21,9 @@ state() {
        | ([.ports[]? | select(.name == $s.active_port) | .description][0]) as $port
        | (.name | startswith("bluez")) as $bt
        | {name,
-          label: (if $bt or $port == null then .description else $port end),
-          icon: (if $bt or (($s.active_port // "") | test("headphone")) then "bt-headphones"
+          label: (if (.name | test("^alsa_output\\.pci")) and $port != null then $port
+                  else (.description | sub(" (Analog|Digital|Pro) .*$"; "")) end),
+          icon: (if $bt or (.name | test("usb")) or (($s.active_port // "") | test("headphone")) then "bt-headphones"
                  elif (($s.active_port // "") | test("hdmi")) then "monitor"
                  else "speaker-high" end),
           active: (.name == $d)}],
