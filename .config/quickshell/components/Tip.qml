@@ -23,12 +23,20 @@ Item {
     }
     Timer {
         id: delay
-        interval: 500
+        interval: Ui.tipWarm ? 0 : 500
         running: root.hovered && root.text !== "" && !root.block
-        onTriggered: loader.active = true
+        onTriggered: {
+            loader.active = true;
+            Ui.tipWarm = true;
+            Ui.tipCool.stop();
+        }
     }
-    onHoveredChanged: if (!hovered) loader.active = false
-    onBlockChanged: if (block) loader.active = false
+    function hide(): void {
+        if (loader.active) Ui.tipCool.restart();
+        loader.active = false;
+    }
+    onHoveredChanged: if (!hovered) hide()
+    onBlockChanged: if (block) hide()
 
     LazyLoader {
         id: loader
