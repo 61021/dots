@@ -1,0 +1,12 @@
+[Unit]
+Description=Plugged-in headphones take over sound and mic (kw-headset)
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+ExecStart=%h/.local/bin/kw-headset
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

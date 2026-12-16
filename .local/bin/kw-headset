@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Plugging in headphones or a headset (USB-C, Bluetooth) makes them the sound output and, when they
+# have one, the mic, like Windows and macOS. Unplugging pauses players; WirePlumber falls back to
+# the previous output and the laptop mic on its own, and EasyEffects follows the default.
+set -uo pipefail
+
+# Wired sinks say what they are through device.form_factor; Bluetooth audio sinks are always worn.
+wearable='.properties["device.form_factor"] as $f
+  | ($f == "headset" or $f == "headphone" or $f == "hands-free" or $f == "handsfree"
+     or (.name | startswith("bluez_output.")))'
+
+worn() {
+  pactl -f json list sinks 2>/dev/null | jq -r ".[] | select($wearable) | .name"
+}
+
+switch_to() {
+  local sink=$1 device src
+  pactl set-default-sink "$sink"
+  # The mic on the same device: alsa_output.usb-X.analog-stereo -> alsa_input.usb-X.*,
+  # bluez_output.MAC.1 -> bluez_input.MAC.*
+  device=${sink#*_output.}
+  device=${device%.*}
+  src=$(pactl list short sources | awk -v d="$device" '$2 !~ /\.monitor$/ && index($2, d) {print $2; exit}')
+  [[ -n $src ]] && pactl set-default-source "$src"
+  echo "kw-headset: output $sink, mic ${src:-unchanged}"
+}
+
+declare -A seen=()
+for s in $(worn); do seen[$s]=1; done
+
+pactl subscribe | while read -r line; do
+  [[ $line == *"on sink #"* ]] || continue
+  sleep 1
+  declare -A now=()
+  for s in $(worn); do
+    now[$s]=1
+    [[ -n ${seen[$s]:-} ]] || switch_to "$s"
+  done
+  for s in "${!seen[@]}"; do
+    # Pulled out: pause before the fallback output plays it out loud, like a phone does.
+    [[ -n ${now[$s]:-} ]] || { playerctl -a pause 2>/dev/null; echo "kw-headset: $s unplugged, paused players"; }
+  done
+  seen=()
+  for s in "${!now[@]}"; do seen[$s]=1; done
+  unset now
+done
