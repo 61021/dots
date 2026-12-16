@@ -78,7 +78,7 @@ PopCard {
                 hoverTint: "transparent"
                 pressTint: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
-                border.color: open ? Qt.rgba(1, 1, 1, 0.22) : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.borderSoft
+                border.color: open ? Qt.rgba(1, 1, 1, 0.22) : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.edge
                 lit: open
                 onClicked: Ui.setView("power")
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -235,7 +235,7 @@ PopCard {
                 radius: 14
                 readonly property bool open: Ui.view === "audio"
                 border.width: 1
-                border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.borderSoft
+                border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.edge
                 hoverTint: Qt.rgba(1, 1, 1, 0.05)
                 tip: "Sound output"
                 lit: open

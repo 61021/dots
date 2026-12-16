@@ -32,7 +32,7 @@ Dimmable {
         radius: 14
         color: root.on ? Theme.alpha(Theme.success, 0.1) : Theme.bg1
         border.width: 1
-        border.color: root.open ? (root.on ? Theme.alpha(Theme.success, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(Theme.success, 0.3) : Theme.borderSoft
+        border.color: root.open ? (root.on ? Theme.alpha(Theme.success, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(Theme.success, 0.3) : Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Behavior on border.color { ColorAnimation { duration: Theme.fast } }
     }
@@ -168,7 +168,7 @@ Dimmable {
         Rectangle {
             width: 1
             height: parent.height
-            color: root.on ? Theme.alpha(Theme.success, 0.25) : Theme.borderSoft
+            color: root.on ? Theme.alpha(Theme.success, 0.25) : Theme.edge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
         Icon {

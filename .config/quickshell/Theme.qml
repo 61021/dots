@@ -12,6 +12,8 @@ Singleton {
     readonly property color fg1: "#a1a1a1"
     readonly property color fgHi: "#fafafa"
     readonly property color borderSoft: Qt.rgba(1, 1, 1, 0.08)
+    // The resting edge of the controls on the Quick settings card.
+    readonly property color edge: Qt.rgba(1, 1, 1, 0.12)
     readonly property color borderHard: Qt.rgba(1, 1, 1, 0.2)
     readonly property color accent: "#fafafa"
     readonly property color success: "#00d492"

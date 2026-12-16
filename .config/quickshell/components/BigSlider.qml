@@ -42,7 +42,7 @@ Item {
         radius: root.r
         color: root.inset ? (area.containsMouse || area.pressed ? "#0b0b0b" : "#0e0e0e") : area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
         border.width: root.inset ? 0 : 1
-        border.color: Theme.borderSoft
+        border.color: Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     Rectangle {
