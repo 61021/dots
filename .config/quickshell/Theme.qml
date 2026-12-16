@@ -20,7 +20,7 @@ Singleton {
     readonly property color warning: "#ffd230"
     readonly property color error: "#ff6467"
 
-    readonly property string font: "Figtree"
+    readonly property string font: "IBM Plex Sans"
 
     // Hover and small state fades: seen tens of times a day, so kept at 150.
     readonly property int fast: 150
