@@ -113,8 +113,8 @@ Rectangle {
             height: root.pillH
             radius: 8
             // Every pill sits on a faint fill and edge; the active one has the highlight instead.
-            base: urgent ? Theme.alpha(Theme.error, 0.16) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.04)
-            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : active ? "transparent" : Theme.borderSoft
+            base: urgent ? Theme.alpha(Theme.error, 0.16) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
+            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.16)
             border.width: 1
             hoverTint: Qt.rgba(1, 1, 1, active ? 0 : 0.08)
             onClicked: {
@@ -134,7 +134,7 @@ Rectangle {
                         required property string modelData
                         path: modelData
                         size: 16
-                        opacity: pill.active || pill.urgent ? 1 : 0.8
+                        opacity: pill.active || pill.urgent ? 1 : 0.4
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     }
                 }
