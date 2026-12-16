@@ -235,7 +235,7 @@ PopCard {
                 radius: 14
                 readonly property bool open: Ui.view === "audio"
                 border.width: 1
-                border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.edge
+                border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.borderSoft
                 hoverTint: Qt.rgba(1, 1, 1, 0.05)
                 tip: "Sound output"
                 lit: open

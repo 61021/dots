@@ -17,8 +17,6 @@ Singleton {
     readonly property color success: "#00d492"
     readonly property color warning: "#ffd230"
     readonly property color error: "#ff6467"
-    // The soft hairline as it reads over bg1 (an off toggle's edge).
-    readonly property color edge: "#2a2a2a"
 
     readonly property string font: "Figtree"
 
