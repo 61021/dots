@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Streams what the shell's own PipeWire binding can't tell it, one JSON object
-# per change: {"sinks":[{"name","label","icon","active"}],"mic_app":""}.
+# per change: {"sinks":[{"name","label","icon","active"}],"sources":[{"name","label","active"}],"mic_app":""}.
 # sinks: the outputs worth picking, labelled by their active port ("Speakers",
 # "HDMI / DisplayPort") or, for Bluetooth and virtual ones, the device's name;
 # EasyEffects' own sink is plumbing and left out. mic_app: an app recording
@@ -11,9 +11,11 @@ set -u
 state() {
   local def monitors
   def=$(pactl get-default-sink 2>/dev/null)
+  defsrc=$(pactl get-default-source 2>/dev/null)
   monitors=$(pactl -f json list sources 2>/dev/null | jq -c '[.[] | select(.monitor_source != "") | .index]' 2>/dev/null)
-  jq -cn --arg d "$def" --argjson mon "${monitors:-[]}" \
+  jq -cn --arg d "$def" --arg ds "$defsrc" --argjson mon "${monitors:-[]}" \
     --argjson sinks "$(pactl -f json list sinks 2>/dev/null || echo '[]')" \
+    --argjson srcs "$(pactl -f json list sources 2>/dev/null || echo '[]')" \
     --argjson outs "$(pactl -f json list source-outputs 2>/dev/null || echo '[]')" '
     {sinks: [$sinks[] | select(.name != "easyeffects_sink") | . as $s
        | ([.ports[]? | select(.name == $s.active_port) | .description][0]) as $port
@@ -24,6 +26,12 @@ state() {
                  elif (($s.active_port // "") | test("hdmi")) then "monitor"
                  else "speaker-high" end),
           active: (.name == $d)}],
+     sources: [$srcs[] | select(.monitor_source == "" and .name != "easyeffects_source") | . as $s
+       | ([.ports[]? | select(.name == $s.active_port) | .description][0]) as $port
+       | {name,
+          label: (if (.name | test("^alsa_input\\.pci")) and $port != null then $port
+                  else (.description | sub(" (Analog|Digital|Pro) .*$"; "")) end),
+          active: (.name == $ds)}],
      mic_app: ([$outs[] | select(.source as $x | $mon | index($x) | not)
        | (.properties["application.name"] // .properties["node.name"] // "An app")
        | select(test("easyeffects|pavucontrol|PulseAudio Volume Control"; "i") | not)][0] // "")}' 2>/dev/null

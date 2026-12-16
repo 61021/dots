@@ -79,7 +79,6 @@ PopCard {
                 pressTint: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
                 border.color: open ? Qt.rgba(1, 1, 1, 0.22) : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.borderSoft
-                tip: "Lock, suspend, restart or power off"
                 lit: open
                 onClicked: Ui.setView("power")
                 Behavior on color { ColorAnimation { duration: Theme.fast } }

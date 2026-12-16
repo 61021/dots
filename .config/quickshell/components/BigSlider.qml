@@ -10,10 +10,14 @@ Item {
     property real value: 0
     property real from: 0
     property string icon: ""
+    property string iconPath: ""     // an app icon instead of a named one
+    property string label: ""        // a name after the icon (an app, a microphone)
+    property bool iconTappable: false
     property bool inset: false   // inside a menu card: one step lighter, the rows' radius
     readonly property bool dragging: area.pressed
 
     signal moved(real v)
+    signal iconClicked
 
     readonly property real r: inset ? 10 : 14
     property real dragValue: 0
@@ -51,11 +55,20 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     Icon {
+        id: glyph
         x: 17
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.icon !== ""
+        visible: root.icon !== "" || root.iconPath !== ""
         name: root.icon
+        path: root.iconPath
         size: 18
+    }
+    T {
+        x: 17 + 18 + 11
+        width: parent.width - x - 14
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.label !== ""
+        text: root.label
     }
     Ring {}
     MouseArea {
@@ -77,5 +90,14 @@ Item {
             root.moved(root.dragValue);
         }
         onWheel: wheel => root.moved(Math.max(root.from, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+    }
+    // The icon mutes: a click there never moves the level.
+    MouseArea {
+        x: 0
+        width: 44
+        height: parent.height
+        visible: root.iconTappable
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.iconClicked()
     }
 }
