@@ -142,8 +142,8 @@ Rectangle {
             Rectangle {
                 anchors.centerIn: parent
                 visible: pill.w.icons.length === 0
-                width: 14
-                height: 10
+                width: 16
+                height: 12
                 radius: 3
                 color: "transparent"
                 border.width: 1
