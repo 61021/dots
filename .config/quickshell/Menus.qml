@@ -34,6 +34,9 @@ PanelWindow {
 
     screen: Ui.screen
     visible: mapped
+    // While a menu fades out the layer stays up; clicks pass through it at once.
+    mask: want ? null : closing
+    Region { id: closing }
     anchors {
         top: true
         bottom: true
