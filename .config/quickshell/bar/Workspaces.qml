@@ -138,12 +138,17 @@ Rectangle {
                     }
                 }
             }
-            T {
+            // An empty workspace: a small hollow screen where the icons would sit.
+            Rectangle {
                 anchors.centerIn: parent
                 visible: pill.w.icons.length === 0
-                text: "·"
-                font.styleName: "Bold"
-                color: pill.active ? Theme.accent : Theme.fg1
+                width: 14
+                height: 10
+                radius: 3
+                color: "transparent"
+                border.width: 1.5
+                border.color: pill.active ? Theme.accent : Theme.fg1
+                opacity: pill.active ? 1 : 0.55
             }
         }
 
