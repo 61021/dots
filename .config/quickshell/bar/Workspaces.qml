@@ -114,7 +114,7 @@ Rectangle {
             radius: 8
             // An empty workspace is a plain filled pill; the active one already has the highlight.
             base: urgent ? Theme.alpha(Theme.error, 0.16) : w.icons.length === 0 && !active ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
+            border.color: urgent ? Theme.alpha(Theme.error, 0.35) : w.icons.length === 0 && !active ? Theme.edge : "transparent"
             border.width: 1
             hoverTint: Qt.rgba(1, 1, 1, active ? 0 : 0.08)
             onClicked: {
