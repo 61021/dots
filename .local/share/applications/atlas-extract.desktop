@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Extract with Atlas
+Comment=Extract beside the archive and open it in Atlas
+Exec=atlas-extract %f
+Icon=atlas
+Terminal=false
+NoDisplay=true
+MimeType=application/zip;application/x-tar;application/gzip;application/x-gzip;application/x-compressed-tar;application/x-bzip2;application/x-bzip2-compressed-tar;application/x-xz;application/x-xz-compressed-tar;application/zstd;application/x-zstd-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar;

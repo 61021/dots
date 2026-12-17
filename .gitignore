@@ -67,6 +67,7 @@ stuff/*
 !.local/bin/kw_pad_osk.py
 !.local/bin/clear-execstack
 !.local/bin/atlas-filemanager1
+!.local/bin/atlas-extract
 
 # ── .local/share/sounds/kw (my own UI sounds; themes come from packages) ─
 !.local/share
@@ -80,6 +81,7 @@ stuff/*
 !.local/share/applications
 .local/share/applications/*
 !.local/share/applications/atlas.desktop
+!.local/share/applications/atlas-extract.desktop
 !.local/share/dbus-1
 .local/share/dbus-1/*
 !.local/share/dbus-1/services

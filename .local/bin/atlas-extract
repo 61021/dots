@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Double-click handler for archives: extract beside the archive, then open the result in Atlas.
+# Never overwrites: the target gets " (2)", " (3)"... A lone top-level entry is lifted out so
+# foo.zip holding foo/ gives foo/, not foo/foo/.
+set -u
+archive=$(realpath -- "$1") || exit 1
+dir=$(dirname -- "$archive")
+name=$(basename -- "$archive")
+
+fail() { notify-send -a Atlas -i dialog-error "Couldn't extract $name" "$1"; exit 1; }
+
+stem=$name
+for ext in .tar.gz .tar.bz2 .tar.xz .tar.zst .tar.lz4 .tgz .tbz2 .txz .tzst .tar .zip .7z .rar .gz .bz2 .xz .zst; do
+    lower=${stem,,}
+    if [[ $lower == *"$ext" ]]; then stem=${stem:0:${#stem}-${#ext}}; break; fi
+done
+[ -n "$stem" ] || stem=$name
+
+# unique NAME [file]: a free path for NAME in $dir; with "file", the number goes before the extension.
+unique() {
+    local p="$dir/$1" base=$1 ext="" n=2
+    if [ "${2:-}" = file ] && [[ $1 == ?*.* ]]; then base=${1%.*} ext=.${1##*.}; fi
+    while [ -e "$p" ]; do p="$dir/$base ($n)$ext"; n=$((n + 1)); done
+    printf '%s' "$p"
+}
+
+[ -w "$dir" ] || fail "No write access to $dir."
+tmp=$(mktemp -d -p "$dir" ".atlas-extract.XXXXXX") || fail "Couldn't create a folder in $dir."
+chmod "$(printf %o $((0777 & ~$(umask))))" "$tmp"
+trap 'rm -rf -- "$tmp"' EXIT
+
+size=$(stat -c %s -- "$archive")
+[ "$size" -gt $((200 * 1024 * 1024)) ] && notify-send -a Atlas -i package-x-generic "Extracting $name" "$(numfmt --to=iec "$size"), this can take a while."
+
+case ${name,,} in
+    *.tar | *.tar.* | *.tgz | *.tbz2 | *.txz | *.tzst)
+        err=$(bsdtar -xf "$archive" -C "$tmp" 2>&1) ;;
+    *)
+        # -p with no value: an encrypted archive fails instead of waiting for a password on stdin.
+        err=$(7z x -y -p -bso0 -bsp0 -o"$tmp" -- "$archive" </dev/null 2>&1) ;;
+esac
+status=$?
+if [ $status -ne 0 ]; then
+    grep -q -i 'password' <<<"$err" && fail "It's password-protected."
+    fail "$(tail -n 2 <<<"$err")"
+fi
+
+shopt -s nullglob dotglob
+entries=("$tmp"/*)
+case ${#entries[@]} in
+    0) fail "The archive is empty." ;;
+    1) only=${entries[0]}
+       target=$(unique "$(basename -- "$only")" "$([ -f "$only" ] && echo file)")
+       mv -- "$only" "$target" ;;
+    *) target=$(unique "$stem")
+       mv -T -- "$tmp" "$target" && trap - EXIT ;;
+esac
+
+# A lone file opens its folder; a folder opens itself.
+[ -d "$target" ] && open=$target || open=$dir
+gtk-launch atlas "$open"
