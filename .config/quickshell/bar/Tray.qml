@@ -7,7 +7,7 @@ import qs.components
 // Status notifier icons. Left click activates; right click opens the app's menu
 // as a card under the icon (bar/TrayMenu.qml).
 Row {
-    spacing: 14
+    spacing: 15
     leftPadding: 4
     rightPadding: 4
 

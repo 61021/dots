@@ -10,7 +10,7 @@ Btn {
     id: root
 
     // The bar's right end: flat on the divider, rounded into the card's corner.
-    implicitWidth: row.implicitWidth + 24
+    implicitWidth: row.implicitWidth + 27
     implicitHeight: 34
     radius: 11
     topLeftRadius: 0
@@ -34,7 +34,9 @@ Btn {
 
     Row {
         id: row
-        anchors.centerIn: parent
+        // 15 from the divider matches the tray's room on the other side; 12 to the card's end.
+        x: 15
+        anchors.verticalCenter: parent.verticalCenter
         spacing: 13
 
         // Every connected Bluetooth device and external drive.

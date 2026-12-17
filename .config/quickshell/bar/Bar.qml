@@ -55,7 +55,7 @@ PanelWindow {
 
             Tray {
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 7   // tray glyphs sit ~3px inside their box: 10px to the divider by eye
+                rightPadding: 13   // tray glyphs sit ~2px inside their box: 14.5px of air to the divider, same as after it
             }
 
             // GNOME's privacy indicators: lit only while something watches or listens.
