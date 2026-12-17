@@ -58,7 +58,7 @@ PanelWindow {
             Tray {
                 id: tray
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 4 + 6
+                rightPadding: 7   // tray glyphs sit ~3px inside their box: 10px to the line by eye
             }
 
             // Sets the apps' tray apart from the system's own status.
