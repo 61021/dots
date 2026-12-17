@@ -134,16 +134,17 @@ Btn {
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: Power.present ? 19 + inset : plug.width
+            width: Power.present ? 13.5 + inset : plug.width
             height: 16
             Icon { id: plug; visible: !Power.present; name: "plug" }
             Rectangle {
                 visible: Power.present
-                x: parent.inset; y: 3; width: 19; height: 10; radius: 3
+                // Phosphor's battery at 16 px: 13.5 x 9 outside, corner 1.5, 1 px line.
+                x: parent.inset; y: 3.5; width: 13.5; height: 9; radius: 1.5
                 color: "transparent"; border.width: 1; border.color: Theme.fg0
                 Rectangle {
-                    x: 2; y: 2; height: 6; radius: 1.5
-                    width: 15 * Math.max(0, Power.percent) / 100
+                    x: 2; y: 2; height: 5; radius: 0.5
+                    width: 9.5 * Math.max(0, Power.percent) / 100
                     color: root.tint(Power.level)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
