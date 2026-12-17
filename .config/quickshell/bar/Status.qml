@@ -101,7 +101,7 @@ Btn {
                 id: vol
                 property real level: Audio.muted ? 0 : Audio.percent
                 // Negative: the speaker glyph sits left in its box, so the bars tuck into its empty right side.
-                spacing: -3
+                spacing: -1
                 Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
@@ -111,9 +111,9 @@ Btn {
                     Rectangle {
                         required property int index
                         y: Math.round((spk.height - height) / 2)
-                        width: 3
+                        width: 2
                         height: 5 + index * 3
-                        radius: 1.5
+                        radius: 1
                         color: (index < 3 ? vol.level > index * 33 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                     }
