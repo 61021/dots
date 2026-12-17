@@ -5,7 +5,7 @@ import qs.services
 
 // GNOME's system menu button: every status icon in one button that opens Quick
 // settings (lit while open). Scroll changes the volume, middle-click mutes,
-// right-click opens the mixer. Glyphs keep their values in tooltips.
+// right-click opens the mixer. Volume and battery show their numbers; other glyphs keep theirs in tooltips.
 Btn {
     id: root
 
@@ -92,9 +92,17 @@ Btn {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
-        Icon {
-            name: Audio.icon
-            Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
+        // The level as a number, like the battery beside it: the glyph alone can't say how loud.
+        Row {
+            spacing: 6
+            Icon { name: Audio.icon; anchors.verticalCenter: parent.verticalCenter }
+            T {
+                visible: !Audio.muted
+                text: Audio.percent + "%"
+                font.styleName: "Medium"
+                font.letterSpacing: 0.2
+                tnum: true
+            }
         }
         Row {
             spacing: 6
