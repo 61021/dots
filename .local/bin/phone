@@ -158,9 +158,13 @@ def toast(summary: str, body: str, on_click=None) -> None:
 
 
 def copy_image(path: Path) -> None:
-    mime = 'image/png' if path.suffix.lower() == '.png' else 'image/jpeg'
-    with open(path, 'rb') as f:
-        subprocess.run(['wl-copy', '--type', mime], stdin=f)
+    """As PNG: Samsung saves JPEGs, and most apps only paste image/png."""
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    with Image.open(path) as im:
+        im.save(buf, 'PNG', compress_level=1)
+    subprocess.run(['wl-copy', '--type', 'image/png'], input=buf.getvalue())
 
 
 def open_path(path: Path) -> None:
@@ -197,7 +201,8 @@ def watch_events() -> None:
             if since is None:
                 latest = api('GET', '/events?events=ItemFinished&limit=1&timeout=0', timeout=10) or []
                 since = latest[-1]['id'] if latest else 0
-            evs = api('GET', f'/events?events=ItemFinished&since={since}&timeout=4', timeout=15) or []
+            wait = 1 if pending else 30
+            evs = api('GET', f'/events?events=ItemFinished&since={since}&timeout={wait}', timeout=wait + 10) or []
         except Exception:  # Syncthing stopping mid-poll cuts the response short
             since = None
             time.sleep(3)
@@ -208,7 +213,7 @@ def watch_events() -> None:
             if d.get('type') == 'file' and d.get('action') == 'update' and not d.get('error'):
                 pending.append((d['folder'], d['item']))
                 last = time.time()
-        if pending and time.time() - last >= 3:
+        if pending and time.time() - last >= 1:
             announce(pending)
             pending = []
 
