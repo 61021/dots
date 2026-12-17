@@ -105,7 +105,7 @@ Btn {
                 id: vol
                 property real level: Audio.muted ? 0 : Audio.percent
                 // Negative: the speaker glyph sits left in its box, so the bars tuck into its empty right side.
-                spacing: -1
+                spacing: -2
                 Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
@@ -115,9 +115,9 @@ Btn {
                     Rectangle {
                         required property int index
                         y: Math.round((spk.height - height) / 2)
-                        width: 2
+                        width: 1
                         height: 6 + index * 2
-                        radius: 1
+                        radius: 0.5
                         color: (index < 2 ? vol.level > index * 50 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                     }
@@ -126,17 +126,28 @@ Btn {
             }
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
-        Row {
+        // The battery as a gauge like the volume bars: an outline filled to the charge, tinted
+        // green while charging and amber or red when low; the number lives in the tooltip.
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-            Icon { name: Power.icon; anchors.verticalCenter: parent.verticalCenter }
-            T {
-                text: Power.label
-                color: root.tint(Power.level)
-                font.styleName: "Medium"
-                font.letterSpacing: 0.2
-                tnum: true
-                Behavior on color { ColorAnimation { duration: Theme.fast } }
+            width: Power.present ? 22 : plug.width
+            height: 16
+            Icon { id: plug; visible: !Power.present; name: "plug" }
+            Rectangle {
+                visible: Power.present
+                y: 3; width: 19; height: 10; radius: 3
+                color: "transparent"; border.width: 1; border.color: Theme.fg0
+                Rectangle {
+                    x: 2; y: 2; height: 6; radius: 1.5
+                    width: 15 * Math.max(0, Power.percent) / 100
+                    color: root.tint(Power.level)
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                }
+            }
+            Rectangle { visible: Power.present; x: 20; y: 6.5; width: 1.5; height: 3; radius: 0.75; color: Theme.fg0 }
+            Tip {
+                text: Power.present ? "Battery " + Power.percent + "%" + (Power.status ? ", " + Power.status.toLowerCase() : "") + (Power.time ? ", " + Power.time : "") : Power.status
+                block: root.pressed || root.lit
             }
         }
     }
