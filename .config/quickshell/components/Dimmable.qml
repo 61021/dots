@@ -14,7 +14,7 @@ Item {
     property real dim: dimmed ? 1 : 0
     Behavior on dim {
         id: fade
-        NumberAnimation { duration: fade.targetValue > 0 ? Theme.fast : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: fade.targetValue > 0 ? Theme.fast : Ui.popup === "" ? 0 : Theme.menuOut; easing.type: Easing.OutCubic }
     }
 
     Item {
