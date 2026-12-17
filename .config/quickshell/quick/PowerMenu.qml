@@ -3,7 +3,7 @@ import Quickshell
 import qs
 import qs.components
 
-// Lock, suspend, Away mode, and Restart / Power off behind a second click:
+// Lock, sleep, Away mode, and Restart / Power off behind a second click:
 // the first one arms the row for three seconds.
 MenuCard {
     id: root
@@ -43,7 +43,7 @@ MenuCard {
     }
     MenuRow {
         icon: "moon-stars"
-        label: "Suspend"
+        label: "Sleep"
         onClicked: {
             Ui.close();
             Quickshell.execDetached(["sh", "-c", "systemctl suspend-then-hibernate || systemctl suspend"]);
