@@ -1,9 +1,9 @@
-# USB drives and SD cards mount on plug-in, with an "Open" button that opens Thunar.
+# USB drives and SD cards mount on plug-in, with an "Open" button that opens Atlas.
 program_options:
   tray: false
   automount: true
   notify: true
-  file_manager: thunar
+  file_manager: gtk-launch atlas
 notifications:
   timeout: 4
   device_mounted: 6

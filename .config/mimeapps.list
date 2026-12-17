@@ -25,6 +25,20 @@ x-scheme-handler/claude=com.anthropic.Claude.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
 inode/directory=atlas.desktop
+application/zip=atlas.desktop
+application/x-tar=atlas.desktop
+application/gzip=atlas.desktop
+application/x-gzip=atlas.desktop
+application/x-compressed-tar=atlas.desktop
+application/x-bzip2=atlas.desktop
+application/x-bzip2-compressed-tar=atlas.desktop
+application/x-xz=atlas.desktop
+application/x-xz-compressed-tar=atlas.desktop
+application/zstd=atlas.desktop
+application/x-zstd-compressed-tar=atlas.desktop
+application/x-7z-compressed=atlas.desktop
+application/vnd.rar=atlas.desktop
+application/x-rar=atlas.desktop
 
 [Added Associations]
 image/jpeg=org.gnome.eog.desktop;org.gnome.Loupe.desktop;feh.desktop;
