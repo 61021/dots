@@ -360,21 +360,45 @@ def cmd_pair() -> None:
     sys.exit('No phone showed up. Same network? Try again.')
 
 
+def kde_battery() -> tuple[bool, int, bool]:
+    """(reachable, charge or -1, charging) from KDE Connect, never starting its daemon."""
+    def bus(*args: str):
+        r = subprocess.run(['busctl', '--user', '--auto-start=no', '--json=short', *args],
+                           capture_output=True, text=True, timeout=5)
+        return json.loads(r.stdout)['data'] if r.returncode == 0 else None
+    try:
+        ids = bus('call', 'org.kde.kdeconnect', '/modules/kdeconnect', 'org.kde.kdeconnect.daemon', 'devices', 'bb', 'true', 'true')
+        if not ids or not ids[0]:
+            return False, -1, False
+        path = f'/modules/kdeconnect/devices/{ids[0][0]}/battery'
+        charge = bus('get-property', 'org.kde.kdeconnect', path, 'org.kde.kdeconnect.device.battery', 'charge')
+        charging = bus('get-property', 'org.kde.kdeconnect', path, 'org.kde.kdeconnect.device.battery', 'isCharging')
+        return True, charge if isinstance(charge, int) else -1, bool(charging)
+    except Exception:
+        return False, -1, False
+
+
 def phone_state() -> dict:
-    state = {'connected': False, 'syncing': False, 'files': 0, 'name': 'Phone'}
-    pid = phone_id()
-    if not pid or not running():
-        return state
-    c = api('GET', '/system/connections')['connections'].get(pid, {})
-    state['connected'] = bool(c.get('connected'))
-    state['name'] = (api('GET', f'/config/devices/{pid}') or {}).get('name') or 'Phone'
-    for f in FOLDERS:
-        st = api('GET', f"/db/status?folder={f['id']}")
-        comp = api('GET', f"/db/completion?folder={f['id']}&device={pid}")
-        state['files'] += st.get('needFiles', 0) + comp.get('needItems', 0)
-        if st.get('state') in ('syncing', 'sync-preparing'):
-            state['syncing'] = True
-    state['syncing'] = state['connected'] and (state['syncing'] or state['files'] > 0)
+    """The bar's view: here if Syncthing or KDE Connect has the phone; syncing is Syncthing's alone."""
+    state = {'connected': False, 'synced': False, 'syncing': False, 'files': 0, 'name': 'Phone',
+             'battery': -1, 'charging': False}
+    try:
+        pid = phone_id()
+        if pid and running():
+            c = api('GET', '/system/connections')['connections'].get(pid, {})
+            state['synced'] = bool(c.get('connected'))
+            state['name'] = (api('GET', f'/config/devices/{pid}') or {}).get('name') or 'Phone'
+            for f in FOLDERS:
+                st = api('GET', f"/db/status?folder={f['id']}")
+                comp = api('GET', f"/db/completion?folder={f['id']}&device={pid}")
+                state['files'] += st.get('needFiles', 0) + comp.get('needItems', 0)
+                if st.get('state') in ('syncing', 'sync-preparing'):
+                    state['syncing'] = True
+            state['syncing'] = state['synced'] and (state['syncing'] or state['files'] > 0)
+    except Exception:
+        state.update(synced=False, syncing=False, files=0)
+    kde, state['battery'], state['charging'] = kde_battery()
+    state['connected'] = state['synced'] or kde
     return state
 
 
@@ -386,7 +410,7 @@ def cmd_listen() -> None:
         try:
             state = phone_state()
         except Exception:
-            state, since = {'connected': False, 'syncing': False, 'files': 0, 'name': 'Phone'}, None
+            state, since = phone_state(), None
         if state != last:
             print(json.dumps(state), flush=True)
             last = state
@@ -397,7 +421,7 @@ def cmd_listen() -> None:
             if since is None:
                 latest = api('GET', f'/events?events={watched}&limit=1&timeout=0', timeout=10) or []  # ids count per filter
                 since = latest[-1]['id'] if latest else 0
-            evs = api('GET', f'/events?events={watched}&since={since}&timeout=20', timeout=30) or []
+            evs = api('GET', f'/events?events={watched}&since={since}&timeout=5', timeout=15)  # short, so KDE Connect changes show too or []
             if evs:
                 since = evs[-1]['id']
                 time.sleep(0.5)  # let a burst of index updates land in one read

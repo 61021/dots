@@ -76,7 +76,7 @@ Btn {
                 }
             }
         }
-        // The phone, while Syncthing has it connected; breathes while files move.
+        // The phone, while Syncthing or KDE Connect has it; breathes while files move.
         Icon {
             id: phoneIcon
             anchors.verticalCenter: parent.verticalCenter
@@ -90,7 +90,7 @@ Btn {
                 NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
             }
             Tip {
-                text: Sys.phone.name + (Sys.phone.syncing ? ", syncing" + (Sys.phone.files > 0 ? " " + Sys.phone.files + (Sys.phone.files === 1 ? " file" : " files") : "") : ", in sync")
+                text: Sys.phoneLine
                 block: root.pressed || root.lit
             }
         }

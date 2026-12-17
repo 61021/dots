@@ -13,7 +13,16 @@ Singleton {
     property var privacy: ({ screen: false, cam: false, cam_app: "" })
     property var drives: []   // [{disk, name, sub, mount}]
     property string warp: "disconnected"   // connected | connecting | disconnecting | disconnected
-    property var phone: ({ connected: false, syncing: false, files: 0, name: "Phone" })   // `phone listen` (Syncthing)
+    property var phone: ({ connected: false, synced: false, syncing: false, files: 0, name: "Phone", battery: -1, charging: false })   // `phone listen`: Syncthing or KDE Connect
+    // "S24 Ultra, 38%, charging, syncing 3 files"; no sync part while only KDE Connect has it.
+    readonly property string phoneLine: {
+        const p = phone;
+        const parts = [p.name];
+        if (p.battery >= 0) parts.push(p.battery + "%" + (p.charging ? ", charging" : ""));
+        if (p.syncing) parts.push("syncing" + (p.files > 0 ? " " + p.files + (p.files === 1 ? " file" : " files") : ""));
+        else if (p.synced) parts.push("in sync");
+        return parts.join(", ");
+    }
 
     Listener {
         command: [Theme.script("privacy-listen.py")]
