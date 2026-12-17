@@ -76,6 +76,13 @@ Btn {
             Tip { text: Sys.warp === "connected" ? "WARP on" : Sys.warp === "connecting" ? "WARP connecting…" : "WARP disconnecting…"; block: root.pressed || root.lit }
         }
         Icon {
+            name: "shield-check"
+            visible: Net.vpnOn || Net.vpnState === "connecting" || Net.vpnState === "disconnecting"
+            opacity: Net.vpnOn ? 1 : 0.45
+            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            Tip { text: Net.vpnOn ? "VPN on" + (Net.d.vpn.name ? ", " + Net.d.vpn.name : "") : Net.vpnState === "connecting" ? "VPN connecting…" : "VPN disconnecting…"; block: root.pressed || root.lit }
+        }
+        Icon {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
