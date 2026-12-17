@@ -24,8 +24,8 @@ Rectangle {
 
     color: base
     radius: 8
-    // A slight give under the press, about 4 px whatever the size; quick back on release.
-    scale: area.pressed && area.containsMouse ? Math.max(0.97, 1 - 8 / Math.max(width, 1)) : 1
+    // A slight give under the press, about 2 px whatever the size; quick back on release.
+    scale: area.pressed && area.containsMouse ? Math.max(0.985, 1 - 4 / Math.max(width, 1)) : 1
     Behavior on scale {
         id: give
         NumberAnimation { duration: give.targetValue < 1 ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
