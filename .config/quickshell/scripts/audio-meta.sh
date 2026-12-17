@@ -46,7 +46,8 @@ emit() {
 }
 
 emit
-pactl subscribe 2>/dev/null |
+# pactl ignores SIGPIPE, so without pdeathsig it outlives every shell reload and exhausts pipewire-pulse's client slots.
+setpriv --pdeathsig TERM pactl subscribe 2>/dev/null |
 while IFS= read -r line; do
   case "$line" in
     *" on sink #"*|*" on source #"*|*" on source-output "*|*" on server"*|*" on card "*)
