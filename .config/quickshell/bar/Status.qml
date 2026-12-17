@@ -112,7 +112,7 @@ Btn {
                         required property int index
                         y: Math.round((spk.height - height) / 2)
                         width: 2
-                        height: 5 + index * 3
+                        height: 4 + index * 2
                         radius: 1
                         color: (index < 3 ? vol.level > index * 33 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
