@@ -39,6 +39,7 @@ application/x-zstd-compressed-tar=atlas.desktop
 application/x-7z-compressed=atlas.desktop
 application/vnd.rar=atlas.desktop
 application/x-rar=atlas.desktop
+x-scheme-handler/discord-455712169795780630=discord-455712169795780630.desktop
 
 [Added Associations]
 image/jpeg=org.gnome.eog.desktop;org.gnome.Loupe.desktop;feh.desktop;
