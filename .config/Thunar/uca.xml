@@ -12,4 +12,20 @@
 	<startup-notify/>
 	<directories/>
 </action>
+<action>
+	<icon>phone</icon>
+	<name>Send to phone</name>
+	<submenu></submenu>
+	<unique-id>1797545000000000-1</unique-id>
+	<command>phone send %F</command>
+	<description>Copy into ~/Phone, which the phone mirrors</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>
