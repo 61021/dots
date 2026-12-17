@@ -42,7 +42,7 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        onClicked: Ui.view = ""
+        onPressed: Ui.view = ""
         onWheel: wheel => wheel.accepted = true
     }
 }

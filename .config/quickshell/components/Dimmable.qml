@@ -13,7 +13,7 @@ Item {
 
     property real dim: dimmed ? 1 : 0
     Behavior on dim {
-        NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: root.dimmed ? Theme.fast : 0; easing.type: Easing.OutCubic }
     }
 
     Item {
@@ -35,7 +35,7 @@ Item {
         visible: root.dimmed
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons
-        onClicked: Ui.view = ""
+        onPressed: Ui.view = ""
         onWheel: wheel => wheel.accepted = true
     }
 }

@@ -15,7 +15,7 @@ PanelWindow {
     property var target: null
     property bool mapped: false
     property bool refused: false
-    // The words stay through the fade out, after the request itself is gone.
+    // The words stay until the layer goes, after the request itself is gone.
     property string message: ""
 
     function answer(): void {
@@ -31,10 +31,9 @@ PanelWindow {
             target = Hypr.focusedScreen();
             message = flow.message;
             refused = false;
-            unmap.stop();
             mapped = true;
             field.grab();
-        } else unmap.restart();
+        } else mapped = false;
     }
     Connections {
         target: win.flow
@@ -42,11 +41,6 @@ PanelWindow {
             win.refused = true;
             field.grab();
         }
-    }
-    Timer {
-        id: unmap
-        interval: Theme.menuOut + 30
-        onTriggered: win.mapped = false
     }
 
     screen: target
@@ -68,7 +62,7 @@ PanelWindow {
         color: "black"
         opacity: card.shown ? 0.45 : 0
         Behavior on opacity {
-            NumberAnimation { duration: card.shown ? Theme.menuIn : Theme.menuOut }
+            NumberAnimation { duration: card.shown ? Theme.menuIn : 0 }
         }
         MouseArea {
             anchors.fill: parent

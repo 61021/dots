@@ -7,7 +7,7 @@ import qs.components
 
 // The keys sheet (Super+/): every bind on one grouped sheet over a dimmed
 // screen, built from the live `hyprctl binds` by scripts/keys-data.py each time
-// it opens. Any click or Escape closes it.
+// it opens. Any press or key closes it, at once.
 PanelWindow {
     id: win
 
@@ -15,17 +15,10 @@ PanelWindow {
     property bool mapped: false
     property var cols: []
 
+    // Closing is instant: the sheet goes the moment it is closed.
     onWantChanged: {
-        if (want) {
-            unmap.stop();
-            job.running = true;
-            mapped = true;
-        } else unmap.restart();
-    }
-    Timer {
-        id: unmap
-        interval: Theme.menuOut + 30
-        onTriggered: win.mapped = false
+        if (want) job.running = true;
+        mapped = want;
     }
     Process {
         id: job
@@ -59,12 +52,12 @@ PanelWindow {
             if (!event.isAutoRepeat) Ui.close();
         }
         Behavior on opacity {
-            NumberAnimation { duration: win.want ? Theme.menuIn : Theme.menuOut }
+            NumberAnimation { duration: win.want ? Theme.menuIn : 0 }
         }
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
-            onClicked: Ui.close()
+            onPressed: Ui.close()
         }
 
         Rectangle {

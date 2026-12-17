@@ -2,7 +2,7 @@ import QtQuick
 import qs
 
 // Content that unfolds in place: its height and the gap above it grow together,
-// so a folded one leaves no space behind. Children take the full width.
+// so a folded one leaves no space behind. Folding is instant. Children take the full width.
 Item {
     id: root
 
@@ -12,7 +12,7 @@ Item {
 
     property real progress: open ? 1 : 0
     Behavior on progress {
-        NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+        NumberAnimation { duration: root.open ? Theme.expand : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
     }
 
     width: parent ? parent.width : 0
