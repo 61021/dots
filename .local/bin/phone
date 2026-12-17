@@ -256,7 +256,13 @@ def cmd_status() -> None:
     elif hit:
         print(f'Trusted network: {hit[1]}')
     else:
-        print(f'Untrusted network ({where}): Syncthing stays off. `phone trust` if this is home.')
+        print(f'Untrusted network ({where}): Syncthing and KDE Connect stay off. `phone trust` if this is home.')
+    kde, battery, charging = kde_battery()
+    if kde:
+        print(f"KDE Connect: connected, battery {battery}%{' (charging)' if charging else ''}" if battery >= 0 else 'KDE Connect: connected')
+    else:
+        active = subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'kdeconnect.service']).returncode == 0
+        print('KDE Connect: running, phone not reachable' if active else 'KDE Connect: stopped')
     if not running():
         print('Syncthing: stopped')
         return
@@ -266,7 +272,7 @@ def cmd_status() -> None:
         return
     conns = api('GET', '/system/connections').get('connections', {})
     c = conns.get(pid, {})
-    print(f"Phone: {'connected at ' + c.get('address', '') if c.get('connected') else 'not connected'}")
+    print(f"Syncthing: {'connected at ' + c.get('address', '') if c.get('connected') else 'phone not connected'}")
     for f in FOLDERS:
         try:
             st = api('GET', f"/db/status?folder={f['id']}")
