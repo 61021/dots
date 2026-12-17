@@ -55,7 +55,7 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
 
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
-         "hat": (0, 0), "hat_next": 0.0}
+         "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0}
 pushes: asyncio.Queue | None = None
 
 
@@ -166,6 +166,7 @@ def release_all() -> None:
         keys.syn()
         state["alt_down"] = False
     state["hat"] = (0, 0)
+    state["held"] = 0
 
 
 def axis(dev: evdev.InputDevice, code: int, value: int) -> float:
@@ -186,7 +187,16 @@ def osk_button(code: int, value: int) -> bool:
         return False
     if value == 1:
         actions[code]()
+        # Held A (on a letter, space or backspace), B and X repeat like a held key; the rest fire once.
+        if code in (e.BTN_EAST, e.BTN_WEST) or (code == e.BTN_SOUTH and kb.repeatable()):
+            state["held"], state["held_next"] = code, time.monotonic() + REPEAT_DELAY
+    elif state["held"] == code:
+        state["held"] = 0
     return True
+
+
+def osk_repeat(code: int) -> None:
+    {e.BTN_SOUTH: kb.press, e.BTN_EAST: kb.backspace, e.BTN_WEST: kb.space}[code]()
 
 
 async def read_pad(dev: evdev.InputDevice) -> None:
@@ -249,6 +259,10 @@ async def motion() -> None:
         if state["hat"] != (0, 0) and now >= state["hat_next"]:
             dpad(*state["hat"])
             state["hat_next"] = now + REPEAT_EVERY
+        if state["held"] and kb.open and now >= state["held_next"]:
+            if state["held"] != e.BTN_SOUTH or kb.repeatable():
+                osk_repeat(state["held"])
+            state["held_next"] = now + REPEAT_EVERY
         lx = ly = rx = ry = 0.0
         for s in state["sticks"].values():
             lx += s.get(e.ABS_X, 0.0)

@@ -216,6 +216,10 @@ class Keyboard:
         self.shift = False  # one letter, like a phone keyboard
         self.send()
 
+    def repeatable(self) -> bool:
+        """A held on this key types it again and again: letters, symbols, space and backspace."""
+        return self.row >= 0 and LAYOUT[self.row][self.col]["act"] in ("", "shiftkey", "space", "backspace")
+
     def toggle_shift(self) -> None:
         self.shift = not self.shift
         self.send()
