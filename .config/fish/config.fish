@@ -37,7 +37,7 @@ if status is-interactive
   abbr -a s sudo
   abbr -a se 'sudo -E'
   abbr -a vv 'sudo -E nvim'
-  abbr -a die 'sudo shutdown -h now'
+  abbr -a die 'shutdown -h now'
   abbr -a reyeet 'sudo reboot'
   abbr -a obey sudo
   abbr -a obey_as_me 'sudo -E'
