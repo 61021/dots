@@ -10,7 +10,10 @@ from evdev import ecodes as e
 
 # hermitdave/FrequencyWords en_50k (CC-BY-SA 4.0): "word count" per line, most used first.
 WORDS_FILE = Path.home() / ".local/share/kw-pad/en_50k.txt"
+# norvig.com/ngrams count_2w.txt trimmed to "word<TAB>top three followers" (dictionary words only).
+NEXT_FILE = Path.home() / ".local/share/kw-pad/next_words.tsv"
 LEARNED_FILE = Path.home() / ".local/state/kw-pad/learned.json"
+PAIRS_FILE = Path.home() / ".local/state/kw-pad/learned_pairs.json"
 SUGGESTIONS = 3
 
 
@@ -41,6 +44,19 @@ LAYOUT = [
 KEY_CODES = sorted({key["code"] for row in LAYOUT for key in row if key["code"]} | {e.KEY_LEFTSHIFT})
 CHAR_CODES = {key["l"]: key["code"] for row in LAYOUT for key in row if len(key["l"]) == 1 and not key["act"]}
 WORD_CHAR = re.compile(r"[A-Za-z']")
+SENTENCE_END = set(".!?\n")
+
+
+def load_json(path: Path) -> dict[str, int]:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_json(path: Path, data: dict[str, int]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
 
 
 class Words:
@@ -54,32 +70,48 @@ class Words:
         except (OSError, ValueError):
             pass
         self.sorted = sorted(self.count)
+        self.starters = sorted(self.count, key=lambda w: -self.count[w])[:SUGGESTIONS]
+        self.next: dict[str, list[str]] = {}
         try:
-            self.learned: dict[str, int] = json.loads(LEARNED_FILE.read_text())
-        except (OSError, ValueError):
-            self.learned = {}
+            for line in NEXT_FILE.open():
+                if not line.startswith("#") and "\t" in line:
+                    word, follow = line.rstrip("\n").split("\t")
+                    self.next[word] = follow.split(",")
+        except OSError:
+            pass
+        self.learned = load_json(LEARNED_FILE)
+        self.pairs = load_json(PAIRS_FILE)
 
-    def suggest(self, prefix: str) -> list[str]:
+    def suggest(self, prefix: str, prev: str) -> list[str]:
+        """Completions of the word being typed, or with nothing typed yet the likely next word.
+        His own words and word pairs come first, then the common ones."""
         p = prefix.lower()
+        follow = self.next.get(prev, [])
+        mine = sorted((k.split(" ")[1] for k in self.pairs if k.split(" ")[0] == prev),
+                      key=lambda w: -self.pairs[f"{prev} {w}"])
         if not p:
-            return []
-        # Words he has used before come first, then the most common.
+            ranked = mine + follow + (self.starters if not prev else [])
+            return list(dict.fromkeys(ranked))[:SUGGESTIONS]
         candidates = [w for w in self.learned if w.startswith(p)]
         i = bisect.bisect_left(self.sorted, p)
         while i < len(self.sorted) and self.sorted[i].startswith(p):
             candidates.append(self.sorted[i])
             i += 1
-        ranked = sorted(set(candidates), key=lambda w: (-self.learned.get(w, 0), -self.count.get(w, 0)))
+        ranked = sorted(set(candidates), key=lambda w: (
+            -self.pairs.get(f"{prev} {w}", 0), follow.index(w) if w in follow else len(follow),
+            -self.learned.get(w, 0), -self.count.get(w, 0)))
         return ranked[:SUGGESTIONS]
 
-    def learn(self, word: str) -> None:
-        w = word.lower()
+    def learn(self, word: str, prev: str) -> None:
         # Dictionary words only, so a password typed through the keyboard never lands on disk.
-        if len(w) < 2 or w not in self.count:
+        if (len(word) < 2 and word not in ("i", "a")) or word not in self.count:
             return
-        self.learned[w] = self.learned.get(w, 0) + 1
-        LEARNED_FILE.parent.mkdir(parents=True, exist_ok=True)
-        LEARNED_FILE.write_text(json.dumps(self.learned))
+        self.learned[word] = self.learned.get(word, 0) + 1
+        save_json(LEARNED_FILE, self.learned)
+        if prev in self.count:
+            key = f"{prev} {word}"
+            self.pairs[key] = self.pairs.get(key, 0) + 1
+            save_json(PAIRS_FILE, self.pairs)
 
 
 class Keyboard:
@@ -92,10 +124,11 @@ class Keyboard:
         self.row, self.col = 2, 4
         self.shift = False
         self.word = ""
+        self.prev = ""  # the last finished word; empty at the start of a sentence
         self.tick = 0
 
     def suggestions(self) -> list[str]:
-        return self.words.suggest(self.word)
+        return [re.sub(r"^i(?=$|')", "I", w) for w in self.words.suggest(self.word, self.prev)]
 
     def send(self) -> None:
         rows = [[{"l": key["s"] if self.shift else key["l"], "w": key["w"],
@@ -109,6 +142,7 @@ class Keyboard:
         self.open = open_
         self.shift = False
         self.word = ""
+        self.prev = ""
         if self.row < 0:
             self.row, self.col = 0, 0
         self.send()
@@ -142,9 +176,14 @@ class Keyboard:
         self.tap(e.KEY_LEFTSHIFT, code) if shifted else self.tap(code)
         if WORD_CHAR.fullmatch(char):
             self.word += char
-        else:
-            self.words.learn(self.word)
-            self.word = ""
+            return
+        word = self.word.lower()
+        if word:
+            self.words.learn(word, self.prev)
+            self.prev = word
+        if char in SENTENCE_END:
+            self.prev = ""
+        self.word = ""
 
     def press(self) -> None:
         self.tick += 1
@@ -198,6 +237,8 @@ class Keyboard:
         for c in rest:
             if c in CHAR_CODES:
                 self.tap(CHAR_CODES[c])
+            elif c.lower() in CHAR_CODES:
+                self.tap(e.KEY_LEFTSHIFT, CHAR_CODES[c.lower()])
         self.word += rest
         self.space()
         self.row, self.col = 2, 4
