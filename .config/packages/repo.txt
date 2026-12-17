@@ -69,6 +69,7 @@ iwd
 jellyfin-ffmpeg
 jellyfin-server
 jellyfin-web
+kdeconnect
 keychain
 kitty
 kvantum-qt5
