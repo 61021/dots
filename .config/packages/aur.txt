@@ -13,9 +13,6 @@ flaresolverr
 jellyfin-desktop
 lidarr-bin
 mpvpaper
-nautilus-admin-gtk4
-nautilus-gnome-disks
-nautilus-open-any-terminal
 neofetch
 paru
 proton-ge-custom-bin
