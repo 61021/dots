@@ -17,8 +17,8 @@ PanelWindow {
     readonly property real rowWidth: unit * 11.5 + gap * 10
     property bool mapped: false
 
-    // Arabic is set in عشرة; it has no SemiBold, so its heavier step is Medium.
-    function face(text) { return /[\u0600-\u06FF]/.test(text) ? "عشرة" : Theme.font; }
+    // Arabic in IBM Plex Sans Arabic, like the rest of the desktop (fontconfig 60-font-preferences).
+    function face(text) { return /[\u0600-\u06FF]/.test(text) ? "IBM Plex Sans Arabic" : Theme.font; }
 
     onOskChanged: {
         if (osk.open && !mapped) {
@@ -92,7 +92,7 @@ PanelWindow {
                             color: parent.selected ? Theme.bg0 : index === 0 ? Theme.fgHi : Theme.fg0
                             font.family: win.face(modelData)
                             font.pixelSize: 15
-                            font.styleName: index === 0 ? (font.family === Theme.font ? "SemiBold" : "Medium") : "Regular"
+                            font.styleName: index === 0 ? "SemiBold" : "Regular"
                         }
                         // Thin divider between words, hidden beside the selected one.
                         Rectangle {

@@ -6,7 +6,6 @@ claude-code
 claude-desktop
 cleanuparr-bin
 cloudflare-warp-bin
-eden
 evillimiter-ng
 figma-agent-linux-bin
 figma-linux
