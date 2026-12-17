@@ -11,6 +11,7 @@ starts and stops it as the network changes and toasts files that arrive.
   phone trust|untrust   trust or forget the network you are on now
   phone off|on          keep Syncthing stopped everywhere / back to automatic
   phone open            the Syncthing web UI in Firefox
+  phone listen          JSON line per change of the phone's state (the bar reads it)
 """
 import json
 import os
@@ -355,6 +356,52 @@ def cmd_pair() -> None:
     sys.exit('No phone showed up. Same network? Try again.')
 
 
+def phone_state() -> dict:
+    state = {'connected': False, 'syncing': False, 'files': 0, 'name': 'Phone'}
+    pid = phone_id()
+    if not pid or not running():
+        return state
+    c = api('GET', '/system/connections')['connections'].get(pid, {})
+    state['connected'] = bool(c.get('connected'))
+    state['name'] = (api('GET', f'/config/devices/{pid}') or {}).get('name') or 'Phone'
+    for f in FOLDERS:
+        st = api('GET', f"/db/status?folder={f['id']}")
+        comp = api('GET', f"/db/completion?folder={f['id']}&device={pid}")
+        state['files'] += st.get('needFiles', 0) + comp.get('needItems', 0)
+        if st.get('state') in ('syncing', 'sync-preparing'):
+            state['syncing'] = True
+    state['syncing'] = state['connected'] and (state['syncing'] or state['files'] > 0)
+    return state
+
+
+def cmd_listen() -> None:
+    """One JSON line per change, for the bar."""
+    last, since = None, None
+    watched = 'DeviceConnected,DeviceDisconnected,StateChanged,FolderCompletion,RemoteIndexUpdated,LocalIndexUpdated'
+    while True:
+        try:
+            state = phone_state()
+        except Exception:
+            state, since = {'connected': False, 'syncing': False, 'files': 0, 'name': 'Phone'}, None
+        if state != last:
+            print(json.dumps(state), flush=True)
+            last = state
+        if not running():
+            time.sleep(3)
+            continue
+        try:
+            if since is None:
+                latest = api('GET', f'/events?events={watched}&limit=1&timeout=0', timeout=10) or []  # ids count per filter
+                since = latest[-1]['id'] if latest else 0
+            evs = api('GET', f'/events?events={watched}&since={since}&timeout=20', timeout=30) or []
+            if evs:
+                since = evs[-1]['id']
+                time.sleep(0.5)  # let a burst of index updates land in one read
+        except Exception:
+            since = None
+            time.sleep(3)
+
+
 def main() -> None:
     args = sys.argv[1:]
     cmd = args[0] if args else 'status'
@@ -362,6 +409,8 @@ def main() -> None:
         daemon()
     elif cmd == 'status':
         cmd_status()
+    elif cmd == 'listen':
+        cmd_listen()
     elif cmd == 'send' and len(args) > 1:
         cmd_send(args[1:])
     elif cmd in ('trust', 'untrust'):
