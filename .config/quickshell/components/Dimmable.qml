@@ -13,7 +13,8 @@ Item {
 
     property real dim: dimmed ? 1 : 0
     Behavior on dim {
-        NumberAnimation { duration: root.dimmed ? Theme.fast : 0; easing.type: Easing.OutCubic }
+        id: fade
+        NumberAnimation { duration: fade.targetValue > 0 ? Theme.fast : 0; easing.type: Easing.OutCubic }
     }
 
     Item {

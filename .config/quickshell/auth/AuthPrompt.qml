@@ -62,7 +62,8 @@ PanelWindow {
         color: "black"
         opacity: card.shown ? 0.45 : 0
         Behavior on opacity {
-            NumberAnimation { duration: card.shown ? Theme.menuIn : 0 }
+            id: dimFade
+            NumberAnimation { duration: dimFade.targetValue > 0 ? Theme.menuIn : 0 }
         }
         MouseArea {
             anchors.fill: parent

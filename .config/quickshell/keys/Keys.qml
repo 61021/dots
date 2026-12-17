@@ -52,7 +52,8 @@ PanelWindow {
             if (!event.isAutoRepeat) Ui.close();
         }
         Behavior on opacity {
-            NumberAnimation { duration: win.want ? Theme.menuIn : 0 }
+            id: fade
+            NumberAnimation { duration: fade.targetValue > 0 ? Theme.menuIn : 0 }
         }
         MouseArea {
             anchors.fill: parent

@@ -12,7 +12,8 @@ Item {
 
     property real progress: open ? 1 : 0
     Behavior on progress {
-        NumberAnimation { duration: root.open ? Theme.expand : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+        id: grow
+        NumberAnimation { duration: grow.targetValue > 0 ? Theme.expand : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
     }
 
     width: parent ? parent.width : 0

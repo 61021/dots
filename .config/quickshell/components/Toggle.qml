@@ -24,7 +24,8 @@ Dimmable {
     implicitHeight: 52
     scale: (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.975 : 1
     Behavior on scale {
-        NumberAnimation { duration: mainArea.pressed || arrowArea.pressed ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+        id: give
+        NumberAnimation { duration: give.targetValue < 1 ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
     }
 
     Rectangle {
