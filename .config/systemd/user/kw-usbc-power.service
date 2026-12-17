@@ -1,0 +1,11 @@
+[Unit]
+Description=Quiet profile on a USB-C charger under 100 W (kw-usbc-power)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/kw-usbc-power
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

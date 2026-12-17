@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # While a Steam game runs: Hyprland game mode, its window fullscreened once, no idle lock,
-# and the Performance profile when on AC.
+# and the Performance profile when on AC (not on a USB-C charger under 100 W).
 # Steam wraps every game it launches in a `reaper` process, native and Proton alike.
 set -u
 
@@ -45,7 +45,8 @@ while :; do
       "$gamemode" on
     fi
     fullscreen_games
-    if [[ $(<"$ac") == 1 ]]; then
+    # a small USB-C charger can't feed Performance; kw-usbc-power keeps it Quiet
+    if [[ $(<"$ac") == 1 ]] && ! ~/.local/bin/kw-usbc-power low; then
       # one poll after plugging in, so asusd's own switch to the AC profile lands first
       if ((!boosted && settled)); then
         previous=$(powerprofilesctl get)

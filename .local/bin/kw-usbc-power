@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# On a USB-C charger under 100 W, drop to the Quiet profile after asusd's own switch to
+# Balanced on plug-in, so a heavy load can't outdraw the charger and drain the battery.
+# Acts on plug events only: picking another profile by hand afterwards sticks.
+# `kw-usbc-power low` exits 0 while running on such a charger (kw-game-power asks).
+set -u
+
+usbc_low() {
+  local d v i
+  for d in /sys/class/power_supply/ucsi-source-psy-*; do
+    [[ $(<"$d/online") == 1 ]] || continue
+    v=$(<"$d/voltage_now") i=$(<"$d/current_max")
+    (( v / 1000 * i / 1000 < 100000000 )) && return 0
+  done
+  return 1
+}
+
+[[ ${1:-} == low ]] && { usbc_low; exit; }
+
+apply() {
+  sleep 3 # asusd switches on the same event; land after it
+  if usbc_low && [[ $(powerprofilesctl get) != power-saver ]]; then
+    powerprofilesctl set power-saver
+    notify-send -a Power -i battery "USB-C charger" "Quiet profile: a charger this small can't keep up with Balanced."
+  fi
+}
+
+apply
+gdbus monitor --system --dest org.freedesktop.UPower --object-path /org/freedesktop/UPower/devices/line_power_ACAD |
+  while read -r line; do
+    [[ $line == *"'Online': <true>"* ]] && apply
+  done
