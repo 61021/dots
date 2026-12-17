@@ -56,8 +56,22 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
 
             Tray {
+                id: tray
                 anchors.verticalCenter: parent.verticalCenter
                 rightPadding: 4 + 6
+            }
+
+            // Sets the apps' tray apart from the system's own status.
+            Item {
+                visible: tray.implicitWidth > tray.leftPadding + tray.rightPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1 + 10
+                height: 16
+                Rectangle {
+                    width: 1
+                    height: parent.height
+                    color: Theme.edge
+                }
             }
 
             // GNOME's privacy indicators: lit only while something watches or listens.
