@@ -3,18 +3,18 @@ import qs
 import qs.components
 import qs.services
 
-// GNOME's system menu button: every status icon in one pill that opens Quick
+// GNOME's system menu button: every status icon in one button that opens Quick
 // settings (lit while open). Scroll changes the volume, middle-click mutes,
 // right-click opens the mixer. Glyphs keep their values in tooltips.
 Btn {
     id: root
 
+    // The bar's right end: flat on the divider, rounded into the card's corner.
     implicitWidth: row.implicitWidth + 24
     implicitHeight: 34
     radius: 11
-    base: Qt.rgba(1, 1, 1, 0.04)
-    hoverTint: Qt.rgba(1, 1, 1, 0.04)
-    pressTint: Qt.rgba(1, 1, 1, 0.09)
+    topLeftRadius: 0
+    bottomLeftRadius: 0
     lit: Ui.popup === "qs"
     wheelEnabled: true
     onClicked: Ui.toggle("qs")
@@ -24,6 +24,12 @@ Btn {
 
     function tint(level: string): color {
         return level === "charging" ? Theme.success : level === "critical" ? Theme.error : level === "low" ? Theme.warning : Theme.fg0;
+    }
+
+    Rectangle {
+        width: 1
+        height: parent.height
+        color: Theme.edge
     }
 
     Row {

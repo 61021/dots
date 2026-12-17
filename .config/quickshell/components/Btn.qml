@@ -36,6 +36,10 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         color: area.pressed || root.lit ? root.pressTint : hover.hovered ? root.hoverTint : Theme.alpha(root.hoverTint, 0)
         Behavior on color {
             ColorAnimation { duration: Theme.fast }

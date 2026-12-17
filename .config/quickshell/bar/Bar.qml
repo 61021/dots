@@ -56,27 +56,14 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
 
             Tray {
-                id: tray
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 7   // tray glyphs sit ~3px inside their box: 10px to the line by eye
-            }
-
-            // Sets the apps' tray apart from the system's own status.
-            Item {
-                visible: tray.implicitWidth > tray.leftPadding + tray.rightPadding
-                anchors.verticalCenter: parent.verticalCenter
-                width: 1 + 10
-                height: 16
-                Rectangle {
-                    width: 1
-                    height: parent.height
-                    color: Theme.edge
-                }
+                rightPadding: 7   // tray glyphs sit ~3px inside their box: 10px to the divider by eye
             }
 
             // GNOME's privacy indicators: lit only while something watches or listens.
             Reveal {
                 anchors.verticalCenter: parent.verticalCenter
+                gap: 10
                 shown: Sys.privacy.screen || Sys.privacy.cam || micLive.live
                 Rectangle {
                     width: marks.implicitWidth + 20
@@ -111,6 +98,7 @@ PanelWindow {
             // Only while the default mic is muted: easy to miss on a call otherwise.
             Reveal {
                 anchors.verticalCenter: parent.verticalCenter
+                gap: 10
                 shown: Audio.micMuted
                 Btn {
                     width: 36
