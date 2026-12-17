@@ -28,7 +28,7 @@ from evdev import UInput, ecodes as e
 
 from kw_pad_osk import KEY_CODES, Keyboard
 
-EMULATORS = {"retroarch", "dolphin-emu", "eden", "org.eden_emu.eden", "melonds", "pcsx2", "rpcs3", "ppsspp"}
+EMULATORS = {"retroarch", "melonds", "pcsx2", "rpcs3", "ppsspp"}
 DEADZONE = 0.12
 POINTER_MAX = 850.0  # px per second at full tilt
 SCROLL_MAX = 14.0  # hi-res wheel notches (120 units each) per second

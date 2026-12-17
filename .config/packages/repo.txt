@@ -23,7 +23,6 @@ cmatrix
 ddcutil
 dkms
 dolphin
-dolphin-emu
 dosfstools
 dotnet-sdk
 earlyoom
