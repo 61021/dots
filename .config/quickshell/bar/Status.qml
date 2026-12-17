@@ -35,7 +35,7 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 18
+        spacing: 15
 
         // Every connected Bluetooth device and external drive.
         Row {
@@ -96,7 +96,7 @@ Btn {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
-        // Four bars rising from the speaker, centred on its middle; the last one lights only at 100%.
+        // Three bars rising from the speaker, centred on its middle; the last one lights only at 100%.
         Item {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: vol.implicitWidth
@@ -111,14 +111,14 @@ Btn {
                     spacing: 2
                     height: spk.height
                     Repeater {
-                    model: 4
+                    model: 3
                     Rectangle {
                         required property int index
                         y: Math.round((spk.height - height) / 2)
                         width: 2
-                        height: 4 + index * 2
+                        height: 6 + index * 2
                         radius: 1
-                        color: (index < 3 ? vol.level > index * 33 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
+                        color: (index < 2 ? vol.level > index * 50 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                     }
                     }
