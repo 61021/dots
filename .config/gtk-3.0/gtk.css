@@ -71,17 +71,3 @@ menu,
   background-color: #000000;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-
-/* Squeekboard on-screen keyboard, OLED like the rest. */
-sq_view { background-color: #000000; box-shadow: none; }
-sq_view sq_button { color: #e5e5e5; background: #171717; box-shadow: none; border: none; }
-sq_view sq_button:active { background: #404040; }
-sq_view sq_button.altline, sq_view sq_button.special, sq_view sq_button.special-2,
-sq_view sq_button.special-3, sq_view sq_button.wide, sq_view sq_button.change-view,
-sq_view sq_button.change-view-2, sq_view sq_button.change-view-3,
-sq_view sq_button.subtle-highlight, sq_view sq_button.subtle-highlight-2,
-sq_view sq_button.emoji-group, sq_view sq_button.character-group { background: #262626; border: none; }
-sq_view sq_button.placeholder, sq_view sq_button.placeholder-2 { background: #0a0a0a; }
-sq_view sq_button.latched, sq_view sq_button.locked { background: #fafafa; color: #000000; }
-sq_view #Return { background: #fafafa; color: #000000; }
-sq_view #Return:active { background: #d4d4d4; color: #000000; }

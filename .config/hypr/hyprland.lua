@@ -60,10 +60,6 @@ hl.on("hyprland.start", function()
 
     -- Speaker Dolby tuning (presets autoload on the speaker route only)
     hl.exec_cmd("easyeffects --hide-window")
-
-    -- On-screen keyboard for the controller (Y on the pad, kw-pad-desktop); hidden until asked,
-    -- and screen-keyboard-enabled stays false so it never pops up on its own for a text field.
-    hl.exec_cmd("squeekboard")
 end)
 
 

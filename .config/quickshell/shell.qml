@@ -9,6 +9,7 @@ import qs.auth
 import qs.bar
 import qs.keys
 import qs.notify
+import qs.osk
 import qs.services
 
 ShellRoot {
@@ -20,6 +21,7 @@ ShellRoot {
     Keys {}
     Toasts {}
     AuthPrompt {}
+    Osk {}
     Hooks {}
 
     // scripts/kw <function> [args]
