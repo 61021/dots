@@ -116,7 +116,7 @@ Btn {
                         required property int index
                         y: Math.round((spk.height - height) / 2)
                         width: 1
-                        height: 6 + index * 2
+                        height: 4 + index * 2
                         radius: 0.5
                         color: (index < 2 ? vol.level > index * 50 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -128,14 +128,16 @@ Btn {
         }
         // The battery as a gauge like the volume bars: an outline filled to the charge, tinted
         // green while charging and amber or red when low; the number lives in the tooltip.
+        // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
+            readonly property real inset: Power.present ? 3.5 : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: Power.present ? 22 : plug.width
+            width: Power.present ? 22 + inset : plug.width
             height: 16
             Icon { id: plug; visible: !Power.present; name: "plug" }
             Rectangle {
                 visible: Power.present
-                y: 3; width: 19; height: 10; radius: 3
+                x: parent.inset; y: 3; width: 19; height: 10; radius: 3
                 color: "transparent"; border.width: 1; border.color: Theme.fg0
                 Rectangle {
                     x: 2; y: 2; height: 6; radius: 1.5
@@ -144,7 +146,7 @@ Btn {
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
             }
-            Rectangle { visible: Power.present; x: 20; y: 6.5; width: 1.5; height: 3; radius: 0.75; color: Theme.fg0 }
+            Rectangle { visible: Power.present; x: parent.inset + 20; y: 6.5; width: 1.5; height: 3; radius: 0.75; color: Theme.fg0 }
             Tip {
                 text: Power.present ? "Battery " + Power.percent + "%" + (Power.status ? ", " + Power.status.toLowerCase() : "") + (Power.time ? ", " + Power.time : "") : Power.status
                 block: root.pressed || root.lit
