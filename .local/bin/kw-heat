@@ -2,7 +2,7 @@
 # kw-heat: when the CPU stays at HOT °C or above for HOLD seconds, switch to Power saver and
 # send a critical toast, once per hot spell (it re-arms below COOL). Critical toasts also pulse
 # the keyboard red through kw-slash. Nobody may see the toast (lid shut in away mode), so the
-# profile change is the real protection.
+# profile change is the real protection. Games are left alone (see the loop).
 HOT=95 COOL=85 HOLD=30 STEP=5
 
 sensor=
@@ -16,6 +16,11 @@ while sleep "$STEP"; do
     t=$(( $(cat "$sensor") / 1000 ))
     if [ "$t" -ge "$HOT" ]; then
         hot=$((hot + STEP))
+        # During a game kw-game-power holds Performance at his word (Khaled, 2026-12-17: "keep on
+        # performance"); the CPU slows itself before its 100°C limit, so stay out of the way.
+        if pgrep -x reaper >/dev/null; then
+            continue
+        fi
         if [ "$armed" = 1 ] && [ "$hot" -ge "$HOLD" ]; then
             note="Close heavy apps or check the vents."
             # Through power-profiles-daemon, which asusd follows: setting the asus
