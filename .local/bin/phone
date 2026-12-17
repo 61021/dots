@@ -12,6 +12,7 @@ starts and stops it as the network changes and toasts files that arrive.
   phone off|on          keep Syncthing stopped everywhere / back to automatic
   phone open            the Syncthing web UI in Firefox
   phone listen          JSON line per change of the phone's state (the bar reads it)
+  phone ring            ring the phone loudly, even on silent (KDE Connect)
 """
 import json
 import os
@@ -405,6 +406,14 @@ def cmd_listen() -> None:
             time.sleep(3)
 
 
+def cmd_ring() -> None:
+    ids = subprocess.run(['kdeconnect-cli', '-a', '--id-only'], capture_output=True, text=True).stdout.split()
+    if not ids:
+        sys.exit('The phone is not reachable over KDE Connect. Same Wi-Fi, and `phone on`?')
+    subprocess.run(['kdeconnect-cli', '-d', ids[0], '--ring'], check=True)
+    print('Ringing. Stop it on the phone.')
+
+
 def main() -> None:
     args = sys.argv[1:]
     cmd = args[0] if args else 'status'
@@ -429,6 +438,8 @@ def main() -> None:
         PAUSED.unlink(missing_ok=True)
         apply_network()
         cmd_status()
+    elif cmd == 'ring':
+        cmd_ring()
     elif cmd == 'open':
         subprocess.Popen(['xdg-open', 'http://127.0.0.1:8384/'], start_new_session=True)
     else:
