@@ -36,6 +36,7 @@ TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
 HOLD_FASTEST, HOLD_SPEEDUP = 0.03, 0.93  # held keyboard buttons speed up each repeat, to about 33 a second
 LONG_PRESS = 0.6
+POWER_ON_HOLD = 3.0  # seconds after a pad connects during which Home is ignored
 DISPLAY_HOLD = 1.0  # Back + Start held this long steps the display mode
 BIG_PICTURE = "Steam Big Picture Mode"
 
@@ -241,10 +242,12 @@ def osk_repeat(code: int) -> None:
 
 async def read_pad(dev: evdev.InputDevice) -> None:
     sticks = state["sticks"].setdefault(dev.path, {})
+    connected = time.monotonic()
     try:
         async for ev in dev.async_read_loop():
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
-                if ev.value == 1:
+                # The Home hold that turns the pad on arrives as it connects: not a press.
+                if ev.value == 1 and time.monotonic() - connected > POWER_ON_HOLD:
                     state["home_down"] = time.monotonic()
                 elif ev.value == 0 and state["home_down"]:
                     home(time.monotonic() - state["home_down"])
