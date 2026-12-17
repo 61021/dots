@@ -35,7 +35,7 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 15
+        spacing: 13
 
         // Every connected Bluetooth device and external drive.
         Row {
