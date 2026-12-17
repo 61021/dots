@@ -10,6 +10,10 @@ Nice=10
 IOSchedulingClass=idle
 ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/stuff --exclude-file %h/.config/restic/excludes.txt --tag stuff
 ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/.ssh %h/.config/gh %h/.config/fish/fish_variables %h/.config/systemd/user %h/.config/restic --tag machine-state
+# Phone sync identity: Syncthing's keys and config, the trusted networks and folder list (re-pairing otherwise).
+# Its own tag, so the other snapshots keep their path sets (restic groups parents and forget by host + paths).
+ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup --tag phone-sync \
+  %h/.local/state/syncthing/cert.pem %h/.local/state/syncthing/key.pem %h/.local/state/syncthing/config.xml %h/.config/kw-phone
 # Root-owned config made on this laptop (CPU, sleep, udev, network, asusd, boot); all world-readable, no Wi-Fi keys.
 ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup --tag system \
   /usr/local/bin /usr/lib/systemd/system-sleep/kw-cpu-uncap /usr/lib/systemd/system-sleep/kw-torrent-guard \
