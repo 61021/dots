@@ -12,8 +12,9 @@ from evdev import ecodes as e
 WORDS_FILE = Path.home() / ".local/share/kw-pad/en_50k.txt"
 # norvig.com/ngrams count_2w.txt trimmed to "word<TAB>top three followers" (dictionary words only).
 NEXT_FILE = Path.home() / ".local/share/kw-pad/next_words.tsv"
-# The same list's ar_50k for the Arabic layout; Arabic has no next-word file, only what he types.
+# The same list's ar_50k for the Arabic layout, and word pairs counted from Leipzig's ara_news_2020_100K.
 AR_WORDS_FILE = Path.home() / ".local/share/kw-pad/ar_50k.txt"
+AR_NEXT_FILE = Path.home() / ".local/share/kw-pad/next_words_ar.tsv"
 STATE = Path.home() / ".local/state/kw-pad"
 SUGGESTIONS = 3
 AR_KEY = 11.5 / 12  # twelve Arabic letters fill the width of the English rows
@@ -125,7 +126,7 @@ class Words:
         self.starters = sorted(self.count, key=lambda w: -self.count[w])[:SUGGESTIONS]
         self.next: dict[str, list[str]] = {}
         try:
-            for line in next_file.open() if next_file else ():
+            for line in next_file.open(encoding="utf-8") if next_file else ():
                 if not line.startswith("#") and "\t" in line:
                     word, follow = line.rstrip("\n").split("\t")
                     self.next[word] = follow.split(",")
@@ -177,7 +178,7 @@ class Keyboard:
         self.tap, self.push, self.xkb = tap, push, xkb
         self.langs = [
             Lang("en", 0, EN, Words(WORDS_FILE, r"[a-z]+('[a-z]+)?", "", NEXT_FILE), r"[A-Za-z']"),
-            Lang("ar", 1, AR, Words(AR_WORDS_FILE, r"[\u0621-\u063A\u0641-\u064A]+", "_ar",
+            Lang("ar", 1, AR, Words(AR_WORDS_FILE, r"[\u0621-\u063A\u0641-\u064A]+", "_ar", AR_NEXT_FILE,
                                     fold=lambda w: w.translate(ALEF)), r"[\u0621-\u063A\u0641-\u064A]", rtl=True),
         ]
         self.lang = self.langs[0]
