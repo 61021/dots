@@ -35,10 +35,11 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 12
+        spacing: 18
 
         // Every connected Bluetooth device and external drive.
         Row {
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             visible: Bt.d.devs.length + Sys.drives.length > 0
             Repeater {
@@ -75,6 +76,7 @@ Btn {
         }
         // WARP, only while it is on or on its way; faint until it connects.
         Icon {
+            anchors.verticalCenter: parent.verticalCenter
             name: "cloud-check"
             visible: ["connected", "connecting", "disconnecting"].includes(Sys.warp)
             opacity: Sys.warp === "connected" ? 1 : 0.45
@@ -82,6 +84,7 @@ Btn {
             Tip { text: Sys.warp === "connected" ? "WARP on" : Sys.warp === "connecting" ? "WARP connecting…" : "WARP disconnecting…"; block: root.pressed || root.lit }
         }
         Icon {
+            anchors.verticalCenter: parent.verticalCenter
             name: "shield-check"
             visible: Net.vpnOn || Net.vpnState === "connecting" || Net.vpnState === "disconnecting"
             opacity: Net.vpnOn ? 1 : 0.45
@@ -89,6 +92,7 @@ Btn {
             Tip { text: Net.vpnOn ? "VPN on" + (Net.d.vpn.name ? ", " + Net.d.vpn.name : "") : Net.vpnState === "connecting" ? "VPN connecting…" : "VPN disconnecting…"; block: root.pressed || root.lit }
         }
         Icon {
+            anchors.verticalCenter: parent.verticalCenter
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
@@ -123,6 +127,7 @@ Btn {
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         Row {
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Icon { name: Power.icon; anchors.verticalCenter: parent.verticalCenter }
             T {
