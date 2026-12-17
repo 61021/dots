@@ -76,6 +76,24 @@ Btn {
                 }
             }
         }
+        // The phone, while Syncthing has it connected; breathes while files move.
+        Icon {
+            id: phoneIcon
+            anchors.verticalCenter: parent.verticalCenter
+            name: "phone-sync"
+            visible: Sys.phone.connected
+            SequentialAnimation on opacity {
+                running: Sys.phone.syncing && phoneIcon.visible
+                loops: Animation.Infinite
+                alwaysRunToEnd: true
+                NumberAnimation { to: 0.4; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+            }
+            Tip {
+                text: Sys.phone.name + (Sys.phone.syncing ? ", syncing" + (Sys.phone.files > 0 ? " " + Sys.phone.files + (Sys.phone.files === 1 ? " file" : " files") : "") : ", in sync")
+                block: root.pressed || root.lit
+            }
+        }
         // WARP, only while it is on or on its way; faint until it connects.
         Icon {
             anchors.verticalCenter: parent.verticalCenter

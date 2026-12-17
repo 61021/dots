@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// The small feeds: privacy (screen share, camera), external drives, WARP, and
+// The small feeds: privacy (screen share, camera), external drives, WARP, the synced phone, and
 // the toggles whose state only a script can read (eye comfort, TV mode).
 Singleton {
     id: root
@@ -13,6 +13,7 @@ Singleton {
     property var privacy: ({ screen: false, cam: false, cam_app: "" })
     property var drives: []   // [{disk, name, sub, mount}]
     property string warp: "disconnected"   // connected | connecting | disconnecting | disconnected
+    property var phone: ({ connected: false, syncing: false, files: 0, name: "Phone" })   // `phone listen` (Syncthing)
 
     Listener {
         command: [Theme.script("privacy-listen.py")]
@@ -25,6 +26,10 @@ Singleton {
     Listener {
         command: [Theme.script("warp.sh"), "listen"]
         onLine: text => { try { root.warp = JSON.parse(text).class; } catch (e) {} }
+    }
+    Listener {
+        command: [Quickshell.env("HOME") + "/.local/bin/phone", "listen"]
+        onLine: text => { try { root.phone = JSON.parse(text); } catch (e) {} }
     }
 
     // A click shows its direction at once; warp-cli's own stream confirms it.
