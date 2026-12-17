@@ -36,7 +36,7 @@ PanelWindow {
         height: 36
         radius: 12
         color: Theme.bg0
-        border.color: Qt.rgba(1, 1, 1, 0.1)
+        border.color: Qt.rgba(1, 1, 1, 0.05)
         border.width: 1
 
         Workspaces {
