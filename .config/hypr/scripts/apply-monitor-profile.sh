@@ -17,20 +17,11 @@ push() {
   batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\", vrr = ${5:-1} })")
 }
 
-# The TCL TV crops every 3840-wide mode (its Overscan switch is locked on HDMI); it shows
-# cinema 4K (4096x2160) whole, and he wants 4K at 60 (Khaled, 2026-12-09).
 ext() {
-  if [[ "$(echo "$mons_json" | jq -r --arg n "$1" '.[] | select(.name==$n) | .description')" == *"Beyond TV"* ]]; then
-    # When the link comes up capped (HDMI 1.4 rates), 4K60 isn't offered and pushing it leaves the TV grey.
-    if echo "$mons_json" | jq -e --arg n "$1" '.[] | select(.name==$n) | .availableModes | index("4096x2160@59.94Hz")' >/dev/null; then
-      push "$1" "4096x2160@59.94" "$2" "2.0"
-      tv=$1
-    else
-      push "$1" "preferred" "$2" "2.0"
-    fi
-  else
-    push "$1" "preferred" "$2" "1.0"
-  fi
+  local mode scale
+  read -r mode scale < <("$(dirname "$0")/ext-mode.sh" "$1")
+  push "$1" "$mode" "$2" "$scale"
+  [[ $mode != "4096x2160@59.94" ]] || tv=$1
 }
 
 # A new layout ends any Fn+F9 display mode (display-mode.sh).
