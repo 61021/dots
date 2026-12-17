@@ -126,6 +126,7 @@ python-pip
 python-scipy
 qbittorrent
 qbittorrent-nox
+qrencode
 qt5-wayland
 qt5ct
 qt6-wayland
@@ -149,6 +150,7 @@ sof-firmware
 squeekboard
 steam
 sudo
+syncthing
 thunar
 transmission-gtk
 ttf-cormorant

@@ -68,6 +68,7 @@ stuff/*
 !.local/bin/clear-execstack
 !.local/bin/atlas-filemanager1
 !.local/bin/atlas-extract
+!.local/bin/phone
 
 # ── .local/share/sounds/kw (my own UI sounds; themes come from packages) ─
 !.local/share

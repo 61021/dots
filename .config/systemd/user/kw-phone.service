@@ -1,0 +1,13 @@
+[Unit]
+Description=Phone sync: Syncthing on trusted networks only, toasts for arrivals (kw-phone)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/phone daemon
+ExecStopPost=/usr/bin/systemctl --user stop syncthing.service
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

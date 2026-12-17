@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""phone: Syncthing between runa and the phone.
+
+Syncthing runs only on trusted networks (home LAN, the phone hotspot) and is
+LAN-only: no global discovery, no relays. `phone daemon` (kw-phone.service)
+starts and stops it as the network changes and toasts files that arrive.
+
+  phone                 status
+  phone send FILE...    copy files into ~/Phone, which the phone mirrors
+  phone pair            show this laptop's QR, accept the phone, share the folders
+  phone trust|untrust   trust or forget the network you are on now
+  phone off|on          keep Syncthing stopped everywhere / back to automatic
+  phone open            the Syncthing web UI in Firefox
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HOME = Path.home()
+ST_CONFIG = HOME / '.local/state/syncthing/config.xml'
+STATE = HOME / '.local/state/kw-phone'
+TRUST = HOME / '.config/kw-phone/trusted'
+PAUSED = STATE / 'off'
+PHONE_ID_FILE = STATE / 'device-id'
+API = 'http://127.0.0.1:8384/rest'
+UNIT = 'syncthing.service'
+ICON = str(HOME / '.config/quickshell/icons/notify/device-mobile.svg')
+
+FOLDERS_FILE = HOME / '.config/kw-phone/folders.json'
+
+
+def load_folders() -> list[dict]:
+    """[{id, label, path, type, versioning, ignoreDelete, private?}], the first one is the drop folder."""
+    out = json.loads(FOLDERS_FILE.read_text()) if FOLDERS_FILE.exists() else []
+    for f in out:
+        f['path'] = Path(f['path']).expanduser()
+    return out
+
+
+FOLDERS = load_folders()
+IMAGE_EXT = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic'}
+
+
+# Syncthing REST
+
+def api_key() -> str:
+    return ET.parse(ST_CONFIG).getroot().find('gui/apikey').text
+
+
+def api(method: str, path: str, body=None, timeout: float = 10):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + path, data=data, method=method,
+                                 headers={'X-API-Key': api_key(), 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = r.read()
+    return json.loads(raw) if raw.strip() else None
+
+
+def running() -> bool:
+    return subprocess.run(['systemctl', '--user', 'is-active', '--quiet', UNIT]).returncode == 0
+
+
+def wait_api(seconds: float = 20) -> bool:
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            api('GET', '/system/ping', timeout=2)
+            return True
+        except (urllib.error.URLError, OSError):
+            time.sleep(0.5)
+    return False
+
+
+def phone_id() -> str | None:
+    return PHONE_ID_FILE.read_text().strip() if PHONE_ID_FILE.exists() else None
+
+
+# Networks
+
+def sh(*cmd: str) -> str:
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def load_trust() -> list[tuple[str, str, str]]:
+    out = []
+    if TRUST.exists():
+        for line in TRUST.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            kind, _, rest = line.partition(' ')
+            value, _, label = rest.partition(' # ')
+            out.append((kind, value.strip(), label.strip() or value.strip()))
+    return out
+
+
+def links() -> list[dict]:
+    """Physical links with a default route: dev, gateway, gateway MAC, SSID."""
+    found = []
+    for r in json.loads(sh('ip', '-j', '-4', 'route', 'show', 'default') or '[]'):
+        dev, gw = r.get('dev', ''), r.get('gateway')
+        if not gw or not re.match(r'(wlan|en|eth)', dev):
+            continue
+        mac = neigh_mac(dev, gw)
+        conn = sh('nmcli', '-e', 'no', '-g', 'GENERAL.CONNECTION', 'device', 'show', dev)
+        ssid = sh('nmcli', '-e', 'no', '-g', '802-11-wireless.ssid', 'connection', 'show', conn) if dev.startswith('wlan') and conn else ''
+        found.append({'dev': dev, 'gw': gw, 'mac': mac, 'ssid': ssid, 'conn': conn})
+    return found
+
+
+def neigh_mac(dev: str, gw: str) -> str:
+    for attempt in range(2):
+        for n in json.loads(sh('ip', '-j', 'neigh', 'show', gw, 'dev', dev) or '[]'):
+            if n.get('lladdr') and 'FAILED' not in n.get('state', []):
+                return n['lladdr'].lower()
+        if attempt == 0:
+            subprocess.run(['ping', '-c1', '-W1', '-I', dev, gw], capture_output=True)
+    return ''
+
+
+def trusted_link() -> tuple[dict, str] | None:
+    trust = load_trust()
+    for link in links():
+        for kind, value, label in trust:
+            if (kind == 'ssid' and link['ssid'] == value) or (kind == 'mac' and link['mac'] == value.lower()):
+                return link, label
+    return None
+
+
+def apply_network(log: bool = True) -> None:
+    want = trusted_link() is not None and not PAUSED.exists()
+    if want != running():
+        subprocess.run(['systemctl', '--user', 'start' if want else 'stop', UNIT])
+        if log:
+            print(f"{'started' if want else 'stopped'} syncthing", flush=True)
+
+
+# Daemon: network gate + arrival toasts
+
+def toast(summary: str, body: str, on_click=None) -> None:
+    def run():
+        cmd = ['notify-send', '-a', 'Phone', '-i', ICON, '-h', 'string:x-dunst-stack-tag:kw-phone', summary, body]
+        if on_click:
+            cmd[1:1] = ['--action=default=Open', '--wait']
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if on_click and res.stdout.strip() == 'default':
+            on_click()
+    threading.Thread(target=run, daemon=True).start()
+
+
+def copy_image(path: Path) -> None:
+    mime = 'image/png' if path.suffix.lower() == '.png' else 'image/jpeg'
+    with open(path, 'rb') as f:
+        subprocess.run(['wl-copy', '--type', mime], stdin=f)
+
+
+def open_path(path: Path) -> None:
+    subprocess.Popen(['xdg-open', str(path)], start_new_session=True)
+
+
+def announce(items: list[tuple[str, str]]) -> None:
+    roots = {f['id']: f['path'] for f in FOLDERS if f.get('notify')}
+    items = [(fid, name) for fid, name in items if fid in roots]
+    if not items:
+        return
+    if len(items) == 1:
+        fid, name = items[0]
+        path = roots[fid] / name
+        if path.suffix.lower() in IMAGE_EXT and roots[fid] != FOLDERS[0]['path']:
+            toast('Phone screenshot', f'{path.name}: click to copy it', lambda: copy_image(path))
+        else:
+            toast('From your phone', path.name, lambda: open_path(path))
+        return
+    folder = roots[items[-1][0]]
+    toast(f'{len(items)} files from your phone', 'Click to open the folder', lambda: open_path(folder))
+
+
+def watch_events() -> None:
+    since = None
+    pending: list[tuple[str, str]] = []
+    last = 0.0
+    while True:
+        if not running():
+            since = None
+            time.sleep(3)
+            continue
+        try:
+            if since is None:
+                latest = api('GET', '/events?events=ItemFinished&limit=1&timeout=0', timeout=10) or []
+                since = latest[-1]['id'] if latest else 0
+            evs = api('GET', f'/events?events=ItemFinished&since={since}&timeout=4', timeout=15) or []
+        except Exception:  # Syncthing stopping mid-poll cuts the response short
+            since = None
+            time.sleep(3)
+            continue
+        for ev in evs:
+            since = max(since, ev['id'])
+            d = ev.get('data', {})
+            if d.get('type') == 'file' and d.get('action') == 'update' and not d.get('error'):
+                pending.append((d['folder'], d['item']))
+                last = time.time()
+        if pending and time.time() - last >= 3:
+            announce(pending)
+            pending = []
+
+
+def watch_network() -> None:
+    apply_network()
+    mon = subprocess.Popen(['nmcli', 'monitor'], stdout=subprocess.PIPE, text=True)
+    dirty = threading.Event()
+
+    def reader():
+        for _ in mon.stdout:
+            dirty.set()
+    threading.Thread(target=reader, daemon=True).start()
+    while True:
+        if dirty.wait(timeout=300):
+            while dirty.wait(timeout=3):  # let NetworkManager settle
+                dirty.clear()
+        apply_network()
+
+
+def daemon() -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    threading.Thread(target=watch_events, daemon=True).start()
+    watch_network()
+
+
+# Commands
+
+def cmd_status() -> None:
+    hit = trusted_link()
+    link = hit[0] if hit else (links() or [None])[0]
+    where = f"{link['ssid'] or link['conn'] or link['dev']}" if link else 'no network'
+    if PAUSED.exists():
+        print(f'Off by hand: `phone on` to resume. Network: {where}')
+    elif hit:
+        print(f'Trusted network: {hit[1]}')
+    else:
+        print(f'Untrusted network ({where}): Syncthing stays off. `phone trust` if this is home.')
+    if not running():
+        print('Syncthing: stopped')
+        return
+    pid = phone_id()
+    if not pid:
+        print('Syncthing: running, no phone paired yet. Run `phone pair`.')
+        return
+    conns = api('GET', '/system/connections').get('connections', {})
+    c = conns.get(pid, {})
+    print(f"Phone: {'connected at ' + c.get('address', '') if c.get('connected') else 'not connected'}")
+    for f in FOLDERS:
+        try:
+            st = api('GET', f"/db/status?folder={f['id']}")
+            comp = api('GET', f"/db/completion?folder={f['id']}&device={pid}")
+            print(f"  {f['label']:<12} {st['state']:<9} {st['localFiles']:>6} files  phone {comp['completion']:.0f}%  {f['path']}")
+        except urllib.error.HTTPError:
+            print(f"  {f['label']:<12} not set up")
+
+
+def cmd_send(files: list[str]) -> None:
+    dest = FOLDERS[0]['path']
+    for name in files:
+        src = Path(name).expanduser()
+        if src.is_dir():
+            shutil.copytree(src, dest / src.name, dirs_exist_ok=True)
+        else:
+            shutil.copy2(src, dest / src.name)
+        print(f'→ phone: {src.name}')
+    if not running():
+        print('(queued: Syncthing is off on this network, it goes when you are home or on the hotspot)')
+
+
+def cmd_trust(add: bool) -> None:
+    ls = links()
+    if not ls:
+        sys.exit('No network with a gateway right now.')
+    link = ls[0]
+    TRUST.parent.mkdir(parents=True, exist_ok=True)
+    entries = [e for e in load_trust()]
+    key = ('mac', link['mac']) if link['mac'] else ('ssid', link['ssid'])
+    label = link['ssid'] or link['conn'] or link['dev']
+    entries = [e for e in entries if (e[0], e[1].lower()) != (key[0], key[1].lower())]
+    if add:
+        entries.append((key[0], key[1], label))
+    TRUST.write_text('# kind value # label   (mac = gateway MAC, ssid = Wi-Fi name)\n'
+                     + ''.join(f'{k} {v} # {l}\n' for k, v, l in entries))
+    print(f"{'Trusted' if add else 'Forgot'}: {label} ({key[0]} {key[1]})")
+    apply_network()
+
+
+def ensure_folders(share_with: str | None) -> None:
+    base = api('GET', '/config/defaults/folder')
+    me = api('GET', '/system/status')['myID']
+    for f in FOLDERS:
+        f['path'].mkdir(parents=True, exist_ok=True)
+        if f.get('private'):
+            f['path'].chmod(0o700)
+        try:
+            cfg = api('GET', f"/config/folders/{f['id']}")
+        except urllib.error.HTTPError:
+            cfg = dict(base)
+            cfg.update(id=f['id'], label=f['label'], path=str(f['path']), type=f['type'],
+                       ignoreDelete=f['ignoreDelete'], fsWatcherDelayS=2,
+                       versioning={**base['versioning'], **f['versioning']},
+                       devices=[{'deviceID': me, 'introducedBy': '', 'encryptionPassword': ''}])
+        ids = {d['deviceID'] for d in cfg['devices']}
+        if share_with and share_with not in ids:
+            cfg['devices'].append({'deviceID': share_with, 'introducedBy': '', 'encryptionPassword': ''})
+        api('PUT', f"/config/folders/{f['id']}", cfg)
+
+
+def cmd_pair() -> None:
+    if PAUSED.exists():
+        PAUSED.unlink()
+    if not running():
+        if trusted_link() is None:
+            sys.exit('This network is not trusted. Pair at home or on the hotspot, or run `phone trust` first.')
+        subprocess.run(['systemctl', '--user', 'start', UNIT])
+    if not wait_api():
+        sys.exit('Syncthing did not answer on 127.0.0.1:8384.')
+    me = api('GET', '/system/status')['myID']
+    ensure_folders(None)
+    print('In Syncthing-Fork on the phone: Devices, +, scan this code.\n')
+    subprocess.run(['qrencode', '-t', 'ansiutf8', '-m', '2', me])
+    print(f'\n{me}\n\nWaiting for the phone (15 min)...', flush=True)
+    end = time.time() + 900
+    while time.time() < end:
+        pend = api('GET', '/cluster/pending/devices') or {}
+        if pend:
+            dev_id, info = next(iter(pend.items()))
+            name = info.get('name') or 'Phone'
+            dev = api('GET', '/config/defaults/device')
+            dev.update(deviceID=dev_id, name=name, addresses=['dynamic'], autoAcceptFolders=False)
+            api('PUT', f'/config/devices/{dev_id}', dev)
+            STATE.mkdir(parents=True, exist_ok=True)
+            PHONE_ID_FILE.write_text(dev_id + '\n')
+            ensure_folders(dev_id)
+            print(f'Paired with {name}. Three folders offered to the phone: accept each one there.')
+            return
+        time.sleep(2)
+    sys.exit('No phone showed up. Same network? Try again.')
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    cmd = args[0] if args else 'status'
+    if cmd == 'daemon':
+        daemon()
+    elif cmd == 'status':
+        cmd_status()
+    elif cmd == 'send' and len(args) > 1:
+        cmd_send(args[1:])
+    elif cmd in ('trust', 'untrust'):
+        cmd_trust(cmd == 'trust')
+    elif cmd == 'pair':
+        cmd_pair()
+    elif cmd == 'off':
+        STATE.mkdir(parents=True, exist_ok=True)
+        PAUSED.touch()
+        apply_network()
+        print('Syncthing off until `phone on`.')
+    elif cmd == 'on':
+        PAUSED.unlink(missing_ok=True)
+        apply_network()
+        cmd_status()
+    elif cmd == 'open':
+        subprocess.Popen(['xdg-open', 'http://127.0.0.1:8384/'], start_new_session=True)
+    else:
+        print(__doc__.strip())
+
+
+if __name__ == '__main__':
+    main()
