@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Drive the desktop from the couch with a GameSir Cyclone 2 (DS4 mode) or any pad the kernel names
+"Wireless Controller". It sits idle while a game owns the pad: a Steam game (Steam's `reaper`) or a
+focused emulator. Home toggles it by hand.
+
+  Left stick  pointer           Right stick  scroll          A   click (hold to drag)
+  X           right click       B            Escape          Y   on-screen keyboard
+  D-pad       arrow keys        Start        Enter           Back  launcher (Super)
+  LB / RB     Alt+Tab back/on   LT / RT      volume down/up  L3  play/pause   R3  middle click
+"""
+import asyncio
+import json
+import subprocess
+import time
+
+import evdev
+from evdev import UInput, ecodes as e
+
+EMULATORS = {"retroarch", "dolphin-emu", "eden", "org.eden_emu.eden", "melonds", "pcsx2", "rpcs3", "ppsspp"}
+DEADZONE = 0.12
+POINTER_MAX = 1400.0  # px per second at full tilt
+SCROLL_MAX = 30.0  # hi-res wheel notches (120 units each) per second
+TICK = 1 / 120
+
+BUTTON_KEYS = {
+    e.BTN_EAST: [e.KEY_ESC],
+    e.BTN_START: [e.KEY_ENTER],
+    e.BTN_SELECT: [e.KEY_LEFTMETA],
+    e.BTN_THUMBL: [e.KEY_PLAYPAUSE],
+}
+BUTTON_MOUSE = {e.BTN_SOUTH: e.BTN_LEFT, e.BTN_WEST: e.BTN_RIGHT, e.BTN_THUMBR: e.BTN_MIDDLE}
+TRIGGER_KEYS = {e.BTN_TL2: e.KEY_VOLUMEDOWN, e.BTN_TR2: e.KEY_VOLUMEUP}
+HAT_KEYS = {(e.ABS_HAT0X, -1): e.KEY_LEFT, (e.ABS_HAT0X, 1): e.KEY_RIGHT,
+            (e.ABS_HAT0Y, -1): e.KEY_UP, (e.ABS_HAT0Y, 1): e.KEY_DOWN}
+
+mouse = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
+                e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL, e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES]},
+               name="kw-pad-desktop mouse")
+keys = UInput({e.EV_KEY: [e.KEY_ESC, e.KEY_ENTER, e.KEY_LEFTMETA, e.KEY_PLAYPAUSE, e.KEY_VOLUMEDOWN, e.KEY_VOLUMEUP,
+                          e.KEY_LEFT, e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB]},
+              name="kw-pad-desktop keyboard")
+
+state = {"manual": True, "game": False, "sticks": {}, "alt_until": 0.0, "alt_down": False}
+
+
+def active() -> bool:
+    return state["manual"] and not state["game"]
+
+
+def notify(title: str) -> None:
+    subprocess.Popen(["notify-send", "-u", "low", "-a", "kw-pad", "-h", "string:x-dunst-stack-tag:kw-pad", title])
+
+
+def tap(*codes: int) -> None:
+    for c in codes:
+        keys.write(e.EV_KEY, c, 1)
+    keys.syn()
+    for c in reversed(codes):
+        keys.write(e.EV_KEY, c, 0)
+    keys.syn()
+
+
+def osk_toggle() -> None:
+    out = subprocess.run(["busctl", "--user", "get-property", "sm.puri.OSK0", "/sm/puri/OSK0", "sm.puri.OSK0",
+                          "Visible"], capture_output=True, text=True).stdout
+    show = "false" if "true" in out else "true"
+    subprocess.run(["busctl", "--user", "call", "sm.puri.OSK0", "/sm/puri/OSK0", "sm.puri.OSK0", "SetVisible",
+                    "b", show], capture_output=True)
+
+
+def alt_tab(back: bool) -> None:
+    # Hyprland's Alt+Tab switcher stays open while Alt is held, so hold it briefly between presses.
+    if not state["alt_down"]:
+        keys.write(e.EV_KEY, e.KEY_LEFTALT, 1)
+        state["alt_down"] = True
+    tap(e.KEY_LEFTSHIFT, e.KEY_TAB) if back else tap(e.KEY_TAB)
+    state["alt_until"] = time.monotonic() + 0.9
+
+
+def release_all() -> None:
+    for c in (e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE):
+        mouse.write(e.EV_KEY, c, 0)
+    mouse.syn()
+    if state["alt_down"]:
+        keys.write(e.EV_KEY, e.KEY_LEFTALT, 0)
+        keys.syn()
+        state["alt_down"] = False
+
+
+def axis(dev: evdev.InputDevice, code: int, value: int) -> float:
+    info = dev.absinfo(code)
+    mid = (info.max + info.min) / 2
+    v = (value - mid) / ((info.max - info.min) / 2)
+    if abs(v) < DEADZONE:
+        return 0.0
+    v = (abs(v) - DEADZONE) / (1 - DEADZONE) * (1 if v > 0 else -1)
+    return max(-1.0, min(1.0, v))
+
+
+async def read_pad(dev: evdev.InputDevice) -> None:
+    sticks = state["sticks"].setdefault(dev.path, {})
+    try:
+        async for ev in dev.async_read_loop():
+            if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and ev.value == 1:
+                state["manual"] = not state["manual"]
+                release_all()
+                notify("Controller drives the desktop" if active() else "Controller desktop control off")
+                continue
+            if ev.type == e.EV_ABS and ev.code in (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY):
+                sticks[ev.code] = axis(dev, ev.code, ev.value)
+                continue
+            if not active():
+                continue
+            if ev.type == e.EV_KEY and ev.value in (0, 1):
+                if ev.code in BUTTON_MOUSE:
+                    mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
+                    mouse.syn()
+                elif ev.value == 1 and ev.code in BUTTON_KEYS:
+                    tap(*BUTTON_KEYS[ev.code])
+                elif ev.value == 1 and ev.code in TRIGGER_KEYS:
+                    tap(TRIGGER_KEYS[ev.code])
+                elif ev.value == 1 and ev.code == e.BTN_NORTH:
+                    osk_toggle()
+                elif ev.value == 1 and ev.code in (e.BTN_TL, e.BTN_TR):
+                    alt_tab(back=ev.code == e.BTN_TL)
+            elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y) and ev.value != 0:
+                tap(HAT_KEYS[(ev.code, ev.value)])
+    except OSError:
+        pass  # the pad disconnected
+    finally:
+        state["sticks"].pop(dev.path, None)
+        release_all()
+
+
+async def motion() -> None:
+    carry = {"x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0}
+    while True:
+        await asyncio.sleep(TICK)
+        if state["alt_down"] and time.monotonic() > state["alt_until"]:
+            keys.write(e.EV_KEY, e.KEY_LEFTALT, 0)
+            keys.syn()
+            state["alt_down"] = False
+        if not active():
+            continue
+        lx = ly = rx = ry = 0.0
+        for s in state["sticks"].values():
+            lx += s.get(e.ABS_X, 0.0)
+            ly += s.get(e.ABS_Y, 0.0)
+            rx += s.get(e.ABS_RX, 0.0)
+            ry += s.get(e.ABS_RY, 0.0)
+        # Squared response: small tilts aim precisely, full tilt crosses a 4K TV in about a second.
+        carry["x"] += lx * abs(lx) * POINTER_MAX * TICK
+        carry["y"] += ly * abs(ly) * POINTER_MAX * TICK
+        carry["w"] += -ry * abs(ry) * SCROLL_MAX * 120 * TICK
+        carry["h"] += rx * abs(rx) * SCROLL_MAX * 120 * TICK
+        moved = False
+        for key, code in (("x", e.REL_X), ("y", e.REL_Y), ("w", e.REL_WHEEL_HI_RES), ("h", e.REL_HWHEEL_HI_RES)):
+            step = int(carry[key])
+            if step:
+                carry[key] -= step
+                mouse.write(e.EV_REL, code, step)
+                moved = True
+        if moved:
+            mouse.syn()
+
+
+def game_running() -> bool:
+    if subprocess.run(["pgrep", "-x", "reaper"], capture_output=True).returncode == 0:
+        return True
+    try:
+        win = json.loads(subprocess.run(["hyprctl", "-j", "activewindow"], capture_output=True, text=True,
+                                        timeout=3).stdout or "{}")
+    except (subprocess.TimeoutExpired, json.JSONDecodeError):
+        return state["game"]
+    return (win.get("class") or "").lower() in EMULATORS
+
+
+async def watch() -> None:
+    reading: dict[str, asyncio.Task] = {}
+    while True:
+        game = game_running()
+        if game != state["game"]:
+            state["game"] = game
+            release_all()
+        for path in evdev.list_devices():
+            if path in reading and not reading[path].done():
+                continue
+            try:
+                dev = evdev.InputDevice(path)
+            except OSError:
+                continue
+            caps = dev.capabilities().get(e.EV_KEY, [])
+            if dev.name.startswith("kw-pad-desktop") or e.BTN_SOUTH not in caps or e.BTN_MODE not in caps:
+                dev.close()
+                continue
+            reading[path] = asyncio.create_task(read_pad(dev))
+        await asyncio.sleep(1.5)
+
+
+async def main() -> None:
+    await asyncio.gather(watch(), motion())
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    finally:
+        release_all()
