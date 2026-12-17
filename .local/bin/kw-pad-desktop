@@ -31,6 +31,7 @@ POINTER_MAX = 1400.0  # px per second at full tilt
 SCROLL_MAX = 30.0  # hi-res wheel notches (120 units each) per second
 TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
+HOLD_FASTEST, HOLD_SPEEDUP = 0.03, 0.93  # held keyboard buttons speed up each repeat, to about 33 a second
 LONG_PRESS = 0.6
 BIG_PICTURE = "Steam Big Picture Mode"
 
@@ -55,7 +56,7 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
 
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
-         "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0}
+         "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY}
 pushes: asyncio.Queue | None = None
 
 
@@ -190,6 +191,7 @@ def osk_button(code: int, value: int) -> bool:
         # Held A (on a letter, space or backspace), B and X repeat like a held key; the rest fire once.
         if code in (e.BTN_EAST, e.BTN_WEST) or (code == e.BTN_SOUTH and kb.repeatable()):
             state["held"], state["held_next"] = code, time.monotonic() + REPEAT_DELAY
+            state["held_every"] = REPEAT_EVERY
     elif state["held"] == code:
         state["held"] = 0
     return True
@@ -262,7 +264,8 @@ async def motion() -> None:
         if state["held"] and kb.open and now >= state["held_next"]:
             if state["held"] != e.BTN_SOUTH or kb.repeatable():
                 osk_repeat(state["held"])
-            state["held_next"] = now + REPEAT_EVERY
+            state["held_every"] = max(HOLD_FASTEST, state["held_every"] * HOLD_SPEEDUP)
+            state["held_next"] = now + state["held_every"]
         lx = ly = rx = ry = 0.0
         for s in state["sticks"].values():
             lx += s.get(e.ABS_X, 0.0)
