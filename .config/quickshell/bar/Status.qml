@@ -128,13 +128,13 @@ Btn {
             }
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
-        // The battery as a gauge like the volume bars: an outline filled to the charge, tinted
+        // The battery as a gauge like the volume bars: an outline filled to the charge (no tip), tinted
         // green while charging and amber or red when low; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: Power.present ? 22 + inset : plug.width
+            width: Power.present ? 19 + inset : plug.width
             height: 16
             Icon { id: plug; visible: !Power.present; name: "plug" }
             Rectangle {
@@ -148,7 +148,6 @@ Btn {
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
             }
-            Rectangle { visible: Power.present; x: parent.inset + 20; y: 6.5; width: 1.5; height: 3; radius: 0.75; color: Theme.fg0 }
             Tip {
                 text: Power.present ? "Battery " + Power.percent + "%" + (Power.status ? ", " + Power.status.toLowerCase() : "") + (Power.time ? ", " + Power.time : "") : Power.status
                 block: root.pressed || root.lit
