@@ -14,6 +14,7 @@ emulator, or Steam's Big Picture.
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
   X  space   Start  Enter   LB  shift   RB  take the first suggestion   Y  close
+  The عربي / EN key beside @ switches English and Arabic (only this keyboard's layout, not the laptop's).
 """
 import asyncio
 import json
@@ -27,8 +28,8 @@ from kw_pad_osk import KEY_CODES, Keyboard
 
 EMULATORS = {"retroarch", "dolphin-emu", "eden", "org.eden_emu.eden", "melonds", "pcsx2", "rpcs3", "ppsspp"}
 DEADZONE = 0.12
-POINTER_MAX = 1400.0  # px per second at full tilt
-SCROLL_MAX = 30.0  # hi-res wheel notches (120 units each) per second
+POINTER_MAX = 850.0  # px per second at full tilt
+SCROLL_MAX = 14.0  # hi-res wheel notches (120 units each) per second
 TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
 HOLD_FASTEST, HOLD_SPEEDUP = 0.03, 0.93  # held keyboard buttons speed up each repeat, to about 33 a second
@@ -54,7 +55,9 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
     e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE})},
               name="kw-pad-desktop keyboard")
 
-kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload))
+kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
+              lambda i: subprocess.run(["hyprctl", "switchxkblayout", "kw-pad-desktop-keyboard", str(i)],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY}
 pushes: asyncio.Queue | None = None
@@ -272,7 +275,7 @@ async def motion() -> None:
             ly += s.get(e.ABS_Y, 0.0)
             rx += s.get(e.ABS_RX, 0.0)
             ry += s.get(e.ABS_RY, 0.0)
-        # Squared response: small tilts aim precisely, full tilt crosses a 4K TV in about a second.
+        # Squared response: small tilts aim precisely; slowed 2026-12-18, he found 1400px/s and 30 notches too fast.
         carry["x"] += lx * abs(lx) * POINTER_MAX * TICK
         carry["y"] += ly * abs(ly) * POINTER_MAX * TICK
         carry["w"] += -ry * abs(ry) * SCROLL_MAX * 120 * TICK
