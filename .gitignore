@@ -73,7 +73,7 @@ stuff/*
 !.local/share/sounds
 .local/share/sounds/*
 !.local/share/sounds/kw
-# word list for the controller keyboard (hermitdave/FrequencyWords en_50k, CC-BY-SA 4.0)
+# word lists for the controller keyboard (hermitdave/FrequencyWords en_50k and ar_50k, CC-BY-SA 4.0)
 !.local/share/kw-pad
 
 # ─────────────────────────────────────────────────────────────

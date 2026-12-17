@@ -17,6 +17,9 @@ PanelWindow {
     readonly property real rowWidth: unit * 11.5 + gap * 10
     property bool mapped: false
 
+    // Arabic is set in عشرة; it has no SemiBold, so its heavier step is Medium.
+    function face(text) { return /[\u0600-\u06FF]/.test(text) ? "عشرة" : Theme.font; }
+
     onOskChanged: {
         if (osk.open && !mapped) {
             screen = Hypr.focusedScreen();
@@ -63,6 +66,8 @@ PanelWindow {
             Row {
                 id: strip
                 readonly property var words: win.osk.sugg || []
+                // Arabic reads right to left, so its first (RB) suggestion sits on the right.
+                layoutDirection: win.osk.rtl ? Qt.RightToLeft : Qt.LeftToRight
                 width: win.rowWidth
                 height: win.unit * 0.78
 
@@ -85,13 +90,15 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
                             color: parent.selected ? Theme.bg0 : index === 0 ? Theme.fgHi : Theme.fg0
+                            font.family: win.face(modelData)
                             font.pixelSize: 15
-                            font.styleName: index === 0 ? "SemiBold" : "Regular"
+                            font.styleName: index === 0 ? (font.family === Theme.font ? "SemiBold" : "Medium") : "Regular"
                         }
                         // Thin divider between words, hidden beside the selected one.
                         Rectangle {
                             visible: index > 0 && !parent.selected && !(win.osk.sel[0] === -1 && win.osk.sel[1] === index - 1)
                             anchors.verticalCenter: parent.verticalCenter
+                            x: win.osk.rtl ? parent.width - 1 : 0
                             width: 1
                             height: parent.height * 0.45
                             color: Theme.edge
@@ -147,8 +154,9 @@ PanelWindow {
                                 visible: modelData.icon === ""
                                 anchors.centerIn: parent
                                 text: modelData.l
-                                color: key.selected ? Theme.bg0 : modelData.l === "space" ? Theme.fg1 : Theme.fg0
-                                font.pixelSize: modelData.l.length > 1 ? 13 : 17
+                                color: key.selected ? Theme.bg0 : modelData.l === "space" || modelData.l === "مسافة" ? Theme.fg1 : Theme.fg0
+                                font.family: win.face(modelData.l)
+                                font.pixelSize: modelData.l.length > 1 ? 13 : /[\u0600-\u06FF]/.test(modelData.l) ? 19 : 17
                                 font.styleName: "Medium"
                             }
                         }
