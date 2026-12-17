@@ -123,6 +123,7 @@ polkit-kde-agent
 power-profiles-daemon
 powertop
 python-brotli
+python-evdev
 python-pip
 python-scipy
 qbittorrent
@@ -145,6 +146,7 @@ slurp
 smartmontools
 snapshot
 sof-firmware
+squeekboard
 steam
 sudo
 thunar
