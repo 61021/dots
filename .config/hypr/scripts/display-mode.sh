@@ -71,3 +71,10 @@ hl.monitor({ output = [[$e]], mode = [[preferred]], position = [[99999x0]], scal
 esac
 echo "$mode" >"$state"
 [ -n "${1:-}" ] || toast "$label"
+
+# Picking external-only by hand is the couch: Big Picture waits on the TV like a console's home
+# screen. Not on restores after a power cut ($1 set), during a game, or over a fullscreen window.
+if [ "$mode" = external ] && [ -z "${1:-}" ] && pgrep -x steam >/dev/null && ! pgrep -x reaper >/dev/null &&
+    [ "$(hyprctl -j activewindow | jq -r '.fullscreen // 0')" = 0 ]; then
+    steam steam://open/bigpicture >/dev/null 2>&1 &
+fi

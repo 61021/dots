@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Drive the desktop from the couch with a GameSir Cyclone 2 (DS4 mode) or any pad with a Home
-button. It sits idle while a game owns the pad: a Steam game (Steam's `reaper`) or a focused
-emulator. Home toggles it by hand.
+button. It sits idle while something else owns the pad: a Steam game (Steam's `reaper`), a focused
+emulator, or Steam's Big Picture.
+
+  Home        Big Picture, the console screen (inside it and in games Steam uses Home itself)
+  Hold Home   leave Big Picture for the desktop; on the desktop, turn pointer control off or on
 
   Left stick  pointer           Right stick  scroll          A   click (hold to drag)
   X           right click       B            Escape          Y   on-screen keyboard
@@ -28,6 +31,8 @@ POINTER_MAX = 1400.0  # px per second at full tilt
 SCROLL_MAX = 30.0  # hi-res wheel notches (120 units each) per second
 TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
+LONG_PRESS = 0.6
+BIG_PICTURE = "Steam Big Picture Mode"
 
 BUTTON_KEYS = {
     e.BTN_EAST: [e.KEY_ESC],
@@ -49,13 +54,56 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
               name="kw-pad-desktop keyboard")
 
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload))
-state = {"manual": True, "game": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
+state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0}
 pushes: asyncio.Queue | None = None
 
 
 def active() -> bool:
-    return state["manual"] and not state["game"]
+    return state["manual"] and not state["game"] and not state["bp"]
+
+
+def hypr(*args: str) -> object:
+    try:
+        return json.loads(subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True,
+                                         timeout=3).stdout or "null")
+    except (subprocess.TimeoutExpired, json.JSONDecodeError):
+        return None
+
+
+def open_big_picture() -> None:
+    release_all()
+    if kb.open:
+        osk_set(False)
+    state["bp"] = True  # hand the pad to Steam now, not at the next poll
+    subprocess.Popen(["steam", "steam://open/bigpicture"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+async def close_steam_window() -> None:
+    # Leaving Big Picture brings up Steam's desktop window; the console feel wants the desktop back.
+    for _ in range(12):
+        await asyncio.sleep(0.5)
+        for c in hypr("clients") or []:
+            if c.get("class") == "steam" and c.get("title") == "Steam":
+                subprocess.run(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.close({{ window = 'address:{c['address']}' }}))"],
+                               capture_output=True, timeout=3)
+                return
+
+
+def home(held: float) -> None:
+    if held >= LONG_PRESS:
+        if state["bp_open"]:
+            state["bp"] = False
+            subprocess.Popen(["steam", "steam://close/bigpicture"], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return
+        state["manual"] = not state["manual"]
+        release_all()
+        if kb.open:
+            osk_set(False)
+        notify("Controller drives the desktop" if active() else "Controller desktop control off")
+    elif not state["game"] and not state["bp"]:
+        open_big_picture()
 
 
 def notify(title: str) -> None:
@@ -145,12 +193,12 @@ async def read_pad(dev: evdev.InputDevice) -> None:
     sticks = state["sticks"].setdefault(dev.path, {})
     try:
         async for ev in dev.async_read_loop():
-            if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and ev.value == 1:
-                state["manual"] = not state["manual"]
-                release_all()
-                if kb.open:
-                    osk_set(False)
-                notify("Controller drives the desktop" if active() else "Controller desktop control off")
+            if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
+                if ev.value == 1:
+                    state["home_down"] = time.monotonic()
+                elif ev.value == 0 and state["home_down"]:
+                    home(time.monotonic() - state["home_down"])
+                    state["home_down"] = 0.0
                 continue
             if ev.type == e.EV_ABS and ev.code in (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY):
                 sticks[ev.code] = axis(dev, ev.code, ev.value)
@@ -223,25 +271,29 @@ async def motion() -> None:
             mouse.syn()
 
 
-def game_running() -> bool:
-    if subprocess.run(["pgrep", "-x", "reaper"], capture_output=True).returncode == 0:
-        return True
-    try:
-        win = json.loads(subprocess.run(["hyprctl", "-j", "activewindow"], capture_output=True, text=True,
-                                        timeout=3).stdout or "{}")
-    except (subprocess.TimeoutExpired, json.JSONDecodeError):
-        return state["game"]
-    return (win.get("class") or "").lower() in EMULATORS
+def scan() -> tuple[bool, bool, bool]:
+    """(a game owns the pad, Big Picture is in front, Big Picture is open)."""
+    reaper = subprocess.run(["pgrep", "-x", "reaper"], capture_output=True).returncode == 0
+    win, clients = hypr("activewindow"), hypr("clients")
+    if not isinstance(win, dict) or not isinstance(clients, list):
+        return state["game"], state["bp"], state["bp_open"]
+    bp_open = any(c.get("title") == BIG_PICTURE for c in clients)
+    bp = win.get("class") == "steam" and win.get("title") == BIG_PICTURE
+    return reaper or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
 
 async def watch() -> None:
     reading: dict[str, asyncio.Task] = {}
     while True:
-        game = game_running()
-        if game != state["game"]:
-            state["game"] = game
+        game, bp, bp_open = scan()
+        if bp_open != state["bp_open"]:
+            state["bp_open"] = bp_open
+            if not bp_open:
+                asyncio.create_task(close_steam_window())
+        if (game, bp) != (state["game"], state["bp"]):
+            state["game"], state["bp"] = game, bp
             release_all()
-            if game and kb.open:
+            if (game or bp) and kb.open:
                 osk_set(False)
         for path in evdev.list_devices():
             if path in reading and not reading[path].done():
