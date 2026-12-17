@@ -35,7 +35,10 @@ CAP_FILE="$BAT_DIR/capacity"
 
 STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/tv-mode"
 STATE_FILE="$STATE_DIR/state"          # "on" or absent
-SAVED_THRESH="$STATE_DIR/saved_threshold"
+# The cap to restore lives on disk: in the tmpfs runtime dir a reboot during
+# TV mode lost it and left charging stuck at the TV-mode cap.
+SAVED_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tv-mode"
+SAVED_THRESH="$SAVED_DIR/saved_threshold"
 INHIBIT_PID="$STATE_DIR/inhibit.pid"
 
 # Defaults
@@ -44,7 +47,7 @@ DEFAULT_RESTORE_THRESHOLD=80
 # while you're streaming.
 TV_MIN_THRESHOLD=50
 
-mkdir -p "$STATE_DIR"
+mkdir -p "$STATE_DIR" "$SAVED_DIR"
 
 write_threshold() {
     local val="$1"
@@ -103,6 +106,7 @@ notify() {
 tv_on() {
     # Order matters: block suspend before anything could fire it, then take
     # hypridle (the only dpms-on / suspend agent) out of the picture.
+    echo on > "$STATE_FILE"
     start_inhibitor
     kill_hypridle
 
@@ -110,7 +114,7 @@ tv_on() {
     # broken sudo rule must not abort TV mode and leave the box suspendable
     # like the old `exit 1` here did.
     local cap target charge_note
-    current_threshold > "$SAVED_THRESH"
+    [[ -f "$SAVED_THRESH" ]] || current_threshold > "$SAVED_THRESH"
     cap=$(current_capacity)
     target=$(( cap - 2 ))
     (( target < TV_MIN_THRESHOLD )) && target=$TV_MIN_THRESHOLD
@@ -121,7 +125,6 @@ tv_on() {
         charge_note="Charge threshold NOT set (check sudoers rule); still charging."
     fi
 
-    echo on > "$STATE_FILE"
     notify "TV mode ON" "${charge_note} Screen off, suspend blocked. Super+Shift+T to exit."
     hyprctl dispatch 'hl.dsp.dpms({ action = "off" })' >/dev/null 2>&1 || true
 }
@@ -143,8 +146,15 @@ is_on() {
     [[ -f "$STATE_FILE" ]] && [[ "$(cat "$STATE_FILE")" == "on" ]]
 }
 
+# Off with a saved cap left over means TV mode died with the session (reboot,
+# crash): put the cap back. The shell polls `get` at start, so this runs on login.
+if ! is_on && [[ -f "$SAVED_THRESH" ]]; then
+    write_threshold "$(cat "$SAVED_THRESH")" || true
+    rm -f "$SAVED_THRESH"
+fi
+
 case "$CMD" in
-    on)      tv_on ;;
+    on)      is_on || tv_on ;;
     off)     tv_off ;;
     toggle)  if is_on; then tv_off; else tv_on; fi ;;
     get)     if is_on; then echo connected; else echo disconnected; fi ;;
