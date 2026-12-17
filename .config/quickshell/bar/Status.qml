@@ -5,7 +5,7 @@ import qs.services
 
 // GNOME's system menu button: every status icon in one button that opens Quick
 // settings (lit while open). Scroll changes the volume, middle-click mutes,
-// right-click opens the mixer. Volume and battery show their numbers; other glyphs keep theirs in tooltips.
+// right-click opens the mixer. Battery shows its number, volume its bars; glyphs keep their values in tooltips.
 Btn {
     id: root
 
@@ -92,17 +92,35 @@ Btn {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
-        // The level as a number, like the battery beside it: the glyph alone can't say how loud.
-        Row {
-            spacing: 6
-            Icon { name: Audio.icon; anchors.verticalCenter: parent.verticalCenter }
-            T {
-                visible: !Audio.muted
-                text: Audio.percent + "%"
-                font.styleName: "Medium"
-                font.letterSpacing: 0.2
-                tnum: true
+        // Four bars rising from the speaker, centred on its middle; the last one lights only at 100%.
+        Item {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: vol.implicitWidth
+            implicitHeight: vol.implicitHeight
+            Row {
+                id: vol
+                property real level: Audio.muted ? 0 : Audio.percent
+                // Negative: the speaker glyph sits left in its box, so the bars tuck into its empty right side.
+                spacing: -3
+                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
+                Row {
+                    spacing: 2
+                    height: spk.height
+                    Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        y: Math.round((spk.height - height) / 2)
+                        width: 3
+                        height: 5 + index * 3
+                        radius: 1.5
+                        color: (index < 3 ? vol.level > index * 33 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    }
+                    }
+                }
             }
+            Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         Row {
             spacing: 6
