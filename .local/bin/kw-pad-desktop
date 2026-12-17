@@ -10,6 +10,8 @@ emulator, or Steam's Big Picture.
   X           right click       B            Escape          Y   on-screen keyboard
   D-pad       arrow keys        Start        Enter           Back  launcher (Super)
   LB / RB     Alt+Tab back/on   LT / RT      volume down/up  L3  play/pause   R3  middle click
+  Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P;
+  Back and Start alone act when released
 
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
@@ -34,6 +36,7 @@ TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
 HOLD_FASTEST, HOLD_SPEEDUP = 0.03, 0.93  # held keyboard buttons speed up each repeat, to about 33 a second
 LONG_PRESS = 0.6
+DISPLAY_HOLD = 1.0  # Back + Start held this long steps the display mode
 BIG_PICTURE = "Steam Big Picture Mode"
 
 BUTTON_KEYS = {
@@ -59,7 +62,8 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
               lambda i: subprocess.run(["hyprctl", "switchxkblayout", "kw-pad-desktop-keyboard", str(i)],
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
-         "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY}
+         "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
+         "combo": set(), "combo_used": False}
 pushes: asyncio.Queue | None = None
 
 
@@ -108,6 +112,37 @@ def home(held: float) -> None:
         notify("Controller drives the desktop" if active() else "Controller desktop control off")
     elif not state["game"] and not state["bp"]:
         open_big_picture()
+
+
+async def display_combo() -> None:
+    await asyncio.sleep(DISPLAY_HOLD)
+    if state["combo"] == {e.BTN_SELECT, e.BTN_START}:
+        # Same as Super+P (Fn+F9), run in Hyprland's own environment.
+        subprocess.run(["hyprctl", "eval", 'hl.exec_cmd("~/.config/hypr/scripts/display-mode.sh")'],
+                       capture_output=True, timeout=3)
+
+
+def back_start(code: int, value: int) -> None:
+    """Back and Start act on release, so holding both (in games and Big Picture too) can step the
+    display mode without first opening the launcher or pressing Enter."""
+    if value == 1:
+        state["combo"].add(code)
+        if len(state["combo"]) == 2:
+            state["combo_used"] = True
+            asyncio.get_running_loop().create_task(display_combo())
+        return
+    if value != 0 or code not in state["combo"]:
+        return
+    state["combo"].discard(code)
+    was_combo = state["combo_used"]
+    if not state["combo"]:
+        state["combo_used"] = False
+    if was_combo or not active():
+        return
+    if kb.open and code == e.BTN_START:
+        kb.enter()
+    else:
+        tap(*BUTTON_KEYS[code])
 
 
 def notify(title: str) -> None:
@@ -185,7 +220,7 @@ def axis(dev: evdev.InputDevice, code: int, value: int) -> float:
 
 def osk_button(code: int, value: int) -> bool:
     """Buttons that mean something else while the keyboard is open; True when handled."""
-    actions = {e.BTN_SOUTH: kb.press, e.BTN_EAST: kb.backspace, e.BTN_WEST: kb.space, e.BTN_START: kb.enter,
+    actions = {e.BTN_SOUTH: kb.press, e.BTN_EAST: kb.backspace, e.BTN_WEST: kb.space,
                e.BTN_TL: kb.toggle_shift, e.BTN_TR: lambda: kb.accept(0)}
     if code not in actions:
         return False
@@ -214,6 +249,9 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 elif ev.value == 0 and state["home_down"]:
                     home(time.monotonic() - state["home_down"])
                     state["home_down"] = 0.0
+                continue
+            if ev.type == e.EV_KEY and ev.code in (e.BTN_SELECT, e.BTN_START):
+                back_start(ev.code, ev.value)
                 continue
             if ev.type == e.EV_ABS and ev.code in (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY):
                 sticks[ev.code] = axis(dev, ev.code, ev.value)
