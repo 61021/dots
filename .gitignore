@@ -64,6 +64,7 @@ stuff/*
 !.local/bin
 .local/bin/*
 !.local/bin/kw-*
+!.local/bin/kw_pad_osk.py
 !.local/bin/clear-execstack
 
 # ── .local/share/sounds/kw (my own UI sounds; themes come from packages) ─
@@ -72,6 +73,8 @@ stuff/*
 !.local/share/sounds
 .local/share/sounds/*
 !.local/share/sounds/kw
+# word list for the controller keyboard (hermitdave/FrequencyWords en_50k, CC-BY-SA 4.0)
+!.local/share/kw-pad
 
 # ─────────────────────────────────────────────────────────────
 # Defensive ignores: drop noise inside allow-listed folders

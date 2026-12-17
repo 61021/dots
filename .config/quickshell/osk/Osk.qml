@@ -5,14 +5,16 @@ import qs
 import qs.components
 import qs.services
 
-// The controller's on-screen keyboard. kw-pad-desktop owns the layout, the selected key and the
-// typing (`kw set osk <json>`); this only draws it. It never takes keyboard focus, so what it
-// types lands in the window underneath.
+// The controller's on-screen keyboard. kw-pad-desktop (kw_pad_osk.py) owns the layout, the selected
+// key, the suggestions and the typing (`kw set osk <json>`); this only draws it. It never takes
+// keyboard focus, so what it types lands in the window underneath.
 PanelWindow {
     id: win
 
     readonly property var osk: Vars.osk
     readonly property real unit: Math.min(46, (screen ? screen.width : 1440) * 0.4 / 11.5)
+    readonly property real gap: 6
+    readonly property real rowWidth: unit * 11.5 + gap * 10
     property bool mapped: false
 
     onOskChanged: {
@@ -37,8 +39,8 @@ PanelWindow {
         id: card
         y: win.osk.open ? 6 : -6
         opacity: win.osk.open ? 1 : 0
-        width: rows.width + 20
-        height: rows.height + 20
+        width: body.width + 20
+        height: body.height + 20
         radius: 18
         color: Theme.bg0
         border.width: 1
@@ -53,9 +55,50 @@ PanelWindow {
         }
 
         Column {
-            id: rows
+            id: body
             anchors.centerIn: parent
-            spacing: 6
+            spacing: win.gap
+
+            // Suggestions: always the same height, so the keys never jump when they come and go.
+            Row {
+                id: strip
+                readonly property var words: win.osk.sugg || []
+                width: win.rowWidth
+                height: win.unit * 0.78
+
+                Repeater {
+                    model: strip.words
+
+                    Rectangle {
+                        required property string modelData
+                        required property int index
+                        readonly property bool selected: win.osk.sel && win.osk.sel[0] === -1 && win.osk.sel[1] === index
+
+                        width: strip.width / strip.words.length
+                        height: strip.height
+                        radius: 10
+                        color: selected ? Theme.fgHi : Theme.bg0
+
+                        T {
+                            anchors.centerIn: parent
+                            width: parent.width - 16
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData
+                            color: parent.selected ? Theme.bg0 : index === 0 ? Theme.fgHi : Theme.fg0
+                            font.pixelSize: 15
+                            font.styleName: index === 0 ? "SemiBold" : "Regular"
+                        }
+                        // Thin divider between words, hidden beside the selected one.
+                        Rectangle {
+                            visible: index > 0 && !parent.selected && !(win.osk.sel[0] === -1 && win.osk.sel[1] === index - 1)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 1
+                            height: parent.height * 0.45
+                            color: Theme.edge
+                        }
+                    }
+                }
+            }
 
             Repeater {
                 model: win.osk.rows || []
@@ -66,29 +109,46 @@ PanelWindow {
                     required property int index
                     readonly property int rowIndex: index
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
+                    spacing: win.gap
 
                     Repeater {
                         model: row.modelData
 
                         Rectangle {
+                            id: key
                             required property var modelData
                             required property int index
                             readonly property bool selected: win.osk.sel && win.osk.sel[0] === row.rowIndex && win.osk.sel[1] === index
-                            readonly property bool lit: modelData.lit === true
+                            readonly property int tick: win.osk.tick || 0
 
-                            width: win.unit * (modelData.w || 1) + 6 * ((modelData.w || 1) - 1)
-                            height: win.unit * 0.82
+                            // A typed key dips for a moment, so a press on the pad shows on screen.
+                            onTickChanged: if (selected) dip.restart()
+
+                            width: win.unit * (modelData.w || 1) + win.gap * ((modelData.w || 1) - 1)
+                            height: win.unit * 0.86
                             radius: 10
-                            color: selected ? Theme.fgHi : lit ? Theme.bg2 : Theme.bg1
-                            border.width: lit && !selected ? 1 : 0
-                            border.color: Theme.borderHard
+                            color: selected ? Theme.fgHi : modelData.lit ? Theme.fg1 : modelData.fn ? Theme.bg2 : Theme.bg1
 
+                            SequentialAnimation {
+                                id: dip
+                                NumberAnimation { target: key; property: "scale"; to: 0.9; duration: 60; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: key; property: "scale"; to: 1; duration: 120; easing.type: Easing.OutCubic }
+                            }
+
+                            Image {
+                                visible: modelData.icon !== ""
+                                anchors.centerIn: parent
+                                width: 20
+                                height: 20
+                                sourceSize: Qt.size(40, 40)
+                                source: modelData.icon !== "" ? Theme.icon(modelData.icon + (key.selected || modelData.lit ? "-dark" : "")) : ""
+                            }
                             T {
+                                visible: modelData.icon === ""
                                 anchors.centerIn: parent
                                 text: modelData.l
-                                color: parent.selected ? Theme.bg0 : Theme.fg0
-                                font.pixelSize: modelData.l.length > 1 ? 12 : 16
+                                color: key.selected ? Theme.bg0 : modelData.l === "space" ? Theme.fg1 : Theme.fg0
+                                font.pixelSize: modelData.l.length > 1 ? 13 : 17
                                 font.styleName: "Medium"
                             }
                         }

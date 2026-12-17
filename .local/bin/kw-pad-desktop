@@ -8,8 +8,9 @@ emulator. Home toggles it by hand.
   D-pad       arrow keys        Start        Enter           Back  launcher (Super)
   LB / RB     Alt+Tab back/on   LT / RT      volume down/up  L3  play/pause   R3  middle click
 
-With the keyboard open (drawn by the shell, ~/.config/quickshell/osk/Osk.qml):
-  D-pad  move key by key   A  type it   B  backspace   X  space   Start  Enter   LB  shift   Y  close
+With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
+  D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
+  X  space   Start  Enter   LB  shift   RB  take the first suggestion   Y  close
 """
 import asyncio
 import json
@@ -18,6 +19,8 @@ import time
 
 import evdev
 from evdev import UInput, ecodes as e
+
+from kw_pad_osk import KEY_CODES, Keyboard
 
 EMULATORS = {"retroarch", "dolphin-emu", "eden", "org.eden_emu.eden", "melonds", "pcsx2", "rpcs3", "ppsspp"}
 DEADZONE = 0.12
@@ -37,30 +40,6 @@ TRIGGER_KEYS = {e.BTN_TL2: e.KEY_VOLUMEDOWN, e.BTN_TR2: e.KEY_VOLUMEUP}
 ARROWS = {(-1, 0): e.KEY_LEFT, (1, 0): e.KEY_RIGHT, (0, -1): e.KEY_UP, (0, 1): e.KEY_DOWN}
 
 
-def k(label: str, code: int, shifted: str = "", w: float = 1, act: str = "") -> dict:
-    return {"l": label, "code": code, "s": shifted or label.upper(), "w": w, "act": act}
-
-
-def chars(text: str, codes: list[int], shifted: str) -> list[dict]:
-    return [k(c, code, s) for c, code, s in zip(text, codes, shifted)]
-
-
-# US keycodes: with the Arabic layout active the same keys type Arabic, as on the laptop keyboard.
-LAYOUT = [
-    chars("1234567890", [e.KEY_1, e.KEY_2, e.KEY_3, e.KEY_4, e.KEY_5, e.KEY_6, e.KEY_7, e.KEY_8, e.KEY_9,
-                         e.KEY_0], "!@#$%^&*()") + [k("⌫", e.KEY_BACKSPACE, "⌫", 1.5)],
-    chars("qwertyuiop-", [e.KEY_Q, e.KEY_W, e.KEY_E, e.KEY_R, e.KEY_T, e.KEY_Y, e.KEY_U, e.KEY_I, e.KEY_O,
-                          e.KEY_P, e.KEY_MINUS], "QWERTYUIOP_"),
-    chars("asdfghjkl'", [e.KEY_A, e.KEY_S, e.KEY_D, e.KEY_F, e.KEY_G, e.KEY_H, e.KEY_J, e.KEY_K, e.KEY_L,
-                         e.KEY_APOSTROPHE], 'ASDFGHJKL"') + [k("Enter", e.KEY_ENTER, "Enter", 1.5)],
-    [k("Shift", 0, "Shift", 1.5, "shift")]
-    + chars("zxcvbnm,./", [e.KEY_Z, e.KEY_X, e.KEY_C, e.KEY_V, e.KEY_B, e.KEY_N, e.KEY_M, e.KEY_COMMA, e.KEY_DOT,
-                           e.KEY_SLASH], "ZXCVBNM<>?"),
-    [k("@", e.KEY_2, "@", 1, "shiftkey"), k("Space", e.KEY_SPACE, "Space", 6), k("?", e.KEY_SLASH, "?", 1, "shiftkey"),
-     k("Hide", 0, "Hide", 1.5, "hide")],
-]
-KEY_CODES = sorted({key["code"] for row in LAYOUT for key in row if key["code"]})
-
 mouse = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
                 e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL, e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES]},
                name="kw-pad-desktop mouse")
@@ -69,9 +48,9 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
     e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE})},
               name="kw-pad-desktop keyboard")
 
+kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload))
 state = {"manual": True, "game": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0}
-osk = {"open": False, "row": 2, "col": 4, "shift": False}
 pushes: asyncio.Queue | None = None
 
 
@@ -92,10 +71,7 @@ def tap(*codes: int) -> None:
     keys.syn()
 
 
-def osk_push() -> None:
-    rows = [[{"l": key["s"] if osk["shift"] else key["l"], "w": key["w"],
-              "lit": key["act"] == "shift" and osk["shift"]} for key in row] for row in LAYOUT]
-    payload = json.dumps({"open": osk["open"], "rows": rows, "sel": [osk["row"], osk["col"]]}, ensure_ascii=False)
+def osk_push(payload: str) -> None:
     if pushes is not None:
         pushes.put_nowait(payload)
 
@@ -114,47 +90,12 @@ async def pusher() -> None:
 
 def osk_set(open_: bool) -> None:
     release_all()  # a click held when A changes meaning would stay down
-    osk["open"] = open_
-    osk["shift"] = False
-    osk_push()
-
-
-def centre(row: int, col: int) -> float:
-    widths = [key["w"] for key in LAYOUT[row]]
-    return sum(widths[:col]) + widths[col] / 2 - sum(widths) / 2
-
-
-def osk_move(dx: int, dy: int) -> None:
-    if dy:
-        x = centre(osk["row"], osk["col"])
-        osk["row"] = (osk["row"] + dy) % len(LAYOUT)
-        osk["col"] = min(range(len(LAYOUT[osk["row"]])), key=lambda c: abs(centre(osk["row"], c) - x))
-    else:
-        osk["col"] = (osk["col"] + dx) % len(LAYOUT[osk["row"]])
-    osk_push()
-
-
-def osk_press() -> None:
-    key = LAYOUT[osk["row"]][osk["col"]]
-    if key["act"] == "hide":
-        osk_set(False)
-        return
-    if key["act"] == "shift":
-        osk["shift"] = not osk["shift"]
-        osk_push()
-        return
-    if key["act"] == "shiftkey" or (osk["shift"] and key["s"] != key["l"]):
-        tap(e.KEY_LEFTSHIFT, key["code"])
-    else:
-        tap(key["code"])
-    if osk["shift"]:
-        osk["shift"] = False  # one letter, like a phone keyboard
-        osk_push()
+    kb.set_open(open_)
 
 
 def dpad(dx: int, dy: int) -> None:
-    if osk["open"]:
-        osk_move(dx, dy)
+    if kb.open:
+        kb.move(dx, dy)
     else:
         tap(ARROWS[(dx, dy)])
 
@@ -191,21 +132,12 @@ def axis(dev: evdev.InputDevice, code: int, value: int) -> float:
 
 def osk_button(code: int, value: int) -> bool:
     """Buttons that mean something else while the keyboard is open; True when handled."""
-    if value != 1:
-        return code in (e.BTN_SOUTH, e.BTN_EAST, e.BTN_WEST, e.BTN_START, e.BTN_TL)
-    if code == e.BTN_SOUTH:
-        osk_press()
-    elif code == e.BTN_EAST:
-        tap(e.KEY_BACKSPACE)
-    elif code == e.BTN_WEST:
-        tap(e.KEY_SPACE)
-    elif code == e.BTN_START:
-        tap(e.KEY_ENTER)
-    elif code == e.BTN_TL:
-        osk["shift"] = not osk["shift"]
-        osk_push()
-    else:
+    actions = {e.BTN_SOUTH: kb.press, e.BTN_EAST: kb.backspace, e.BTN_WEST: kb.space, e.BTN_START: kb.enter,
+               e.BTN_TL: kb.toggle_shift, e.BTN_TR: lambda: kb.accept(0)}
+    if code not in actions:
         return False
+    if value == 1:
+        actions[code]()
     return True
 
 
@@ -216,7 +148,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and ev.value == 1:
                 state["manual"] = not state["manual"]
                 release_all()
-                if osk["open"]:
+                if kb.open:
                     osk_set(False)
                 notify("Controller drives the desktop" if active() else "Controller desktop control off")
                 continue
@@ -226,7 +158,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if not active():
                 continue
             if ev.type == e.EV_KEY and ev.value in (0, 1):
-                if osk["open"] and osk_button(ev.code, ev.value):
+                if kb.open and osk_button(ev.code, ev.value):
                     continue
                 if ev.code in BUTTON_MOUSE:
                     mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
@@ -236,7 +168,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 elif ev.value == 1 and ev.code in TRIGGER_KEYS:
                     tap(TRIGGER_KEYS[ev.code])
                 elif ev.value == 1 and ev.code == e.BTN_NORTH:
-                    osk_set(not osk["open"])
+                    osk_set(not kb.open)
                 elif ev.value == 1 and ev.code in (e.BTN_TL, e.BTN_TR):
                     alt_tab(back=ev.code == e.BTN_TL)
             elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
@@ -309,7 +241,7 @@ async def watch() -> None:
         if game != state["game"]:
             state["game"] = game
             release_all()
-            if game and osk["open"]:
+            if game and kb.open:
                 osk_set(False)
         for path in evdev.list_devices():
             if path in reading and not reading[path].done():
