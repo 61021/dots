@@ -131,6 +131,10 @@ class Keyboard:
         return [re.sub(r"^i(?=$|')", "I", w) for w in self.words.suggest(self.word, self.prev)]
 
     def send(self) -> None:
+        if self.row < 0:
+            # The strip changes length as he types: keep the selection on it, else drop to the numbers.
+            n = len(self.suggestions())
+            self.row, self.col = (-1, min(self.col, n - 1)) if n else (0, self.col)
         rows = [[{"l": key["s"] if self.shift else key["l"], "w": key["w"],
                   "icon": (f"{key['icon']}-on" if key["act"] == "shift" and self.shift else key["icon"]),
                   "fn": bool(key["act"]) and key["act"] not in ("shiftkey",),
@@ -240,6 +244,4 @@ class Keyboard:
             elif c.lower() in CHAR_CODES:
                 self.tap(e.KEY_LEFTSHIFT, CHAR_CODES[c.lower()])
         self.word += rest
-        self.space()
-        self.row, self.col = 2, 4
-        self.send()
+        self.space()  # the selection stays on the strip, now holding the next-word guesses
