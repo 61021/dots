@@ -67,6 +67,14 @@ Btn {
                 }
             }
         }
+        // WARP, only while it is on or on its way; faint until it connects.
+        Icon {
+            name: "cloud-check"
+            visible: ["connected", "connecting", "disconnecting"].includes(Sys.warp)
+            opacity: Sys.warp === "connected" ? 1 : 0.45
+            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            Tip { text: Sys.warp === "connected" ? "WARP on" : Sys.warp === "connecting" ? "WARP connecting…" : "WARP disconnecting…"; block: root.pressed || root.lit }
+        }
         Icon {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
