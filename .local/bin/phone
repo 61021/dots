@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """phone: Syncthing between runa and the phone.
 
-Syncthing runs only on trusted networks (home LAN, the phone hotspot) and is
-LAN-only: no global discovery, no relays. `phone daemon` (kw-phone.service)
+Syncthing and KDE Connect run only on trusted networks (home LAN, the phone
+hotspot); Syncthing is LAN-only: no global discovery, no relays. `phone daemon` (kw-phone.service)
 starts and stops it as the network changes and toasts files that arrive.
 
   phone                 status
@@ -34,6 +34,7 @@ PAUSED = STATE / 'off'
 PHONE_ID_FILE = STATE / 'device-id'
 API = 'http://127.0.0.1:8384/rest'
 UNIT = 'syncthing.service'
+UNITS = (UNIT, 'kdeconnect.service')  # both run only on trusted networks
 ICON = str(HOME / '.config/quickshell/icons/notify/device-mobile.svg')
 
 FOLDERS_FILE = HOME / '.config/kw-phone/folders.json'
@@ -139,10 +140,12 @@ def trusted_link() -> tuple[dict, str] | None:
 
 def apply_network(log: bool = True) -> None:
     want = trusted_link() is not None and not PAUSED.exists()
-    if want != running():
-        subprocess.run(['systemctl', '--user', 'start' if want else 'stop', UNIT])
-        if log:
-            print(f"{'started' if want else 'stopped'} syncthing", flush=True)
+    for unit in UNITS:
+        active = subprocess.run(['systemctl', '--user', 'is-active', '--quiet', unit]).returncode == 0
+        if want != active:
+            subprocess.run(['systemctl', '--user', 'start' if want else 'stop', unit])
+            if log:
+                print(f"{'started' if want else 'stopped'} {unit}", flush=True)
 
 
 # Daemon: network gate + arrival toasts
@@ -421,7 +424,7 @@ def main() -> None:
         STATE.mkdir(parents=True, exist_ok=True)
         PAUSED.touch()
         apply_network()
-        print('Syncthing off until `phone on`.')
+        print('Syncthing and KDE Connect off until `phone on`.')
     elif cmd == 'on':
         PAUSED.unlink(missing_ok=True)
         apply_network()

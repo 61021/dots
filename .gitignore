@@ -23,6 +23,9 @@ stuff/*
 !.config/
 .config/*
 !.config/Thunar
+!.config/autostart
+.config/autostart/*
+!.config/autostart/org.kde.kdeconnect.daemon.desktop
 !.config/bat
 !.config/btop
 !.config/fastfetch
@@ -88,6 +91,7 @@ stuff/*
 !.local/share/dbus-1/services
 .local/share/dbus-1/services/*
 !.local/share/dbus-1/services/org.freedesktop.FileManager1.service
+!.local/share/dbus-1/services/org.kde.kdeconnect.service
 
 # ─────────────────────────────────────────────────────────────
 # Defensive ignores: drop noise inside allow-listed folders

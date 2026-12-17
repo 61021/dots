@@ -1,0 +1,10 @@
+[Unit]
+Description=KDE Connect daemon, started and stopped by kw-phone on trusted networks only
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.kde.kdeconnect
+ExecStart=/usr/bin/kdeconnectd
+Restart=on-failure
