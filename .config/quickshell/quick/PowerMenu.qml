@@ -24,7 +24,8 @@ MenuCard {
         if (armed === action) {
             armed = "";
             Ui.close();
-            Quickshell.execDetached(["sh", "-c", `"$0" desktop-logout; exec systemctl ${action}`, sound]);
+            // The logout sound comes from kw-shutdown-sound, which hears every shutdown.
+            Quickshell.execDetached(["systemctl", action]);
             return;
         }
         armed = action;

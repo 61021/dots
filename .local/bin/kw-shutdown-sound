@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Plays the logout sound on every power off or restart, whoever starts it: the shell's power
+# menu, Steam's Big Picture Power menu (it calls logind from inside its container, out of reach
+# of any wrapper), or the power button. A logind delay lock holds the shutdown until the sound
+# has had time to play (logind caps the wait at InhibitDelayMaxSec, 5s by default).
+set -u
+while :; do
+    coproc lock { exec systemd-inhibit --what=shutdown --mode=delay --who=kw-shutdown-sound \
+        --why="Logout sound" sleep infinity; }
+    gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 |
+        while read -r line; do
+            [[ $line == *Manager.PrepareForShutdown\ \(true,\)* ]] && break
+        done
+    "$HOME/.local/bin/kw-sound" desktop-logout
+    sleep 1.5
+    kill "$lock_PID" 2>/dev/null
+    wait
+    sleep 10 # still here: the shutdown was cancelled, so hold a fresh lock for the next one
+done
