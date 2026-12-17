@@ -105,7 +105,7 @@ Btn {
                 id: vol
                 property real level: Audio.muted ? 0 : Audio.percent
                 // Negative: the speaker glyph sits left in its box, so the bars tuck into its empty right side.
-                spacing: -4
+                spacing: -5
                 Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
