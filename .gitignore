@@ -66,6 +66,7 @@ stuff/*
 !.local/bin/kw-*
 !.local/bin/kw_pad_osk.py
 !.local/bin/clear-execstack
+!.local/bin/atlas-filemanager1
 
 # ── .local/share/sounds/kw (my own UI sounds; themes come from packages) ─
 !.local/share
@@ -75,6 +76,15 @@ stuff/*
 !.local/share/sounds/kw
 # word lists for the controller keyboard (hermitdave/FrequencyWords en_50k and ar_50k, CC-BY-SA 4.0; Arabic word pairs from the Leipzig Corpora Collection)
 !.local/share/kw-pad
+# Atlas: launcher override (AMD-only Vulkan, so the dGPU stays asleep) and FileManager1 activation
+!.local/share/applications
+.local/share/applications/*
+!.local/share/applications/atlas.desktop
+!.local/share/dbus-1
+.local/share/dbus-1/*
+!.local/share/dbus-1/services
+.local/share/dbus-1/services/*
+!.local/share/dbus-1/services/org.freedesktop.FileManager1.service
 
 # ─────────────────────────────────────────────────────────────
 # Defensive ignores: drop noise inside allow-listed folders

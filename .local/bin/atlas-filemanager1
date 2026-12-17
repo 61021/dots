@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# org.freedesktop.FileManager1 for Atlas, D-Bus activated; exits when idle.
+import os
+
+import gi
+
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio, GLib
+
+XML = '''<node><interface name="org.freedesktop.FileManager1">
+<method name="ShowFolders"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItems"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+<method name="ShowItemProperties"><arg type="as" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>'''
+IDLE_SECONDS = 30
+
+loop = GLib.MainLoop()
+app = Gio.DesktopAppInfo.new('atlas.desktop')
+idle = 0
+
+
+def arm_idle():
+    global idle
+    if idle:
+        GLib.source_remove(idle)
+    idle = GLib.timeout_add_seconds(IDLE_SECONDS, loop.quit)
+
+
+def folder(uri, show_parent):
+    f = Gio.File.new_for_uri(uri)
+    return f.get_parent() if show_parent and f.get_parent() else f
+
+
+def on_call(conn, sender, path, iface, method, params, invocation):
+    uris, startup_id = params.unpack()
+    seen, folders = set(), []
+    for uri in uris:
+        f = folder(uri, method != 'ShowFolders')
+        if f.get_uri() not in seen:
+            seen.add(f.get_uri())
+            folders.append(f)
+    ctx = Gio.AppLaunchContext()
+    if startup_id:
+        ctx.setenv('XDG_ACTIVATION_TOKEN', startup_id)
+    for f in folders:
+        app.launch([f], ctx)
+    invocation.return_value(None)
+    arm_idle()
+
+
+def on_bus(conn, name):
+    node = Gio.DBusNodeInfo.new_for_xml(XML)
+    conn.register_object('/org/freedesktop/FileManager1', node.interfaces[0], on_call)
+
+
+Gio.bus_own_name(Gio.BusType.SESSION, 'org.freedesktop.FileManager1',
+                 Gio.BusNameOwnerFlags.NONE, on_bus, None, lambda *_: loop.quit())
+arm_idle()
+os.chdir(os.path.expanduser('~'))
+loop.run()
