@@ -12,7 +12,7 @@ PanelWindow {
     id: win
 
     readonly property var osk: Vars.osk
-    readonly property real unit: Math.min(78, (screen ? screen.width : 1440) * 0.62 / 11.5)
+    readonly property real unit: Math.min(46, (screen ? screen.width : 1440) * 0.4 / 11.5)
     property bool mapped: false
 
     onOskChanged: {
@@ -23,11 +23,11 @@ PanelWindow {
     }
 
     visible: mapped
-    anchors.bottom: true
-    margins.bottom: 28
+    // Like the menus: top-anchored under the bar's exclusive zone, dropping out from under it.
+    anchors.top: true
     implicitWidth: card.width
     implicitHeight: card.height + 12
-    exclusionMode: ExclusionMode.Ignore
+    exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "kw-osk"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -35,11 +35,11 @@ PanelWindow {
 
     Rectangle {
         id: card
-        y: win.osk.open ? 0 : 12
+        y: win.osk.open ? 6 : -6
         opacity: win.osk.open ? 1 : 0
-        width: rows.width + 28
-        height: rows.height + 28
-        radius: 22
+        width: rows.width + 20
+        height: rows.height + 20
+        radius: 18
         color: Theme.bg0
         border.width: 1
         border.color: Theme.edge
@@ -55,7 +55,7 @@ PanelWindow {
         Column {
             id: rows
             anchors.centerIn: parent
-            spacing: 8
+            spacing: 6
 
             Repeater {
                 model: win.osk.rows || []
@@ -66,7 +66,7 @@ PanelWindow {
                     required property int index
                     readonly property int rowIndex: index
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 8
+                    spacing: 6
 
                     Repeater {
                         model: row.modelData
@@ -77,9 +77,9 @@ PanelWindow {
                             readonly property bool selected: win.osk.sel && win.osk.sel[0] === row.rowIndex && win.osk.sel[1] === index
                             readonly property bool lit: modelData.lit === true
 
-                            width: win.unit * (modelData.w || 1) + 8 * ((modelData.w || 1) - 1)
+                            width: win.unit * (modelData.w || 1) + 6 * ((modelData.w || 1) - 1)
                             height: win.unit * 0.82
-                            radius: 12
+                            radius: 10
                             color: selected ? Theme.fgHi : lit ? Theme.bg2 : Theme.bg1
                             border.width: lit && !selected ? 1 : 0
                             border.color: Theme.borderHard
@@ -88,7 +88,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: modelData.l
                                 color: parent.selected ? Theme.bg0 : Theme.fg0
-                                font.pixelSize: modelData.l.length > 1 ? 15 : 20
+                                font.pixelSize: modelData.l.length > 1 ? 12 : 16
                                 font.styleName: "Medium"
                             }
                         }
