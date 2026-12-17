@@ -149,3 +149,14 @@ hl.layer_rule({
     match   = { namespace = "^kw-toasts$" },
     no_anim = true,
 })
+
+-- Steam's notification popups are windows of their own; he wants none of them on screen
+-- ("I don't want steam notifications at all"), and each one widened the bar's workspace pill.
+-- The hidden special workspace swallows them; the bar skips special workspaces.
+hl.window_rule({
+    name  = "steam-toasts-hidden",
+    match = { class = "^steam$", title = "^notificationtoasts_.*" },
+    workspace = "special:steam-toasts silent",
+    no_initial_focus = true,
+    no_anim = true,
+})
