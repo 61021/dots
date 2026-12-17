@@ -1,8 +1,8 @@
 import QtQuick
 import qs
 
-// A menu card under the bar: a short drop out from under it with a fade in,
-// and a short lift back with a fade out. Never from the centre or an edge.
+// A menu card under the bar: a short drop out from under it with a fade in.
+// Closing is instant; only switching to another menu fades it out.
 Rectangle {
     id: root
 
@@ -34,7 +34,7 @@ Rectangle {
         },
         Transition {
             from: "in"
-            NumberAnimation { properties: "opacity,offset"; duration: root.outMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
+            NumberAnimation { properties: "opacity,offset"; duration: Ui.popup === "" ? 0 : root.outMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
         }
     ]
 

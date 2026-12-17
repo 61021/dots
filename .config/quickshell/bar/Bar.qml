@@ -26,7 +26,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: Ui.close()
+        onPressed: Ui.close()
     }
 
     Rectangle {

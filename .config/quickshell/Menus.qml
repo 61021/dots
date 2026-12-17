@@ -17,26 +17,16 @@ PanelWindow {
 
     readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm" || Ui.popup === "tray" || Ui.popup === "run"
     property bool mapped: false
+    // Closing is instant: the layer goes the moment nothing is open.
     onWantChanged: {
-        if (want) {
-            unmap.stop();
-            mapped = true;
-            // At once, not deferred: a menu that opens straight onto a field
-            // (the VPN code) takes the focus after this, and must keep it.
-            keys.forceActiveFocus();
-        } else unmap.restart();
-    }
-    Timer {
-        id: unmap
-        interval: Theme.menuOut + 30
-        onTriggered: win.mapped = false
+        mapped = want;
+        // At once, not deferred: a menu that opens straight onto a field
+        // (the VPN code) takes the focus after this, and must keep it.
+        if (want) keys.forceActiveFocus();
     }
 
     screen: Ui.screen
     visible: mapped
-    // While a menu fades out the layer stays up; clicks pass through it at once.
-    mask: want ? null : closing
-    Region { id: closing }
     anchors {
         top: true
         bottom: true
@@ -54,7 +44,7 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        onClicked: Ui.close()
+        onPressed: Ui.close()
     }
 
     Item {
