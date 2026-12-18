@@ -4,45 +4,49 @@ import Quickshell.Services.SystemTray
 import qs
 import qs.components
 
-// Status notifier icons. Left click activates; right click opens the app's menu
-// as a card under the icon (bar/TrayMenu.qml).
-Row {
-    spacing: 15
-    leftPadding: 4
-    rightPadding: 4
+// One caret for every status notifier icon: it opens the tray card
+// (bar/TrayMenu.qml) listing them. Hidden while no app sits in the tray.
+Item {
+    id: root
 
-    Repeater {
-        model: SystemTray.items
+    readonly property bool open: Ui.popup === "tray"
+    property real leftPadding: 4
+    property real rightPadding: 4
 
-        Item {
-            id: item
-            required property SystemTrayItem modelData
-            width: 16
-            height: 16
+    visible: SystemTray.items.values.length > 0
+    implicitWidth: visible ? leftPadding + 16 + rightPadding : 0
+    implicitHeight: 16
 
-            Icon {
-                anchors.fill: parent
-                path: item.modelData.icon
-            }
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -4
-                cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onClicked: mouse => {
-                    if (mouse.button === Qt.RightButton || item.modelData.onlyMenu) {
-                        if (item.modelData.hasMenu) Ui.openTray(item.modelData, item.mapToItem(null, item.width / 2, 0).x);
-                        return;
-                    }
-                    Ui.close();
-                    if (mouse.button === Qt.MiddleButton) item.modelData.secondaryActivate();
-                    else item.modelData.activate();
-                }
-            }
-            Tip {
-                text: item.modelData.tooltipTitle || item.modelData.title
-                block: Ui.popup === "tray"
-            }
+    Icon {
+        id: caret
+        x: root.leftPadding
+        anchors.verticalCenter: parent.verticalCenter
+        name: "caret-down"
+        rotation: root.open ? 180 : 0
+        opacity: root.open || area.containsMouse ? 1 : 0.8
+        Behavior on rotation { NumberAnimation { duration: root.open ? Theme.menuIn : Theme.menuOut; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+    }
+    MouseArea {
+        id: area
+        anchors.fill: caret
+        anchors.margins: -6
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Ui.toggle("tray")
+    }
+    // However it opened (click, key or IPC), the card drops from under this caret.
+    Connections {
+        target: Ui
+        function onPopupChanged() {
+            const win = root.QsWindow.window;
+            if (Ui.popup === "tray" && win && win.screen === Ui.screen)
+                Ui.trayX = caret.mapToItem(null, caret.width / 2, 0).x;
         }
+    }
+    Tip {
+        anchors.fill: caret
+        text: "Tray"
+        block: root.open
     }
 }

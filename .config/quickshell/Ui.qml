@@ -21,23 +21,13 @@ Singleton {
         interval: 400
         onTriggered: root.tipWarm = false
     }
-    // The tray icon whose menu is open (popup "tray"), and where it sits on the bar.
-    property var trayItem: null
+    // Where the tray caret sits on the bar (popup "tray" opens under it; bar/Tray.qml sets it).
     property real trayX: 0
 
     function open(name: string, v: string): void {
         if (popup === "") screen = Hypr.focusedScreen();
         view = name === "qs" ? v : "";
         popup = name;
-    }
-    function openTray(item: var, x: real): void {
-        if (popup === "tray" && trayItem === item) {
-            close();
-            return;
-        }
-        trayItem = item;
-        trayX = x;
-        open("tray", "");
     }
     function close(): void {
         keyNav = false;
