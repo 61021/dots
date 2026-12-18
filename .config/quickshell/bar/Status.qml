@@ -126,9 +126,9 @@ Btn {
                 property real level: Audio.muted ? 0 : Audio.percent
                 // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bars
                 // keep 3px of air after the ink and centre on it, whatever the glyph's own padding.
-                readonly property var ink: ({ "speaker-none": [10, 8], "speaker-x": [15.5, 8], "bt-headphones": [14.5, 7.25] })[spk.name] ?? [spk.width, spk.height / 2]
+                readonly property var ink: ({ "speaker-simple-none": [10.5, 8], "speaker-simple-x": [16, 8], "headset": [14.5, 8.5] })[spk.name] ?? [spk.width, spk.height / 2]
                 spacing: ink[0] + 3 - spk.width
-                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
+                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-simple-x" : Audio.onHeadphones ? "headset" : "speaker-simple-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
                     height: spk.height
