@@ -16,6 +16,7 @@
 | `success`     | `#00d492`                | "connected"/on state (emerald-400)|
 | `warning`     | `#ffd230`                | "connecting"/pending (amber-300)  |
 | `error`       | `#ff6467`                | destructive / errors (red-400)    |
+| `info`        | `#51a2ff`                | full / informational (blue-400)   |
 
 ## Files to update when changing a value
 

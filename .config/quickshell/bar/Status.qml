@@ -126,9 +126,9 @@ Btn {
                 property real level: Audio.muted ? 0 : Audio.percent
                 // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bars
                 // keep 3px of air after the ink and centre on it, whatever the glyph's own padding.
-                readonly property var ink: ({ "speaker-simple-none": [10.5, 8], "speaker-simple-x": [16, 8], "headset": [14.5, 8.5] })[spk.name] ?? [spk.width, spk.height / 2]
+                readonly property var ink: ({ "speaker-simple-none": [10.5, 8], "speaker-simple-x-alert": [16, 8], "headset": [14.5, 8.5] })[spk.name] ?? [spk.width, spk.height / 2]
                 spacing: ink[0] + 3 - spk.width
-                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-simple-x" : Audio.onHeadphones ? "headset" : "speaker-simple-none"; anchors.verticalCenter: parent.verticalCenter }
+                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-simple-x-alert" : Audio.onHeadphones ? "headset" : "speaker-simple-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
                     height: spk.height
@@ -149,7 +149,7 @@ Btn {
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         // The battery as a gauge like the volume bars: an outline filled to the charge (no tip), tinted
-        // green while charging and amber or red when low; the number lives in the tooltip.
+        // blue when full (at the charge cap), green while charging, amber or red when low; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
@@ -165,7 +165,7 @@ Btn {
                 Rectangle {
                     x: 2; y: 2; height: 6; radius: 0.5
                     width: 15.5 * Power.fill
-                    color: root.tint(Power.level)
+                    color: Power.fill >= 1 ? Theme.info : root.tint(Power.level)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
             }

@@ -19,6 +19,7 @@ Singleton {
     readonly property color success: "#00d492"
     readonly property color warning: "#ffd230"
     readonly property color error: "#ff6467"
+    readonly property color info: "#51a2ff"
 
     readonly property string font: "IBM Plex Sans"
 
