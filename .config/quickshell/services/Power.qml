@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 
 // The laptop battery (UPower) and the power profile (power-profiles-daemon).
@@ -14,8 +15,20 @@ Singleton {
     readonly property bool charging: present && (bat.state === UPowerDeviceState.Charging || bat.state === UPowerDeviceState.FullyCharged)
     // charging | critical (<= 10) | low (<= 25) | ok
     readonly property string level: !present ? "ok" : charging ? "charging" : percent <= 10 ? "critical" : percent <= 25 ? "low" : "ok"
-    readonly property string icon: !present ? "plug" : charging ? "battery-charging" : percent <= 10 ? "battery-warning" : percent <= 25 ? "battery-low" : percent <= 50 ? "battery-medium" : percent <= 80 ? "battery-high" : "battery-full"
+    readonly property string icon: !present ? "plug" : charging ? "battery-charging" : percent <= 10 ? "battery-warning" : percent <= 25 ? "battery-low" : fill <= 0.5 ? "battery-medium" : fill < 1 ? "battery-high" : "battery-full"
     readonly property string label: present ? percent + "%" : "AC"
+    // The charge cap (80, lower in TV mode) is as full as the battery gets, so gauges fill to it.
+    readonly property int limit: Math.max(1, Math.min(100, parseInt(cap.text()) || 100))
+    readonly property real fill: present ? Math.max(0, Math.min(1, percent / limit)) : 0
+    FileView {
+        id: cap
+        path: "/sys/class/power_supply/" + (root.bat?.nativePath || "BAT1") + "/charge_control_end_threshold"
+        blockLoading: true
+        printErrors: false
+    }
+    // sysfs sends no change events: re-read when the charge moves and now and then (TV mode sets it).
+    onPercentChanged: cap.reload()
+    Timer { interval: 60000; running: true; repeat: true; onTriggered: cap.reload() }
     readonly property int health: present && bat.healthSupported ? Math.round(bat.healthPercentage) : 0
     readonly property string status: {
         if (!present) return "On AC power";
