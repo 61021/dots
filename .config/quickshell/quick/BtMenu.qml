@@ -146,7 +146,7 @@ MenuCard {
                 rightPadding: 10
                 topPadding: 6
                 bottomPadding: 8
-                text: Bt.d.scanning ? "Looking for devices. Put yours in pairing mode." : "Nothing new nearby. Put your device in pairing mode, then search again."
+                text: Bt.d.scanning ? "Put your device in pairing mode." : "Nothing new nearby. Put your device in pairing mode, then search again."
                 font.pixelSize: 12
                 color: Theme.fg1
                 wrapMode: Text.Wrap

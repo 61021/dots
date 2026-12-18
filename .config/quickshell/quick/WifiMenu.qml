@@ -212,12 +212,12 @@ MenuCard {
                 Row_ {}
             }
             T {
-                visible: Net.list.others.length === 0
+                visible: Net.list.others.length === 0 && !Net.d.scanning
                 width: parent.width
                 leftPadding: 10
                 topPadding: 6
                 bottomPadding: 8
-                text: Net.d.scanning ? "Looking for networks…" : "No other networks in range"
+                text: "No other networks in range"
                 font.pixelSize: 12
                 color: Theme.fg1
             }
