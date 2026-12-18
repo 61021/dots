@@ -8,7 +8,7 @@ Environment=RESTIC_REPOSITORY=s3:https://2ecfb65ac837bf16bb96da2c6d1ea96e.r2.clo
 Type=oneshot
 Nice=10
 IOSchedulingClass=idle
-ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/stuff --exclude-file %h/.config/restic/excludes.txt --tag stuff
+ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/stuff --one-file-system --exclude-file %h/.config/restic/excludes.txt --tag stuff
 ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/.ssh %h/.config/gh %h/.config/fish/fish_variables %h/.config/systemd/user %h/.config/restic --tag machine-state
 # Phone identity: Syncthing and KDE Connect keys and config, the trusted networks and folder list (re-pairing otherwise).
 # Its own tag, so the other snapshots keep their path sets (restic groups parents and forget by host + paths).
