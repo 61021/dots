@@ -124,8 +124,10 @@ Btn {
             Row {
                 id: vol
                 property real level: Audio.muted ? 0 : Audio.percent
-                // Negative: the speaker glyph sits left in its box, so the bars tuck into its empty right side.
-                spacing: -3
+                // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bars
+                // keep 3px of air after the ink and centre on it, whatever the glyph's own padding.
+                readonly property var ink: ({ "speaker-none": [10, 8], "speaker-x": [15.5, 8], "bt-headphones": [14.5, 7.25] })[spk.name] ?? [spk.width, spk.height / 2]
+                spacing: ink[0] + 3 - spk.width
                 Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-x" : Audio.onHeadphones ? "bt-headphones" : "speaker-none"; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     spacing: 2
@@ -134,7 +136,7 @@ Btn {
                     model: 3
                     Rectangle {
                         required property int index
-                        y: Math.round((spk.height - height) / 2)
+                        y: Math.round((vol.ink[1] - height / 2) * 2) / 2
                         width: 1
                         height: 4 + index * 2
                         radius: 0.5
