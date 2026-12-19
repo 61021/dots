@@ -15,9 +15,9 @@ PanelWindow {
     readonly property bool want: Ui.popup === "keys" || Ui.popup === "pad"
     property bool mapped: false
     property var cols: []
-    // The controller sheet is read from the couch: it fills the screen and everything scales up to fit.
+    // The controller sheet is read from the couch: a card over 90% of the screen, everything scaled up to fit.
     readonly property bool big: Ui.popup === "pad"
-    readonly property real k: big && screen ? Math.min(screen.width * 0.9 / 1060, screen.height * 0.86 / 400) : 1
+    readonly property real k: big && screen ? Math.min(screen.width * 0.8 / 1060, screen.height * 0.76 / 400) : 1
 
     // Closing is instant: the sheet goes the moment it is closed.
     onWantChanged: {
@@ -71,9 +71,9 @@ PanelWindow {
         Rectangle {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: (1 - dim.opacity) * 6
-            width: win.big ? parent.width : sheet.implicitWidth + 60
-            height: win.big ? parent.height : sheet.implicitHeight + 54
-            radius: win.big ? 0 : 16
+            width: win.big ? parent.width * 0.9 : sheet.implicitWidth + 60
+            height: win.big ? parent.height * 0.9 : sheet.implicitHeight + 54
+            radius: win.big ? 28 : 16
             color: Theme.bg0
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.1)
