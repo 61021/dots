@@ -47,6 +47,13 @@ Scope {
         failed = true;
         cleared();
     }
+    // Holding Home on any paired controller (kw-pad-desktop → `kw unlock`): his call 2026-12-20, "Any
+    // controller", told the lock then only stops someone without a pad. The keyboard still needs the password.
+    function padUnlock(): void {
+        if (!sessionLock.locked) return;
+        if (pam.active) pam.abort();
+        unlock();
+    }
     function unlock(): void {
         pending = "";
         busy = false;
@@ -157,7 +164,7 @@ Scope {
                     visible: !Vars.osk.open
                     color: Theme.fg0
                     font.pixelSize: 13
-                    text: "Y on the controller opens the keyboard"
+                    text: "Hold Home on the controller to unlock"
                 }
             }
 

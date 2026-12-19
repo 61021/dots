@@ -37,6 +37,7 @@ ShellRoot {
         // kw lock: ~/.local/bin/kw-lock polls lockState until the compositor reports "secure".
         function lock(): string { lockScreen.lock(); return lockScreen.lockState(); }
         function lockState(): string { return lockScreen.lockState(); }
+        function unlock(): void { lockScreen.padUnlock(); }
         function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
         function set(name: string, value: string): void { Vars.set(name, value); }
         function refresh(name: string): void { Sys.refresh(name); }

@@ -14,7 +14,8 @@ else in front takes the desktop back; Hold Back + Home forces it when the game's
   Hold Back + LB / RB  move the window to the previous/next workspace (and follow it)
   Hold Back + B        close the window, like Super+Q
   Hold Back + Y        power menu: lock, sleep, Away mode, restart, power off
-  Locked               it keeps driving; Y opens the keyboard on the lock screen (no suggestions, nothing learned)
+  Locked               hold Home to unlock with no password; Y opens the keyboard to type it (no suggestions,
+                       nothing learned)
   Hold Back + X        the controller sheet: every button on one screen (keys/Keys.qml, keys-data.py pad)
   Hold Back + Up       wake the apartment TV and switch it to HDMI 1 (kw-tv-hdmi)
   Hold Back + Home     take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
@@ -307,8 +308,15 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 if ev.value == 1 and time.monotonic() - connected > POWER_ON_HOLD:
                     home_down = time.monotonic()
                 elif ev.value == 0 and home_down:
-                    home(time.monotonic() - home_down)
+                    held = time.monotonic() - home_down
                     home_down = 0.0
+                    if locked():
+                        # Locked, a held Home unlocks (any pad, his call 2026-12-20); a tap does nothing.
+                        if held >= LONG_PRESS:
+                            subprocess.Popen(["qs", "ipc", "call", "kw", "unlock"],
+                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        continue
+                    home(held)
                 continue
             if ev.type == e.EV_KEY and ev.code in (e.BTN_SELECT, e.BTN_START):
                 back_start(ev.code, ev.value)

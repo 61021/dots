@@ -87,8 +87,9 @@ PAD = [
         ("TV on, switch to HDMI 1", ["Back", "Up"]),
         ("This sheet", ["Back", "X"]),
     ]), ("Lock screen", [
-        ("Open the keyboard", ["Y"]),
-        ("Unlock", ["Start"]),
+        ("Unlock, no password", ["Hold Home"]),
+        ("Type the password instead", ["Y"]),
+        ("Send the password", ["Start"]),
     ])],
     [("Keyboard open", [
         ("Move between keys", ["D-pad"]),
