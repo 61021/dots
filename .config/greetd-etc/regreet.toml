@@ -1,0 +1,28 @@
+# ReGreet, the login screen after a logout (greetd's default_session). Styled in /etc/greetd/regreet.css.
+skip_selection = true
+
+[background]
+# A copy: the greeter user can't read ~/.cache/current-wallpaper.
+path = "/usr/share/backgrounds/kw-greeter.jpg"
+fit = "Cover"
+
+[GTK]
+application_prefer_dark_theme = true
+cursor_theme_name = "Bibata-Modern-Ice"
+cursor_blink = true
+font_name = "IBM Plex Sans 13"
+icon_theme_name = "Adwaita"
+theme_name = "Adwaita"
+
+[commands]
+reboot = ["systemctl", "reboot"]
+poweroff = ["systemctl", "poweroff"]
+
+[appearance]
+greeting_msg = "Welcome back"
+
+[widget.clock]
+format = "%A %-d %B   %-I:%M"
+resolution = "1s"
+timezone = "Asia/Baghdad"
+label_width = 260

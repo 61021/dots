@@ -1,0 +1,1 @@
+Copies of /etc/greetd (root-owned, installed with pkexec install -m 644). Edit here, then reinstall.

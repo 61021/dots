@@ -1,0 +1,13 @@
+# greetd on runa (replaced ly 2026-12-20). Boot logs Khaled in once (initial_session); the shell then locks
+# at once (~/.config/quickshell/lock/Lock.qml sees $XDG_RUNTIME_DIR/kw-autologin), so the controller can
+# unlock. After a logout the greeter below shows instead. Roll back: disable greetd, enable ly@tty1.
+[terminal]
+vt = 1
+
+[initial_session]
+command = "sh -c 'touch \"$XDG_RUNTIME_DIR/kw-autologin\"; exec uwsm start -e -D Hyprland hyprland.desktop'"
+user = "khaled"
+
+[default_session]
+command = "cage -s -m last -- regreet"
+user = "greeter"
