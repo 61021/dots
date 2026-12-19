@@ -90,7 +90,7 @@ Singleton {
             const pattern = q.split(/\s+/).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*");
             fd.asked = q;
             fd.command = ["fd", "--ignore-case", "--max-results", "60", "--exclude", "Games", "--exclude", "paru",
-                "--exclude", "wordlists", "--exclude", "rescue", "--exclude", "node_modules", "--exclude", "archives/chatgpt", pattern, root.home];
+                "--exclude", "wordlists", "--exclude", "rescue", "--exclude", "node_modules", "--exclude", "stuff/archives/chatgpt", pattern, root.home];
             fd.running = true;
         }
     }
