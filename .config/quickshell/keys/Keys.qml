@@ -15,6 +15,9 @@ PanelWindow {
     readonly property bool want: Ui.popup === "keys" || Ui.popup === "pad"
     property bool mapped: false
     property var cols: []
+    // The controller sheet is read from the couch: it fills the screen and everything scales up to fit.
+    readonly property bool big: Ui.popup === "pad"
+    readonly property real k: big && screen ? Math.min(screen.width * 0.9 / 1060, screen.height * 0.86 / 400) : 1
 
     // Closing is instant: the sheet goes the moment it is closed.
     onWantChanged: {
@@ -68,25 +71,25 @@ PanelWindow {
         Rectangle {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: (1 - dim.opacity) * 6
-            width: sheet.implicitWidth + 60
-            height: sheet.implicitHeight + 54
-            radius: 16
+            width: win.big ? parent.width : sheet.implicitWidth + 60
+            height: win.big ? parent.height : sheet.implicitHeight + 54
+            radius: win.big ? 0 : 16
             color: Theme.bg0
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.1)
 
             Row {
                 id: sheet
-                x: 30
-                y: 26
-                spacing: 36
+                x: win.big ? (parent.width - implicitWidth) / 2 : 30
+                y: win.big ? (parent.height - implicitHeight) / 2 : 26
+                spacing: 36 * win.k
                 Repeater {
                     model: win.cols
                     Column {
                         id: col
                         required property var modelData
-                        width: 236
-                        spacing: 22
+                        width: 236 * win.k
+                        spacing: 22 * win.k
                         Repeater {
                             model: col.modelData.groups
                             Column {
@@ -95,10 +98,10 @@ PanelWindow {
                                 width: col.width
                                 T {
                                     text: group.modelData.title
-                                    font.pixelSize: 12
+                                    font.pixelSize: 12 * win.k
                                     font.styleName: "SemiBold"
                                     color: Theme.fg1
-                                    bottomPadding: 6
+                                    bottomPadding: 6 * win.k
                                 }
                                 Repeater {
                                     model: group.modelData.rows
@@ -106,34 +109,35 @@ PanelWindow {
                                         id: bind
                                         required property var modelData
                                         width: group.width
-                                        height: 30
+                                        height: 30 * win.k
                                         T {
                                             anchors.left: parent.left
                                             anchors.right: caps.left
-                                            anchors.rightMargin: 14
+                                            anchors.rightMargin: 14 * win.k
                                             anchors.verticalCenter: parent.verticalCenter
+                                            font.pixelSize: 13 * win.k
                                             text: bind.modelData.desc
                                         }
                                         Row {
                                             id: caps
                                             anchors.right: parent.right
                                             anchors.verticalCenter: parent.verticalCenter
-                                            spacing: 3
+                                            spacing: 3 * win.k
                                             Repeater {
                                                 model: bind.modelData.keys
                                                 Rectangle {
                                                     required property string modelData
                                                     readonly property bool sep: modelData === "or"
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: cap.implicitWidth + (sep ? 6 : 12)
-                                                    height: 20
-                                                    radius: 5
+                                                    width: cap.implicitWidth + (sep ? 6 : 12) * win.k
+                                                    height: 20 * win.k
+                                                    radius: 5 * win.k
                                                     color: sep ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
                                                     T {
                                                         id: cap
                                                         anchors.centerIn: parent
                                                         text: parent.modelData
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 11 * win.k
                                                         font.styleName: parent.sep ? "Regular" : "Medium"
                                                         color: parent.sep ? Theme.fg1 : Theme.fg0
                                                     }

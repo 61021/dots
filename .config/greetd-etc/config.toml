@@ -5,7 +5,8 @@
 vt = 1
 
 [initial_session]
-command = "sh -c 'touch \"$XDG_RUNTIME_DIR/kw-autologin\"; exec uwsm start -e -D Hyprland hyprland.desktop'"
+# Through a fish login shell, like ly did, so the session gets the same environment.
+command = "fish -l -c 'touch $XDG_RUNTIME_DIR/kw-autologin; exec uwsm start -e -D Hyprland hyprland.desktop'"
 user = "khaled"
 
 [default_session]
