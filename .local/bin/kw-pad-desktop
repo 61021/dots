@@ -44,6 +44,10 @@ POINTER_MAX = 850.0  # px per second at full tilt
 SCROLL_MAX = 14.0  # hi-res wheel notches (120 units each) per second
 TICK = 1 / 120
 REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.08
+# A letter repeats only after a clear hold, and a press this soon after a release is the button bouncing:
+# a tap on A typed some letters twice (2026-12-20).
+LETTER_REPEAT_DELAY = 0.55
+BOUNCE = 0.04
 HOLD_FASTEST, HOLD_SPEEDUP = 0.03, 0.93  # held keyboard buttons speed up each repeat, to about 33 a second
 LONG_PRESS = 0.6
 POWER_ON_HOLD = 3.0  # seconds after a pad connects during which Home is ignored
@@ -74,7 +78,8 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
-         "combo": set(), "combo_used": False, "takeover": False}
+         "combo": set(), "combo_used": False, "takeover": False,
+         "released": {}, "bounced": set()}
 pushes: asyncio.Queue | None = None
 
 
@@ -259,11 +264,21 @@ def osk_button(code: int, value: int) -> bool:
                e.BTN_TL: kb.toggle_shift, e.BTN_TR: lambda: kb.accept(0)}
     if code not in actions:
         return False
+    now = time.monotonic()
+    if value == 1 and now - state["released"].get(code, 0.0) < BOUNCE:
+        state["bounced"].add(code)
+        return True
+    if value == 0:
+        state["released"][code] = now
+        if code in state["bounced"]:
+            state["bounced"].discard(code)
+            return True
     if value == 1:
         actions[code]()
         # Held A (on a letter, space or backspace), B and X repeat like a held key; the rest fire once.
         if code in (e.BTN_EAST, e.BTN_WEST) or (code == e.BTN_SOUTH and kb.repeatable()):
-            state["held"], state["held_next"] = code, time.monotonic() + REPEAT_DELAY
+            delay = LETTER_REPEAT_DELAY if code == e.BTN_SOUTH and kb.repeatable() and not kb.on_edit_key() else REPEAT_DELAY
+            state["held"], state["held_next"] = code, now + delay
             state["held_every"] = REPEAT_EVERY
     elif state["held"] == code:
         state["held"] = 0

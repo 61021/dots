@@ -310,6 +310,10 @@ class Keyboard:
         """A held on this key types it again and again: letters, symbols, space and backspace."""
         return self.row >= 0 and self.layout[self.row][self.col]["act"] in ("", "shiftkey", "space", "backspace")
 
+    def on_edit_key(self) -> bool:
+        """Space or backspace selected: these keep the quick repeat, letters wait longer."""
+        return self.row >= 0 and self.layout[self.row][self.col]["act"] in ("space", "backspace")
+
     def toggle_shift(self) -> None:
         self.shift = not self.shift
         self.send()
