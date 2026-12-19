@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Drive the desktop from the couch with a GameSir Cyclone 2 (DS4 mode) or any pad with a Home
-button. It sits idle while something else owns the pad: a Steam game (Steam's `reaper`), a focused
-emulator, or Steam's Big Picture.
+button. It sits idle while something else owns the pad: a focused Steam game (a window under Steam's
+`reaper`), a focused emulator, or Steam's Big Picture. A game's crash window, a frozen game or anything
+else in front takes the desktop back; Hold Back + Home forces it when the game's own dialog is in front.
 
   Home        Big Picture, the console screen (inside it and in games Steam uses Home itself)
   Hold Home   leave Big Picture for the desktop; on the desktop, turn pointer control off or on
@@ -12,6 +13,11 @@ emulator, or Steam's Big Picture.
   LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
   Hold Back + LB / RB  move the window to the previous/next workspace (and follow it)
   Hold Back + B        close the window, like Super+Q
+  Hold Back + Y        power menu: lock, sleep, Away mode, restart, power off
+  Locked               it keeps driving; Y opens the keyboard on the lock screen (no suggestions, nothing learned)
+  Hold Back + X        the controller sheet: every button on one screen (keys/Keys.qml, keys-data.py pad)
+  Hold Back + Up       wake the apartment TV and switch it to HDMI 1 (kw-tv-hdmi)
+  Hold Back + Home     take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P;
   Back and Start alone act when released
 
@@ -22,8 +28,10 @@ With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml
 """
 import asyncio
 import json
+import os
 import subprocess
 import time
+from pathlib import Path
 
 import evdev
 from evdev import UInput, ecodes as e
@@ -66,12 +74,25 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
-         "combo": set(), "combo_used": False}
+         "combo": set(), "combo_used": False, "takeover": False}
 pushes: asyncio.Queue | None = None
 
 
+LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
+
+
+def locked() -> bool:
+    return LOCK_MARKER.exists()
+
+
+kb.private = locked
+
+
 def active() -> bool:
-    return state["manual"] and not state["game"] and not state["bp"]
+    # Locked, the pad always drives: it is the way back in, whatever a game or Big Picture was doing.
+    if locked():
+        return True
+    return state["manual"] and (not state["game"] or state["takeover"]) and not state["bp"]
 
 
 def hypr(*args: str) -> object:
@@ -154,6 +175,18 @@ def back_start(code: int, value: int) -> None:
 
 def dispatch(action: str) -> None:
     subprocess.Popen(["hyprctl", "eval", f"hl.dispatch({action})"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def workspace_step(step: int) -> int | None:
+    """Like GNOME: next goes one past the last busy workspace and no further, previous stops at 1."""
+    cur, spaces = hypr("activeworkspace"), hypr("workspaces")
+    if not isinstance(cur, dict) or not isinstance(spaces, list):
+        return None
+    here = cur.get("id", 1)
+    if step < 0:
+        return here - 1 if here > 1 else None
+    higher = any(w.get("id", 0) > here and w.get("windows") for w in spaces)
+    return here + 1 if cur.get("windows") or higher else None
 
 
 def notify(title: str) -> None:
@@ -247,6 +280,13 @@ async def read_pad(dev: evdev.InputDevice) -> None:
     home_down = 0.0
     try:
         async for ev in dev.async_read_loop():
+            if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and e.BTN_SELECT in state["combo"]:
+                if ev.value == 1:
+                    state["combo_used"] = True
+                    state["takeover"] = not state["takeover"]
+                    release_all()
+                    notify("Controller took the desktop" if state["takeover"] else "Controller handed back to the game")
+                continue
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
                 # The Home hold that turns the pad on arrives as it connects: not a press.
                 if ev.value == 1 and time.monotonic() - connected > POWER_ON_HOLD:
@@ -266,7 +306,12 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_KEY and ev.value in (0, 1):
                 if kb.open and osk_button(ev.code, ev.value):
                     continue
-                if ev.code in BUTTON_MOUSE:
+                if ev.code == e.BTN_WEST and e.BTN_SELECT in state["combo"]:
+                    if ev.value == 1:
+                        state["combo_used"] = True
+                        subprocess.Popen(["qs", "ipc", "call", "kw", "toggle", "pad"],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif ev.code in BUTTON_MOUSE:
                     mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
                     mouse.syn()
                 elif ev.value == 1 and ev.code == e.BTN_EAST and e.BTN_SELECT in state["combo"]:
@@ -276,20 +321,31 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     tap(*BUTTON_KEYS[ev.code])
                 elif ev.value == 1 and ev.code in TRIGGER_KEYS:
                     tap(TRIGGER_KEYS[ev.code])
+                elif ev.value == 1 and ev.code == e.BTN_NORTH and e.BTN_SELECT in state["combo"]:
+                    state["combo_used"] = True
+                    subprocess.Popen(["qs", "ipc", "call", "kw", "view", "power"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 elif ev.value == 1 and ev.code == e.BTN_NORTH:
                     osk_set(not kb.open)
                 elif ev.value == 1 and ev.code in (e.BTN_TL, e.BTN_TR):
-                    step = "-1" if ev.code == e.BTN_TL else "+1"
+                    target = workspace_step(-1 if ev.code == e.BTN_TL else 1)
                     if e.BTN_SELECT in state["combo"]:
                         state["combo_used"] = True
+                        step = "-1" if ev.code == e.BTN_TL else "+1"
                         dispatch(f'hl.dsp.window.move({{ workspace = "r{step}" }})')
-                    else:
-                        dispatch(f'hl.dsp.focus({{ workspace = "e{step}" }})')
+                    elif target:
+                        dispatch(f"hl.dsp.focus({{ workspace = {target} }})")
             elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
                 hx, hy = state["hat"]
                 hat = (ev.value, 0) if ev.code == e.ABS_HAT0X else (0, ev.value)
                 if ev.value == 0:
                     hat = (0, hy) if ev.code == e.ABS_HAT0X else (hx, 0)
+                if hat == (0, -1) and e.BTN_SELECT in state["combo"]:
+                    state["combo_used"] = True
+                    state["hat"] = (0, 0)
+                    subprocess.Popen([str(Path.home() / ".local/bin/kw-tv-hdmi")],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    continue
                 state["hat"] = hat if hat in ARROWS else (0, 0)
                 if state["hat"] != (0, 0):
                     dpad(*state["hat"])
@@ -343,20 +399,45 @@ async def motion() -> None:
             mouse.syn()
 
 
+def under(pid: int, roots: set[int]) -> bool:
+    for _ in range(64):
+        if pid in roots:
+            return True
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                pid = int(f.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            return False
+        if pid <= 1:
+            return False
+    return False
+
+
 def scan() -> tuple[bool, bool, bool]:
     """(a game owns the pad, Big Picture is in front, Big Picture is open)."""
-    reaper = subprocess.run(["pgrep", "-x", "reaper"], capture_output=True).returncode == 0
+    out = subprocess.run(["pgrep", "-x", "reaper"], capture_output=True, text=True).stdout
+    reapers = {int(x) for x in out.split()}
+    if not reapers:
+        state["takeover"] = False
     win, clients = hypr("activewindow"), hypr("clients")
     if not isinstance(win, dict) or not isinstance(clients, list):
         return state["game"], state["bp"], state["bp_open"]
     bp_open = any(c.get("title") == BIG_PICTURE for c in clients)
     bp = win.get("class") == "steam" and win.get("title") == BIG_PICTURE
-    return reaper or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
+    # Only the game's own window holds the pad: a game left running behind the desktop, Discord or a
+    # dead game's leftovers no longer lock the controller out (2026-12-20, The Witcher 3 crash window).
+    game = bool(reapers) and under(win.get("pid", 0), reapers)
+    return game or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
 
 async def watch() -> None:
     reading: dict[str, asyncio.Task] = {}
+    was_locked = locked()
     while True:
+        now_locked = locked()
+        if was_locked and not now_locked and kb.open:
+            osk_set(False)  # unlocked: the keyboard goes with the lock screen
+        was_locked = now_locked
         game, bp, bp_open = scan()
         if bp_open != state["bp_open"]:
             state["bp_open"] = bp_open

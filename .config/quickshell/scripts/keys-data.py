@@ -9,6 +9,7 @@ still shows up.
 import json
 import re
 import subprocess
+import sys
 
 MODS = [(4, "Ctrl"), (8, "Alt"), (1, "Shift"), (64, "Super")]
 KEYS = {"XF86Sleep": "F11", "XF86TouchpadToggle": "F10", "slash": "/", "mouse:272": "Drag", "mouse:273": "Right drag", "XF86Launch1": "ROG", "XF86Launch3": "Aura", "XF86Launch4": "Fan"}
@@ -53,7 +54,64 @@ COLUMNS = [
 ]
 
 
+# The controller sheet (`keys-data.py pad`, hold Back + X): kw-pad-desktop's buttons, kept in step with its
+# docstring by hand. Each row: (what it does, caps); "or" between two ways in.
+PAD = [
+    [("Desktop", [
+        ("Move the pointer", ["Left stick"]),
+        ("Scroll", ["Right stick"]),
+        ("Click, hold to drag", ["A"]),
+        ("Right click", ["X"]),
+        ("Middle click", ["R3"]),
+        ("Escape, go back", ["B"]),
+        ("Enter", ["Start"]),
+        ("Arrow keys", ["D-pad"]),
+        ("App launcher", ["Back"]),
+        ("On-screen keyboard", ["Y"]),
+        ("Volume down, up", ["LT", "RT"]),
+        ("Play or pause", ["L3"]),
+    ])],
+    [("Windows and workspaces", [
+        ("Previous, next workspace", ["LB", "RB"]),
+        ("Move window", ["Back", "LB", "or", "RB"]),
+        ("Close window", ["Back", "B"]),
+    ]), ("Steam and games", [
+        ("Big Picture", ["Home"]),
+        ("Leave Big Picture", ["Hold Home"]),
+        ("Pointer control off or on", ["Hold Home"]),
+        ("Take over from a game", ["Back", "Home"]),
+    ])],
+    [("System", [
+        ("Power menu", ["Back", "Y"]),
+        ("Display mode", ["Back", "Start 1s"]),
+        ("TV on, switch to HDMI 1", ["Back", "Up"]),
+        ("This sheet", ["Back", "X"]),
+    ]), ("Lock screen", [
+        ("Open the keyboard", ["Y"]),
+        ("Unlock", ["Start"]),
+    ])],
+    [("Keyboard open", [
+        ("Move between keys", ["D-pad"]),
+        ("Type the key", ["A"]),
+        ("Backspace", ["B"]),
+        ("Space", ["X"]),
+        ("Enter", ["Start"]),
+        ("Shift", ["LB"]),
+        ("Take the first suggestion", ["RB"]),
+        ("Close the keyboard", ["Y"]),
+    ])],
+]
+
+
+def pad() -> None:
+    print(json.dumps([{"groups": [{"title": t, "rows": [{"desc": d, "keys": k} for d, k in rows]} for t, rows in col]}
+                      for col in PAD]))
+
+
 def main() -> None:
+    if sys.argv[1:] == ["pad"]:
+        pad()
+        return
     binds = json.loads(subprocess.run(["hyprctl", "binds", "-j"], capture_output=True, text=True).stdout or "[]")
     rows: dict[str, list[str]] = {}
     combos: dict[str, list[list[str]]] = {}

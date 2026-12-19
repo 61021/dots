@@ -7,22 +7,26 @@ import qs.components
 
 // The keys sheet (Super+/): every bind on one grouped sheet over a dimmed
 // screen, built from the live `hyprctl binds` by scripts/keys-data.py each time
-// it opens. Any press or key closes it, at once.
+// it opens. Popup "pad" (hold Back + X on the controller) shows the controller's buttons instead.
+// Any press or key closes it, at once.
 PanelWindow {
     id: win
 
-    readonly property bool want: Ui.popup === "keys"
+    readonly property bool want: Ui.popup === "keys" || Ui.popup === "pad"
     property bool mapped: false
     property var cols: []
 
     // Closing is instant: the sheet goes the moment it is closed.
     onWantChanged: {
-        if (want) job.running = true;
+        if (want) {
+            win.cols = [];
+            job.command = Ui.popup === "pad" ? [Theme.script("keys-data.py"), "pad"] : [Theme.script("keys-data.py")];
+            job.running = true;
+        }
         mapped = want;
     }
     Process {
         id: job
-        command: [Theme.script("keys-data.py")]
         stdout: StdioCollector {
             onStreamFinished: { try { win.cols = JSON.parse(text); } catch (e) {} }
         }

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Wake the apartment TV (TCL 55C655 Pro) and switch it to HDMI 1, the laptop, over adb.
+# Works while the TV's Energy mode keeps the network on in standby (Increased, "Always connected").
+TV=${KW_TV:-192.168.0.124:5555}
+HDMI1="content://android.media.tv/passthrough/com.tcl.tvinput%2F.TvPassThroughService%2FHW15"
+say() { notify-send -u low -a kw-pad -h string:x-dunst-stack-tag:kw-tv "$@"; }
+if ! timeout 6 adb connect "$TV" 2>&1 | grep -q -E 'connected to|already connected'; then
+    say "TV not reachable" "Is it on this Wi-Fi with power?"
+    adb kill-server 2>/dev/null
+    exit 1
+fi
+a() { timeout 6 adb -s "$TV" shell "$@"; }
+a input keyevent KEYCODE_WAKEUP
+sleep 2
+a am start -a android.intent.action.VIEW -d "$HDMI1" >/dev/null 2>&1
+say "TV on HDMI 1"
+adb kill-server 2>/dev/null
