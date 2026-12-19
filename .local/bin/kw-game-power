@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
 # While a Steam game runs: Hyprland game mode, its window fullscreened once, no idle lock,
-# and the Performance profile when on AC (not on a USB-C charger under 100 W).
+# the Performance profile when on AC (not on a USB-C charger under 100 W), and external screens held in HDR.
 # Steam wraps every game it launches in a `reaper` process, native and Proton alike.
 set -u
 
 ac=/sys/class/power_supply/ACAD/online
 gamemode=~/.config/hypr/scripts/gamemode.sh
-boosted=0 settled=0 previous='' inhibitor='' fullscreened=' '
+boosted=0 settled=0 previous='' inhibitor='' fullscreened=' ' pinned=''
+
+# Auto HDR flips the TV between HDR and SDR each time the game leaves or regains fullscreen; every
+# flip re-syncs the TV and cuts HDMI sound for a second or two. Hold external screens in HDR instead
+# (a screen that can't do HDR falls back to sRGB by itself). The laptop panel keeps auto HDR.
+hdr() {
+  local name
+  for name in $pinned; do hyprctl eval "hl.monitor({ output = [[$name]], cm = \"$1\" })" >/dev/null; done
+}
 
 release() {
   if [[ -n $inhibitor ]]; then
     kill "$inhibitor" 2>/dev/null
     "$gamemode" off
+    hdr srgb
   fi
-  inhibitor='' fullscreened=' '
+  inhibitor='' fullscreened=' ' pinned=''
   if ((boosted)) && [[ $(powerprofilesctl get) == performance ]]; then
     powerprofilesctl set "$previous"
   fi
@@ -43,6 +52,8 @@ while :; do
       systemd-inhibit --what=idle --who=kw-game-power --why='A game is running' sleep infinity &
       inhibitor=$!
       "$gamemode" on
+      pinned=$(hyprctl monitors -j | jq -r '.[] | select(.name != "eDP-1") | .name')
+      hdr hdr
     fi
     fullscreen_games
     # a small USB-C charger can't feed Performance; kw-usbc-power keeps it Quiet
