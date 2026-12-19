@@ -185,7 +185,8 @@ off() {
     [ "${1:-}" = quiet ] || hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null 2>&1
     [ -f "$DIR/inhibit.pid" ] && kill "$(cat "$DIR/inhibit.pid")" 2>/dev/null
     [ -s "$DIR/ppd" ] && powerprofilesctl set "$(cat "$DIR/ppd")"
-    [ -f "$DIR/bt" ] && xargs -r -n1 rfkill unblock < "$DIR/bt"
+    # An unblock alone can leave the adapter powered off (2026-12-20).
+    [ -s "$DIR/bt" ] && { xargs -r -n1 rfkill unblock < "$DIR/bt"; (sleep 1; bluetoothctl power on >/dev/null 2>&1) & }
     rm -f "$BT_MARK"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
     [ -f "$DIR/dnd-was-on" ] || "${0%/*}/kw" dnd off >/dev/null
@@ -204,7 +205,7 @@ case "${1:-get}" in
     toggle) if is_on; then off; else on; fi ;;
     get) is_on && echo connected || echo disconnected ;;
     # At login: a restart while away mode was on left Bluetooth blocked (2026-12-20, the pad wouldn't connect).
-    boot) if ! is_on && [ -f "$BT_MARK" ]; then rfkill unblock bluetooth; rm -f "$BT_MARK"; fi ;;
+    boot) if ! is_on && [ -f "$BT_MARK" ]; then rfkill unblock bluetooth; rm -f "$BT_MARK"; sleep 1; bluetoothctl power on >/dev/null 2>&1; fi ;;
     detail) is_on && summary | cut -d, -f1 | sed 's/ Claude session.* working/ working/' ;;
     *) echo "usage: $0 on|off|toggle|get|detail|boot" >&2; exit 2 ;;
 esac
