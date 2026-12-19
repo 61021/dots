@@ -5,7 +5,7 @@ import qs.services
 
 // GNOME's system menu button: every status icon in one button that opens Quick
 // settings (lit while open). Scroll changes the volume, middle-click mutes,
-// right-click opens the mixer. Battery shows its number, volume its bars; glyphs keep their values in tooltips.
+// right-click opens the mixer. Battery shows its gauge, volume its level bar; glyphs keep their values in tooltips.
 Btn {
     id: root
 
@@ -116,33 +116,36 @@ Btn {
             path: Net.d.icon
             Tip { text: Net.d.tip; block: root.pressed || root.lit }
         }
-        // Three bars rising from the speaker, centred on its middle; the last one lights only at 100%.
+        // A level bar after the speaker, centred on its middle, filled to the volume.
         Item {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: vol.implicitWidth
             implicitHeight: vol.implicitHeight
             Row {
                 id: vol
-                property real level: Audio.muted ? 0 : Audio.percent
-                // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bars
-                // keep 3px of air after the ink and centre on it, whatever the glyph's own padding.
+                property real level: Audio.muted ? 0 : Math.min(Audio.percent, 100)
+                // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bar
+                // keeps 3px of air after the ink and centres on it, whatever the glyph's own padding.
                 readonly property var ink: ({ "speaker-simple-none": [10.5, 8], "speaker-simple-x": [16, 8], "headset": [14.5, 8.5] })[spk.name.replace("-alert", "")] ?? [spk.width, spk.height / 2]
                 spacing: ink[0] + 3 - spk.width
                 Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-simple-x-alert" : (Audio.onHeadphones ? "headset" : "speaker-simple-none") + (Audio.silent ? "-alert" : ""); anchors.verticalCenter: parent.verticalCenter }
-                Row {
-                    spacing: 2
+                Item {
+                    width: 18
                     height: spk.height
-                    Repeater {
-                    model: 3
                     Rectangle {
-                        required property int index
+                        id: track
                         y: Math.round((vol.ink[1] - height / 2) * 2) / 2
-                        width: 1
-                        height: 4 + index * 2
-                        radius: 0.5
-                        color: (index < 2 ? vol.level > index * 50 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
-                    }
+                        width: parent.width
+                        height: 4
+                        radius: 2
+                        color: Qt.rgba(1, 1, 1, 0.18)
+                        Rectangle {
+                            width: vol.level > 0 ? Math.max(height, parent.width * vol.level / 100) : 0
+                            height: parent.height
+                            radius: parent.radius
+                            color: Theme.fg0
+                            Behavior on width { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+                        }
                     }
                 }
             }
