@@ -1,10 +1,12 @@
 import QtQuick
+import Quickshell
 import qs
 import qs.components
 import qs.services
 
-// The app launcher: a field and five rows under the middle of the bar. With
-// nothing typed the apps opened most come first; typing ranks by fit.
+// The launcher: a field and five rows under the middle of the bar. With nothing
+// typed the apps opened most come first; typing ranks apps by fit, answers a sum
+// and finds files, and ":" then a name finds emoji (Lookup).
 PopCard {
     id: root
 
@@ -13,16 +15,16 @@ PopCard {
     readonly property int rows: 5
 
     function step(by: int): void {
-        const n = Apps.results.length;
+        const n = Lookup.items.length;
         if (n === 0) return;
         index = (index + by + n) % n;
         list.positionViewAtIndex(index, ListView.Contain);
     }
     function accept(): void {
-        const e = Apps.results[index];
-        if (!e) return;
+        const item = Lookup.items[index];
+        if (!item) return;
         Ui.close();
-        Apps.launch(e);
+        Lookup.open(item);
     }
 
     width: 520
@@ -35,6 +37,7 @@ PopCard {
         if (!shown) return;
         input.text = "";
         Apps.query = "";
+        Lookup.query = "";
         index = 0;
         list.positionViewAtBeginning();
         input.forceActiveFocus();
@@ -58,7 +61,8 @@ PopCard {
             renderType: TextInput.NativeRendering
             clip: true
             onTextEdited: {
-                Apps.query = text;
+                Apps.query = text.trim().startsWith(":") ? "" : text;
+                Lookup.query = text;
                 root.index = 0;
                 list.positionViewAtBeginning();
             }
@@ -103,7 +107,7 @@ PopCard {
         spacing: 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: Apps.results
+        model: Lookup.items
 
         delegate: Rectangle {
             id: row
@@ -116,19 +120,45 @@ PopCard {
             radius: 8
             color: picked ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
 
+            readonly property string sub: row.modelData.sub ?? ""
+
             Icon {
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
                 size: 22
-                path: Apps.icon(row.modelData)
+                visible: row.modelData.kind !== "emoji"
+                path: row.modelData.kind === "app" ? Apps.icon(row.modelData.entry)
+                    : row.modelData.kind === "calc" ? Quickshell.iconPath("accessories-calculator", "application-x-executable")
+                    : row.modelData.path ?? ""
             }
-            T {
+            Text {
+                x: 12
+                width: 22
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.modelData.kind === "emoji"
+                text: row.modelData.glyph ?? ""
+                font.family: "Noto Color Emoji"
+                font.pixelSize: 19
+                horizontalAlignment: Text.AlignHCenter
+            }
+            Column {
                 x: 46
                 width: parent.width - 58
                 anchors.verticalCenter: parent.verticalCenter
-                text: row.modelData.name
-                font.pixelSize: 14
-                color: row.picked ? Theme.fgHi : Theme.fg0
+                T {
+                    width: parent.width
+                    text: row.modelData.title
+                    font.pixelSize: 14
+                    color: row.picked ? Theme.fgHi : Theme.fg0
+                }
+                T {
+                    width: parent.width
+                    visible: row.sub !== ""
+                    text: row.sub
+                    font.pixelSize: 11
+                    color: Theme.fg1
+                    elide: Text.ElideMiddle
+                }
             }
             MouseArea {
                 anchors.fill: parent
@@ -146,8 +176,8 @@ PopCard {
     }
     T {
         anchors.centerIn: list
-        visible: Apps.results.length === 0
-        text: "No app by that name"
+        visible: Lookup.items.length === 0 && !Lookup.busy
+        text: input.text.trim() === ":" ? "Type an emoji name" : "Nothing by that name"
         color: Theme.fg1
     }
 }
