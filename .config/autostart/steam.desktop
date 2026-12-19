@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Steam (in the background)
+Comment=Started at login with no window, so games open fast and the controller's Home button finds it running
+Exec=/usr/bin/steam -silent
+Icon=steam
+X-GNOME-Autostart-enabled=true
