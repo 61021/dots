@@ -62,7 +62,7 @@ keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
               lambda i: subprocess.run(["hyprctl", "switchxkblayout", "kw-pad-desktop-keyboard", str(i)],
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
-state = {"manual": True, "game": False, "bp": False, "bp_open": False, "home_down": 0.0, "sticks": {}, "alt_until": 0.0, "alt_down": False,
+state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
          "combo": set(), "combo_used": False}
 pushes: asyncio.Queue | None = None
@@ -80,12 +80,17 @@ def hypr(*args: str) -> object:
         return None
 
 
+def steam(url: str) -> None:
+    # Through Hyprland, so a Steam this starts lives outside this service and survives its restart.
+    subprocess.run(["hyprctl", "eval", f'hl.exec_cmd("steam {url}")'], capture_output=True, timeout=3)
+
+
 def open_big_picture() -> None:
     release_all()
     if kb.open:
         osk_set(False)
     state["bp"] = True  # hand the pad to Steam now, not at the next poll
-    subprocess.Popen(["steam", "steam://open/bigpicture"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    steam("steam://open/bigpicture")
 
 
 async def close_steam_window() -> None:
@@ -103,8 +108,7 @@ def home(held: float) -> None:
     if held >= LONG_PRESS:
         if state["bp_open"]:
             state["bp"] = False
-            subprocess.Popen(["steam", "steam://close/bigpicture"], stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
+            steam("steam://close/bigpicture")
             return
         state["manual"] = not state["manual"]
         release_all()
@@ -243,15 +247,16 @@ def osk_repeat(code: int) -> None:
 async def read_pad(dev: evdev.InputDevice) -> None:
     sticks = state["sticks"].setdefault(dev.path, {})
     connected = time.monotonic()
+    home_down = 0.0
     try:
         async for ev in dev.async_read_loop():
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
                 # The Home hold that turns the pad on arrives as it connects: not a press.
                 if ev.value == 1 and time.monotonic() - connected > POWER_ON_HOLD:
-                    state["home_down"] = time.monotonic()
-                elif ev.value == 0 and state["home_down"]:
-                    home(time.monotonic() - state["home_down"])
-                    state["home_down"] = 0.0
+                    home_down = time.monotonic()
+                elif ev.value == 0 and home_down:
+                    home(time.monotonic() - home_down)
+                    home_down = 0.0
                 continue
             if ev.type == e.EV_KEY and ev.code in (e.BTN_SELECT, e.BTN_START):
                 back_start(ev.code, ev.value)
@@ -289,6 +294,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
     finally:
         state["sticks"].pop(dev.path, None)
         release_all()
+        dev.close()
 
 
 async def motion() -> None:
@@ -364,7 +370,9 @@ async def watch() -> None:
             except OSError:
                 continue
             caps = dev.capabilities().get(e.EV_KEY, [])
-            if dev.name.startswith("kw-pad-desktop") or e.BTN_SOUTH not in caps or e.BTN_MODE not in caps:
+            # Valve's vendor id marks Steam's virtual pads, copies of the real one: reading them too counted
+            # every stick move and Home press twice.
+            if dev.name.startswith("kw-pad-desktop") or dev.info.vendor == 0x28DE or e.BTN_SOUTH not in caps or e.BTN_MODE not in caps:
                 dev.close()
                 continue
             reading[path] = asyncio.create_task(read_pad(dev))
