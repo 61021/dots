@@ -9,7 +9,9 @@ emulator, or Steam's Big Picture.
   Left stick  pointer           Right stick  scroll          A   click (hold to drag)
   X           right click       B            Escape          Y   on-screen keyboard
   D-pad       arrow keys        Start        Enter           Back  launcher (Super)
-  LB / RB     Alt+Tab back/on   LT / RT      volume down/up  L3  play/pause   R3  middle click
+  LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
+  Hold Back + LB / RB  move the window to the previous/next workspace (and follow it)
+  Hold Back + B        close the window, like Super+Q
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P;
   Back and Start alone act when released
 
@@ -150,6 +152,10 @@ def back_start(code: int, value: int) -> None:
         tap(*BUTTON_KEYS[code])
 
 
+def dispatch(action: str) -> None:
+    subprocess.Popen(["hyprctl", "eval", f"hl.dispatch({action})"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def notify(title: str) -> None:
     subprocess.Popen(["notify-send", "-u", "low", "-a", "kw-pad", "-h", "string:x-dunst-stack-tag:kw-pad", title])
 
@@ -190,15 +196,6 @@ def dpad(dx: int, dy: int) -> None:
         kb.move(dx, dy)
     else:
         tap(ARROWS[(dx, dy)])
-
-
-def alt_tab(back: bool) -> None:
-    # Hyprland's Alt+Tab switcher stays open while Alt is held, so hold it briefly between presses.
-    if not state["alt_down"]:
-        keys.write(e.EV_KEY, e.KEY_LEFTALT, 1)
-        state["alt_down"] = True
-    tap(e.KEY_LEFTSHIFT, e.KEY_TAB) if back else tap(e.KEY_TAB)
-    state["alt_until"] = time.monotonic() + 0.9
 
 
 def release_all() -> None:
@@ -272,6 +269,9 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 if ev.code in BUTTON_MOUSE:
                     mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
                     mouse.syn()
+                elif ev.value == 1 and ev.code == e.BTN_EAST and e.BTN_SELECT in state["combo"]:
+                    state["combo_used"] = True
+                    dispatch("hl.dsp.window.close()")
                 elif ev.value == 1 and ev.code in BUTTON_KEYS:
                     tap(*BUTTON_KEYS[ev.code])
                 elif ev.value == 1 and ev.code in TRIGGER_KEYS:
@@ -279,7 +279,12 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 elif ev.value == 1 and ev.code == e.BTN_NORTH:
                     osk_set(not kb.open)
                 elif ev.value == 1 and ev.code in (e.BTN_TL, e.BTN_TR):
-                    alt_tab(back=ev.code == e.BTN_TL)
+                    step = "-1" if ev.code == e.BTN_TL else "+1"
+                    if e.BTN_SELECT in state["combo"]:
+                        state["combo_used"] = True
+                        dispatch(f'hl.dsp.window.move({{ workspace = "r{step}" }})')
+                    else:
+                        dispatch(f'hl.dsp.focus({{ workspace = "e{step}" }})')
             elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
                 hx, hy = state["hat"]
                 hat = (ev.value, 0) if ev.code == e.ABS_HAT0X else (0, ev.value)
