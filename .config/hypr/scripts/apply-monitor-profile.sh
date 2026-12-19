@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Apply a monitor layout based on what's currently connected.
 #   0 externals -> laptop only (cafe).
-#   1 external  -> laptop on left, external to its right.
+#   1 external  -> laptop on left, external to its right; the apartment TV alone -> TV only, laptop off
+#                  (his ask 2026-12-20: "this screen on and the laptop off always", no Fn+F9 needed).
 #   2+ externals -> laptop off, externals arranged per WORK_ORDER (work / TV+ext).
 # Rules go through `hyprctl eval 'hl.monitor(...)'`: the Lua config manager
 # rejects `hyprctl keyword`. Each eval chunk applies as one unit with a single
@@ -83,7 +84,7 @@ fi
 active_mons=()
 case "$n" in
   0) active_mons=("eDP-1") ;;
-  1) active_mons=("eDP-1" "${externals[0]}") ;;
+  1) if [[ -n ${tv:-} ]]; then active_mons=("${externals[0]}"); else active_mons=("eDP-1" "${externals[0]}"); fi ;;
   *) active_mons=("${ordered[@]}") ;;
 esac
 
@@ -134,6 +135,12 @@ if [[ "$(cat "$state" 2>/dev/null)" != "${active_mons[*]}" ]]; then
   printf -v joined_focus '%s\n' "${focus[@]}"
   hyprctl eval "$joined_focus" >/dev/null
   printf '%s\n' "${active_mons[*]}" >"$state"
+fi
+
+# The TV alone: external only, through display-mode.sh so Fn+F9 still steps on from there and a power cut
+# that takes the TV restores it (monitor-watch.py remembers the mode).
+if [[ "$n" -eq 1 && -n ${tv:-} ]]; then
+  "$(dirname "$0")/display-mode.sh" external || true
 fi
 
 # Work-mode (2+ externals) extras: warm up the work GitHub SSH key.
