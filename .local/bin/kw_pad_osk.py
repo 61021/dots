@@ -188,12 +188,16 @@ class Keyboard:
         self.word = ""
         self.prev = ""  # the last finished word; empty at the start of a sentence
         self.tick = 0
+        # True while the screen is locked: what is typed is a password, so no suggestions and no learning.
+        self.private: Callable[[], bool] = lambda: False
 
     @property
     def layout(self) -> list[list[dict]]:
         return self.lang.layout
 
     def suggestions(self) -> list[str]:
+        if self.private():
+            return []
         words = self.lang.words.suggest(self.word, self.prev)
         return words if self.lang.rtl else [re.sub(r"^i(?=$|')", "I", w) for w in words]
 
@@ -265,7 +269,7 @@ class Keyboard:
             self.word += char
             return
         word = self.word.lower()
-        if word:
+        if word and not self.private():
             self.lang.words.learn(word, self.prev)
             self.prev = word
         if char in SENTENCE_END:

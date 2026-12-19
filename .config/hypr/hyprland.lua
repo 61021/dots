@@ -178,6 +178,9 @@ hl.config({
         force_default_wallpaper = 0,    -- Set to 0 or 1 to disable the anime mascot wallpapers
         disable_hyprland_logo   = true, -- If true disables the random hyprland logo / anime girl background. :(
 
+        -- If the shell's lock screen crashes, the session stays locked and a restarted shell (or hyprlock) can take over
+        allow_session_lock_restore = true,
+
         -- Window swallowing: hide terminal when it spawns a GUI child
         enable_swallow = true,
         swallow_regex  = "^(kitty)$",

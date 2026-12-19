@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# kw-lock: hyprlock wrapper with lock/unlock sounds.
-# Used by the SUPER+L bind, hypridle's lock_cmd, and the bar/sidebar lock
-# buttons; extra args pass through to hyprlock (e.g. --grace 0). The pidof
-# guard keeps hypridle from stacking instances (was inline in hypridle.conf).
+# kw-lock: lock the screen with the shell's lock screen (~/.config/quickshell/lock/Lock.qml), which the
+# controller can unlock; hyprlock, with its sounds, is the fallback when the shell doesn't answer.
+# Used by Super+L, hypridle's lock_cmd (also before sleep), Away mode and the power menu's Lock.
+# Returns once the compositor reports the lock secure, so a suspend right after never shows the desktop.
 
 pidof hyprlock >/dev/null && exit 0
+if [ "$(timeout 2 qs ipc call kw lock 2>/dev/null)" != "" ]; then
+    for _ in $(seq 30); do
+        [ "$(timeout 1 qs ipc call kw lockState 2>/dev/null)" = secure ] && exit 0
+        sleep 0.1
+    done
+fi
 "$HOME/.local/bin/kw-sound" service-logout
 hyprlock "$@"
 "$HOME/.local/bin/kw-sound" service-login

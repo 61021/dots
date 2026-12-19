@@ -8,6 +8,7 @@ import qs
 import qs.auth
 import qs.bar
 import qs.keys
+import qs.lock
 import qs.notify
 import qs.osk
 import qs.services
@@ -22,6 +23,9 @@ ShellRoot {
     Toasts {}
     AuthPrompt {}
     Osk {}
+    Lock {
+        id: lockScreen
+    }
     Hooks {}
 
     // scripts/kw <function> [args]
@@ -30,6 +34,9 @@ ShellRoot {
         function toggle(what: string): void { Ui.toggle(what); }
         function view(name: string): void { Ui.toggleView(name); }
         function close(): void { Ui.close(); }
+        // kw lock: ~/.local/bin/kw-lock polls lockState until the compositor reports "secure".
+        function lock(): string { lockScreen.lock(); return lockScreen.lockState(); }
+        function lockState(): string { return lockScreen.lockState(); }
         function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
         function set(name: string, value: string): void { Vars.set(name, value); }
         function refresh(name: string): void { Sys.refresh(name); }
