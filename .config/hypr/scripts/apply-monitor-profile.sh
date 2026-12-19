@@ -14,7 +14,10 @@ batch=()
 # hl.monitor merges into the output's previous rule, so each rule states disabled and mirror:
 # otherwise a screen switched off (work mode, Fn+F9) or mirrored stays that way.
 push() {
-  batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\", vrr = ${5:-1} })")
+  local extra=""
+  # The laptop panel: vivid sRGB at 10 bits (his pick, 2026-12-19).
+  [[ $1 == eDP-1 ]] && extra=', cm = "srgb", bitdepth = 10'
+  batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\", vrr = ${5:-1}$extra })")
 }
 
 ext() {
