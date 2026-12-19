@@ -149,7 +149,7 @@ Btn {
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         // The battery as a gauge like the volume bars: an outline filled to the charge (no tip), tinted
-        // blue when full (at the charge cap), green while charging, amber or red when low; the number lives in the tooltip.
+        // green when full (at the charge cap) and while charging, amber or red when low; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
@@ -165,7 +165,7 @@ Btn {
                 Rectangle {
                     x: 2; y: 2; height: 6; radius: 0.5
                     width: 15.5 * Power.fill
-                    color: Power.fill >= 1 ? Theme.info : root.tint(Power.level)
+                    color: Power.fill >= 1 ? Theme.success : root.tint(Power.level)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
             }
