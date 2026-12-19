@@ -15,8 +15,10 @@ batch=()
 # otherwise a screen switched off (work mode, Fn+F9) or mirrored stays that way.
 push() {
   local extra=""
-  # The laptop panel: vivid sRGB at 10 bits (his pick, 2026-12-19).
-  [[ $1 == eDP-1 ]] && extra=', cm = "srgb", bitdepth = 10'
+  # The laptop panel: vivid sRGB at 10 bits (his pick, 2026-12-19). Hyprland's EDID parse
+  # misses its BT.2020 flag, so HDR support is stated here: the desktop stays sRGB and
+  # render:cm_auto_hdr switches to HDR only while a fullscreen HDR game is up.
+  [[ $1 == eDP-1 ]] && extra=', cm = "srgb", bitdepth = 10, supports_wide_color = 1, supports_hdr = 1'
   batch+=("hl.monitor({ output = [[$1]], mode = [[$2]], position = [[$3]], scale = $4, disabled = false, mirror = \"\", vrr = ${5:-1}$extra })")
 }
 

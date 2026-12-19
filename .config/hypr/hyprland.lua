@@ -14,7 +14,7 @@
 -- hyprlang). Static fallback only: the profile script overrides
 -- these on startup and every hotplug. Keeps eDP-1 at the right scale/rate
 -- if the watcher ever dies.
-hl.monitor({ output = "eDP-1", mode = "2880x1800@120", position = "0x0", scale = 2.0, cm = "srgb", bitdepth = 10 })
+hl.monitor({ output = "eDP-1", mode = "2880x1800@120", position = "0x0", scale = 2.0, cm = "srgb", bitdepth = 10, supports_wide_color = 1, supports_hdr = 1 })
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.0 })
 
 
