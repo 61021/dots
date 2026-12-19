@@ -60,6 +60,8 @@ hl.on("hyprland.start", function()
 
     -- Speaker Dolby tuning (presets autoload on the speaker route only)
     hl.exec_cmd("easyeffects --hide-window")
+    -- Bluetooth back on if the last session restarted while away mode had it off
+    hl.exec_cmd("~/.config/quickshell/scripts/away-mode.sh boot")
     -- The laptop mic's analog gain comes up at +30 dB after a PipeWire start and clips into static;
     -- 0 dB is clean (2026-12-20). Set after PipeWire has opened the card.
     hl.exec_cmd("sleep 6 && amixer -c Generic_1 -q sset Capture 0dB")

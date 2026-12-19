@@ -25,6 +25,8 @@ BATTERY_MIN=${AWAY_MODE_BATTERY_MIN:-10}
 POWER=${AWAY_MODE_POWER:-/sys/class/power_supply}
 PROJECTS=${AWAY_MODE_PROJECTS:-$HOME/.claude/projects}
 LOCK=${AWAY_MODE_LOCK:-$HOME/.local/bin/kw-lock}
+# Outlives a reboot: systemd-rfkill keeps the Bluetooth block across one, and $DIR doesn't survive it.
+BT_MARK=${XDG_STATE_HOME:-$HOME/.local/state}/away-mode-blocked-bt
 mkdir -p "$DIR"
 
 is_on() { [ -f "$DIR/on" ]; }
@@ -153,6 +155,7 @@ on() {
     brightnessctl -d "$KBD" g > "$DIR/kbd" 2>/dev/null && brightnessctl -qd "$KBD" set 0
     # Per-device, so a half-blocked pair (asus-bluetooth + hci0) comes back as it was.
     rfkill -n -o ID,TYPE,SOFT | awk '$2 == "bluetooth" && $3 == "unblocked" { print $1 }' > "$DIR/bt"
+    [ -s "$DIR/bt" ] && touch "$BT_MARK"
     rfkill block bluetooth
     powerprofilesctl get > "$DIR/ppd" 2>/dev/null && powerprofilesctl set power-saver
     touch "$DIR/on"
@@ -183,6 +186,7 @@ off() {
     [ -f "$DIR/inhibit.pid" ] && kill "$(cat "$DIR/inhibit.pid")" 2>/dev/null
     [ -s "$DIR/ppd" ] && powerprofilesctl set "$(cat "$DIR/ppd")"
     [ -f "$DIR/bt" ] && xargs -r -n1 rfkill unblock < "$DIR/bt"
+    rm -f "$BT_MARK"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
     [ -f "$DIR/dnd-was-on" ] || "${0%/*}/kw" dnd off >/dev/null
     pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
@@ -199,6 +203,8 @@ case "${1:-get}" in
     watch) watch ;;
     toggle) if is_on; then off; else on; fi ;;
     get) is_on && echo connected || echo disconnected ;;
+    # At login: a restart while away mode was on left Bluetooth blocked (2026-12-20, the pad wouldn't connect).
+    boot) if ! is_on && [ -f "$BT_MARK" ]; then rfkill unblock bluetooth; rm -f "$BT_MARK"; fi ;;
     detail) is_on && summary | cut -d, -f1 | sed 's/ Claude session.* working/ working/' ;;
-    *) echo "usage: $0 on|off|toggle|get|detail" >&2; exit 2 ;;
+    *) echo "usage: $0 on|off|toggle|get|detail|boot" >&2; exit 2 ;;
 esac
