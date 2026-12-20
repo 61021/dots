@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs
 import qs.components
+import qs.services
 
 // The controller's Home menu (popup "padmenu", hold Back): the rare actions as big tiles, read from the
 // couch. kw-pad-desktop sends the D-pad as arrows and A as Enter while it is open (it sees
@@ -10,13 +11,32 @@ import qs.components
 PanelWindow {
     id: win
 
-    readonly property bool want: Ui.popup === "padmenu"
+    readonly property bool overlay: Ui.popup === "overlay"
+    readonly property bool want: Ui.popup === "padmenu" || overlay
+    readonly property var game: Center.playing
+    readonly property var external: Center.external
+    readonly property var tiers: ["light", "standard", "aaa"]
+    readonly property var limits: ["0", "30", "60", "90", "120"]
+    onOverlayChanged: current = 0
     readonly property string marker: Quickshell.env("XDG_RUNTIME_DIR") + "/kw-padmenu"
     readonly property int columns: 3
     property int current: 0
     property bool mapped: false
 
-    readonly property var tiles: [
+    readonly property var tiles: overlay ? [
+        { icon: "game-controller", label: game ? "Profile · " + game.tier.toUpperCase() : "Game profiles", act: "tier" },
+        { icon: "list-dashes", label: game && game.fps !== "0" ? game.fps + " FPS" : "FPS · Unlimited", act: "fps" },
+        { icon: "monitor", label: game?.hud ? "MangoHud on" : "MangoHud off", act: "hud" },
+        { icon: "list-dashes", label: Notifs.paused ? "Resume alerts" : "Pause alerts", act: "quiet" },
+        { icon: "arrow-square-right", label: Center.currentAudio, act: "sound" },
+        { icon: "monitor", label: external ? "Cycle displays" : "Laptop display", act: "screens" },
+        { icon: "television-simple", label: external?.enabled ? "HDR · " + (external.hdr === "hdr" ? "On" : "Off") : "No external HDR", act: "hdr" },
+        { icon: "cursor", label: Center.data.pointer ? "Pointer on" : "Pointer off", act: "pointer" },
+        { icon: "monitor", label: "Screenshot", act: "shot" },
+        { icon: "game-controller", label: "Home menu", act: "home" },
+        { icon: "list-dashes", label: Center.data.recording ? "Stop recording" : "Record…", act: "record" },
+        { icon: "x-square", label: "Dismiss", act: "dismiss" }
+    ] : [
         { icon: "game-controller", label: "Big Picture", act: "bigpicture" },
         { icon: "arrow-square-left", label: "Window left", act: "moveleft" },
         { icon: "arrow-square-right", label: "Window right", act: "moveright" },
@@ -25,7 +45,10 @@ PanelWindow {
         { icon: "television-simple", label: "TV on HDMI 1", act: "tv" },
         { icon: "cursor", label: "Pointer on or off", act: "pointer" },
         { icon: "list-dashes", label: "Controls", act: "controls" },
-        { icon: "power", label: "Power", act: "power" }
+        { icon: "power", label: "Power", act: "power" },
+        { icon: "game-controller", label: "Game overlay", act: "overlay" },
+        { icon: "monitor", label: "Screenshot", act: "shot" },
+        { icon: "list-dashes", label: "Quick settings", act: "quick" }
     ]
 
     function hypr(lua: string): void {
@@ -35,6 +58,29 @@ PanelWindow {
         // Power and Controls open another popup in place of this one; the rest close it first, so a window
         // action lands on the window under the menu.
         switch (act) {
+        case "overlay": Ui.open("overlay", ""); return;
+        case "home": Ui.open("padmenu", ""); return;
+        case "quick": Ui.open("qs", ""); return;
+        case "tier": case "fps": case "hud": {
+            if (!game) { Center.open("game"); return; }
+            const next = act === "tier" ? tiers[(tiers.indexOf(game.tier) + 1) % tiers.length] : act === "fps" ? limits[(limits.indexOf(game.fps) + 1) % limits.length] : !game.hud;
+            Center.saveGame(game, act, next);
+            return;
+        }
+        case "quiet":
+            if (!Notifs.paused && game) Notifs.pauseUntil(-2);
+            else Notifs.togglePaused();
+            return;
+        case "sound": {
+            const sinks = Audio.sinks;
+            if (sinks.length) Center.route(sinks[(sinks.findIndex(item => item.active) + 1) % sinks.length].name);
+            return;
+        }
+        case "screens": if (external) run("display"); else Center.open("display"); return;
+        case "hdr": if (external?.enabled) Center.act("mode", external.name, external.hdr === "hdr" ? "srgb" : "hdr"); return;
+        case "shot": Center.capture("output"); return;
+        case "record": Center.act("record", Center.data.recording ? "stop" : "start"); Ui.close(); return;
+        case "pointer": Center.pointer(); return;
         case "power": Ui.close(); Ui.open("qs", "power"); return;
         case "controls": Ui.close(); Ui.open("pad", ""); return;
         }
@@ -46,8 +92,6 @@ PanelWindow {
         case "close": hypr("hl.dispatch(hl.dsp.window.close())"); break;
         case "display": hypr('hl.exec_cmd("~/.config/hypr/scripts/display-mode.sh")'); break;
         case "tv": Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/kw-tv-hdmi"]); break;
-        // kw-pad-desktop owns pointer control: USR1 flips it and it says which way in a toast.
-        case "pointer": Quickshell.execDetached(["systemctl", "--user", "kill", "-s", "USR1", "kw-pad-desktop.service"]); break;
         }
     }
     function step(dx: int, dy: int): void {
@@ -107,12 +151,12 @@ PanelWindow {
 
         Rectangle {
             id: card
-            readonly property real k: win.screen ? Math.max(1, Math.min(win.screen.width / 1100, win.screen.height / 720)) : 1
-            readonly property real tile: 150 * k
+            readonly property real k: win.screen ? Math.min(win.screen.width / 720, win.screen.height / 740, 1.6) : 1
+            readonly property real tile: 176 * k
             readonly property real gap: 14 * k
             anchors.centerIn: parent
             width: grid.width + 2 * 28 * k
-            height: grid.height + 2 * 28 * k
+            height: grid.height + (win.overlay ? 158 : 56) * k
             radius: 28 * k
             color: Theme.bg0
             border.width: 1
@@ -120,9 +164,19 @@ PanelWindow {
 
             MouseArea { anchors.fill: parent }  // a click on the card itself doesn't close it
 
+            Column {
+                visible: win.overlay
+                x: 28 * card.k; y: 21 * card.k; width: grid.width
+                spacing: 5 * card.k
+                T { width: parent.width; text: win.game ? Center.gameLine : "Game overlay  ·  " + Center.profile; font.styleName: "SemiBold"; font.pixelSize: 19 * card.k }
+                T { width: parent.width; text: Center.padLine + "  ·  " + (Center.external?.enabled ? Center.external.mode : Center.panel?.mode || ""); color: Theme.fg1; font.pixelSize: 13 * card.k }
+                T { width: parent.width; text: Center.feedback || (win.game ? "FPS and MangoHud: relaunch with kw gaming run %command%" : "Start a Steam game to adjust its profile here"); color: Center.failed && Center.feedback ? Theme.error : Theme.info; font.pixelSize: 13 * card.k }
+            }
             Grid {
                 id: grid
-                anchors.centerIn: parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 28 * card.k
                 columns: win.columns
                 spacing: card.gap
 
@@ -136,7 +190,7 @@ PanelWindow {
                         readonly property bool selected: win.current === index
 
                         width: card.tile
-                        height: card.tile
+                        height: 124 * card.k
                         radius: 18 * card.k
                         color: selected ? Theme.fgHi : Theme.bg1
 

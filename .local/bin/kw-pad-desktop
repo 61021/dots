@@ -89,6 +89,8 @@ LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 
 
 MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
+POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
+state['manual'] = not POINTER_OFF.exists()
 
 
 def locked() -> bool:
@@ -147,6 +149,10 @@ def qs(*args: str) -> None:
 
 def toggle_pointer() -> None:
     state["manual"] = not state["manual"]
+    if state['manual']:
+        POINTER_OFF.unlink(missing_ok=True)
+    else:
+        POINTER_OFF.touch()
     release_all()
     if kb.open and not state["manual"]:
         osk_set(False)
@@ -165,13 +171,15 @@ def home(held: float) -> None:
 
 
 def toggle_menu() -> None:
-    """Hold Back (his pick 2026-12-20): the Home menu; also with pointer control off, never over a game or the lock."""
-    if locked() or state["game"] or state["bp"]:
+    if locked() or state["bp"]:
         return
     release_all()
     if kb.open:
         osk_set(False)
-    qs("toggle", "padmenu")
+    if menu_open():
+        qs('close')
+    else:
+        qs('toggle', 'overlay' if state['game'] else 'padmenu')
 
 
 async def display_combo() -> None:

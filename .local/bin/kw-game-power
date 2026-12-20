@@ -7,10 +7,19 @@ set -u
 ac=/sys/class/power_supply/ACAD/online
 gamemode=~/.config/hypr/scripts/gamemode.sh
 profiles=$HOME/.config/kw/games.conf
-phase=waiting previous='' applied='' inhibitor='' fullscreened=' ' pinned=''
+settings=$HOME/.local/state/kw
+phase=waiting previous='' applied='' inhibitor='' fullscreened=' ' pinned='' effects_owned=''
 
 profile_for() {
   local appid tier title
+  if [[ $1 =~ ^[0-9]+$ && -f $settings/games/$1 ]]; then
+    read -r tier title < "$settings/games/$1"
+    case $tier in
+      light) echo power-saver; return ;;
+      standard) echo balanced; return ;;
+      aaa) echo performance; return ;;
+    esac
+  fi
   while read -r appid tier title; do
     [[ $appid == "$1" ]] || continue
     case $tier in
@@ -61,7 +70,11 @@ case ${1:-watch} in
       echo 'On battery or low-power USB-C: game profile suspended'
     fi
     echo "Current: $(powerprofilesctl get)"
-    cat "$profiles"; exit ;;
+    while read -r appid tier title; do
+      [[ $appid =~ ^[0-9]+$ ]] || continue
+      if [[ -f $settings/games/$appid ]]; then read -r tier _ < "$settings/games/$appid"; fi
+      printf '%s %s %s\n' "$appid" "$tier" "$title"
+    done < "$profiles"; exit ;;
   run)
     shift
     (($#)) || { echo 'Steam launch options: kw gaming run %command%' >&2; exit 2; }
@@ -77,6 +90,20 @@ case ${1:-watch} in
           export __VK_LAYER_NV_optimus=NVIDIA_only DXVK_FILTER_DEVICE_NAME=NVIDIA VKD3D_FILTER_DEVICE_NAME=NVIDIA
         fi ;;
     esac
+    appid=${SteamAppId:-${SteamGameId:-0}}
+    if [[ $appid =~ ^[0-9]+$ && -f $settings/games/$appid ]]; then
+      read -r tier fps hud < "$settings/games/$appid"
+      if [[ $fps =~ ^(30|60|90|120)$ ]]; then
+        export DXVK_FRAME_RATE=${DXVK_FRAME_RATE:-$fps} VKD3D_FRAME_RATE=${VKD3D_FRAME_RATE:-$fps}
+        if [[ ${MANGOHUD_CONFIG:-} != *fps_limit=* ]]; then
+          export MANGOHUD_CONFIG="${MANGOHUD_CONFIG:+$MANGOHUD_CONFIG,}fps_limit=$fps"
+        fi
+      fi
+      if [[ $hud == 1 || $fps =~ ^(30|60|90|120)$ ]] && command -v mangohud >/dev/null; then
+        if [[ $hud != 1 && ${MANGOHUD_CONFIG:-} != *no_display* ]]; then export MANGOHUD_CONFIG="${MANGOHUD_CONFIG:+$MANGOHUD_CONFIG,}no_display"; fi
+        exec mangohud "$@"
+      fi
+    fi
     exec -- "$@" ;;
   watch) ;;
   *) exit 2 ;;
@@ -108,10 +135,10 @@ hdr() {
 release() {
   if [[ -n $inhibitor ]]; then
     kill "$inhibitor" 2>/dev/null
-    "$gamemode" off
+    if [[ -n $effects_owned ]]; then "$gamemode" off; fi
     hdr srgb
   fi
-  inhibitor='' fullscreened=' ' pinned=''
+  inhibitor='' fullscreened=' ' pinned='' effects_owned=''
   if [[ -n $applied && $applied != "$previous" && $(powerprofilesctl get) == "$applied" ]] && strong_ac; then
     powerprofilesctl set "$previous"
   fi
@@ -137,12 +164,14 @@ fullscreen_games() {
 
 while :; do
   mapfile -t games < <(steam_games)
-  if ((${#games[@]})); then
+  if ((${#games[@]})) && [[ ! -e $settings/game-manual ]]; then
     if [[ -z $inhibitor ]]; then
       systemd-inhibit --what=idle --who=kw-game-power --why='A game is running' sleep infinity &
       inhibitor=$!
-      "$gamemode" on
-      pinned=$(hyprctl monitors -j | jq -r '.[] | select(.name != "eDP-1") | .name')
+      if [[ $(hyprctl repl 'hl.get_config("animations.enabled")') == true ]]; then
+        "$gamemode" on && effects_owned=1
+      fi
+      pinned=$(hyprctl monitors -j | jq -r '.[] | select(.name != "eDP-1" and .colorManagementPreset == "srgb") | .name')
       hdr hdr
     fi
     fullscreen_games

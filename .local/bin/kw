@@ -8,6 +8,9 @@ media=(qbittorrent-nox prowlarr flaresolverr sonarr radarr lidarr bazarr)
 usage() {
   cat <<'HELP'
 kw doctor                    System, package drift, backup, pad and media checks
+kw settings [SECTION]        Open KW Settings (e.g. battery, game, audio, center)
+kw overlay                   Toggle the couch game overlay
+kw dnd 30|60|game            Pause noncritical banners temporarily
 kw power [PROFILE]           Show power state or set power-saver, balanced, performance
 kw gaming [APPID ...]        Show games or resolve the strongest matching AC profile
 kw gaming run %command%      Optional Steam launch wrapper for GPU selection
@@ -158,6 +161,7 @@ case $command in
   backup) (($# == 0)) || exit 2; exec fish -c backup ;;
   restore) (($# <= 1)) || exit 2; restore "$@" ;;
   lock) exec "$bin/kw-lock" ;;
-  dnd|state|toggle|view|close|refresh|lockState) exec "$HOME/.config/quickshell/scripts/kw" "$command" "$@" ;;
+  settings) if (($#)); then exec "$HOME/.config/quickshell/scripts/kw" section "$1"; else exec "$HOME/.config/quickshell/scripts/kw" settings; fi ;;
+  overlay|dnd|state|toggle|view|close|refresh|lockState) exec "$HOME/.config/quickshell/scripts/kw" "$command" "$@" ;;
   *) usage >&2; exit 2 ;;
 esac
