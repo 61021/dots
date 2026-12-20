@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+bin=$HOME/.local/bin
+packages=$HOME/.config/packages
+media=(qbittorrent-nox prowlarr flaresolverr sonarr radarr lidarr bazarr)
+
+usage() {
+  cat <<'HELP'
+kw doctor                    System, package drift, backup, pad and media checks
+kw power [PROFILE]           Show power state or set power-saver, balanced, performance
+kw gaming [APPID ...]        Show games or resolve the strongest matching AC profile
+kw gaming run %command%      Optional Steam launch wrapper for GPU selection
+kw controller [SECONDS]      Boot CRC summary or timed gamepad link check
+kw media                     Show download guard, pending queue and service states
+kw services                  Show desktop and media services
+kw logs [UNIT]               Last 50 journal entries (default: kw-shell)
+kw packages [sync]           Check manifests or regenerate via pkgsync
+kw update                    Interactive full Arch/AUR update via paru
+kw backup                    Run the existing cloud backup now
+kw restore [SNAPSHOT_ID]     List snapshots or restore one into a NEW private directory
+kw lock | dnd | state        Use the existing desktop controls
+HELP
+}
+
+power() {
+  local state
+  case ${1:-} in
+    power-saver|balanced|performance) powerprofilesctl set "$1" ;;
+    '') ;;
+    *) echo 'Choose power-saver, balanced or performance.' >&2; return 2 ;;
+  esac
+  printf 'Power: %s · battery %s%% (%s) · limit %s%%\n' "$(powerprofilesctl get)" \
+    "$(</sys/class/power_supply/BAT1/capacity)" "$(</sys/class/power_supply/BAT1/status)" \
+    "$(</sys/class/power_supply/BAT1/charge_control_end_threshold)"
+  for state in /sys/bus/pci/drivers/nvidia/*/power/runtime_status; do
+    if [[ -r $state ]]; then echo "NVIDIA: $(<"$state")"; fi
+  done
+}
+
+manifest_check() {
+  local native foreign drift=0
+  native=$(pacman -Qqen) || return 2
+  foreign=$(pacman -Qqem) || return 2
+  if [[ -s $packages/local.txt ]]; then
+    foreign=$(grep -vxFf "$packages/local.txt" <<< "$foreign" || true)
+  fi
+  diff -u "$packages/repo.txt" - <<< "$native" || drift=1
+  diff -u "$packages/aur.txt" - <<< "$foreign" || drift=1
+  if ((drift)); then echo 'Package drift: review, then run kw packages sync.'; return 1; fi
+  echo 'Package manifests match.'
+}
+
+controller() {
+  local pad bus seconds=${1:-} since
+  local -a devices=()
+  for pad in /sys/class/input/js*/device; do
+    [[ -r $pad/name ]] || continue
+    bus=$(<"$pad/id/bustype")
+    case $bus in
+      0005) bus=Bluetooth ;;
+      0003) bus=USB ;;
+      0006) continue ;;
+    esac
+    printf 'Pad: %s (%s)\n' "$(<"$pad/name")" "$bus"
+    devices+=("$pad")
+  done
+  if ((${#devices[@]} == 0)); then echo 'No physical joystick connected.'; fi
+  if [[ -n $seconds ]]; then
+    [[ $seconds =~ ^[1-9][0-9]{0,2}$ ]] || { echo 'Use 1–999 seconds.' >&2; return 2; }
+    ((${#devices[@]})) || return 1
+    since=$(date +%s.%6N)
+    echo "Move the sticks for $seconds seconds. Counting kernel CRC errors only."
+    sleep "$seconds"
+    for pad in "${devices[@]}"; do
+      [[ -r $pad/name ]] || { echo 'Controller disconnected; repeat the sample.' >&2; return 1; }
+    done
+    journalctl -k -b -q --no-pager -o cat --since "@$since" |
+      awk '/DualShock4 input CRC/ {count++} END {print "DS4 Bluetooth CRC errors during sample:", count+0}'
+  else
+    journalctl -k -b -q --no-pager -o short-iso |
+      awk '/DualShock4 input CRC/ {count++; errors[$5]++; if (!first[$5]) first[$5]=$1; last[$5]=$1}
+        END {print "DS4 Bluetooth CRC errors this boot:", count+0
+          for (device in errors) print " ", first[device], "to", last[device], "—", errors[device]}'
+  fi
+}
+
+media_status() {
+  local pending=/run/kw-torrent-guard-pending
+  printf 'Guard service: %s\n' "$(systemctl is-active kw-torrent-guard-nft.service)"
+  if [[ -s $pending ]]; then printf 'Waiting for an allowed network: %s\n' "$(sort -u "$pending" | paste -sd ' ')"; fi
+  if [[ -e /run/kw-metered-stopped ]]; then echo 'Metered network pause recorded.'; fi
+  journalctl -b -t kw-torrent-guard -n 1 -q --no-pager -o cat |
+    sed -E 's/\([^)]*\)/(redacted)/g; s/^/Last guard event: /'
+  systemctl list-units --no-pager --plain --all --no-legend "${media[@]/%/.service}" jellyfin.service seerr.service cleanuparr.service |
+    awk '{printf "  %-28s %s (%s)\n",$1,$3,$4}'
+}
+
+restore() {
+  local repo destination
+  local -a action=(snapshots)
+  if (($#)); then
+    [[ $1 =~ ^[0-9a-f]{8,64}$ ]] || { echo 'Use a snapshot ID from kw restore.' >&2; return 2; }
+    destination=$(mktemp -d "$HOME/kw-restore.XXXXXXXX")
+    echo "Restoring only to $destination"
+    action=(restore "$1" --target "$destination" --verify)
+  fi
+  repo=$(systemctl --user show kw-backup.service -p Environment --value | tr ' ' '\n' | grep '^RESTIC_REPOSITORY=')
+  systemd-run --user --wait --pipe --collect --quiet --property="EnvironmentFile=$HOME/.config/restic/r2.env" \
+    --setenv="$repo" /usr/bin/restic --password-file "$HOME/.config/restic/password" "${action[@]}"
+}
+
+command=${1:-help}
+if (($#)); then shift; fi
+case $command in
+  help|-h|--help) usage ;;
+  doctor)
+    power
+    df -h --output=target,avail,pcent / /home
+    systemctl --failed --no-pager --no-legend
+    systemctl --user --failed --no-pager --no-legend
+    if [[ -e $HOME/.local/state/kw-notify/last-backup ]]; then
+      date -r "$HOME/.local/state/kw-notify/last-backup" '+Last successful backup: %F %R'
+    else echo 'No local backup success marker.'; fi
+    controller
+    media_status
+    manifest_check ;;
+  power) power "$@" ;;
+  gaming)
+    case ${1:-} in
+      '') exec "$bin/kw-game-power" status ;;
+      run) exec "$bin/kw-game-power" "$@" ;;
+      *) exec "$bin/kw-game-power" profile "$@" ;;
+    esac ;;
+  controller|pad) controller "$@" ;;
+  media) media_status ;;
+  services)
+    systemctl --user list-units --plain --no-pager --all --no-legend 'kw-*.service' 'kw-*.timer' |
+      awk '$1 !~ /^kw-notify-failure@/ {printf "  %-28s %s (%s)\n", $1,$3,$4}'
+    media_status ;;
+  logs)
+    unit=${1:-kw-shell}
+    unit=${unit%.service}
+    [[ $unit =~ ^[[:alnum:]_@.-]+$ ]] || exit 2
+    case $unit in
+      kw-torrent-guard) exec journalctl -b -t kw-torrent-guard -n 50 --no-pager ;;
+      kw-cpu-uncap-watch|kw-torrent-guard-nft) ;;
+      kw-*) exec journalctl --user -b -u "$unit.service" -n 50 --no-pager ;;
+    esac
+    exec journalctl -b -u "$unit.service" -n 50 --no-pager ;;
+  packages)
+    case ${1:-} in
+      '') manifest_check ;;
+      sync) fish -c pkgsync; manifest_check ;;
+      *) exit 2 ;;
+    esac ;;
+  update) (($# == 0)) || exit 2; exec paru -Syu ;;
+  backup) (($# == 0)) || exit 2; exec fish -c backup ;;
+  restore) (($# <= 1)) || exit 2; restore "$@" ;;
+  lock) exec "$bin/kw-lock" ;;
+  dnd|state|toggle|view|close|refresh|lockState) exec "$HOME/.config/quickshell/scripts/kw" "$command" "$@" ;;
+  *) usage >&2; exit 2 ;;
+esac
