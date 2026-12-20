@@ -107,6 +107,7 @@ PanelWindow {
                     id: title
                     width: parent.width
                     text: toast.summary
+                    textFormat: Text.PlainText
                     color: Theme.fgHi
                     font.styleName: "SemiBold"
                 }
@@ -114,6 +115,7 @@ PanelWindow {
                     width: parent.width
                     visible: toast.body !== "" && !toast.compact
                     text: toast.body
+                    textFormat: Text.PlainText
                     color: Theme.fg1
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -126,14 +128,14 @@ PanelWindow {
                         model: toast.actions.slice(0, 3)
                         Btn {
                             required property var modelData
-                            width: label.implicitWidth + 20
+                            width: Math.min((words.width - 12) / Math.min(3, toast.actions.length || 1), label.implicitWidth + 20)
                             height: 24
                             radius: 8
                             base: Theme.bg1
                             border.width: 1
                             border.color: Theme.borderSoft
                             onClicked: Notifs.invoke(toast.e, modelData)
-                            T { id: label; anchors.centerIn: parent; text: parent.modelData.text; font.pixelSize: 12 }
+                            T { id: label; anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; textFormat: Text.PlainText; text: parent.modelData.text; font.pixelSize: 12 }
                         }
                     }
                 }

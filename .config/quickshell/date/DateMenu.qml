@@ -16,7 +16,10 @@ PopCard {
 
     width: 14 + 340 + 14 + 1 + 14 + cal.width + 14
     height: bodyH + 28
-    onShownChanged: if (shown) cal.reset()
+    onShownChanged: {
+        if (shown) cal.reset();
+        else search.text = "";
+    }
 
     // Left: media, notifications, footer.
     Item {
@@ -37,9 +40,28 @@ PopCard {
             }
         }
 
+        Row {
+            id: tools
+            anchors.top: media.bottom
+            width: parent.width
+            height: 42
+            spacing: 6
+            Field {
+                id: search
+                width: parent.width - 40
+                placeholder: "Search notifications"
+                onTextChanged: Notifs.search = text
+                onCancelled: { if (text) text = ""; else Ui.close(); }
+            }
+            IconBtn {
+                width: 34; height: 34
+                icon: "gear-six"; tip: "Timers and app preferences"
+                onClicked: Center.open("dnd")
+            }
+        }
         Item {
             id: empty
-            anchors.top: media.bottom
+            anchors.top: tools.bottom
             anchors.bottom: foot.top
             width: parent.width
             opacity: Notifs.hist.length === 0 ? 1 : 0
@@ -56,7 +78,7 @@ PopCard {
                 }
                 T {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: Notifs.paused ? "Notifications are paused" : "No notifications"
+                    text: Notifs.search ? "No matches" : Notifs.paused ? "Notifications are paused" : "No notifications"
                     color: Theme.fg1
                 }
             }
@@ -64,7 +86,7 @@ PopCard {
 
         ListView {
             id: list
-            anchors.top: media.bottom
+            anchors.top: tools.bottom
             anchors.bottom: foot.top
             anchors.bottomMargin: 10
             width: parent.width
@@ -82,6 +104,7 @@ PopCard {
                 // A card outlives its notification for the length of its fade.
                 readonly property var first: modelData.entries.length > 0 ? modelData.entries[0] : null
                 readonly property string app: first ? first.app : ""
+                readonly property bool pinned: Notifs.pinned.includes(app)
                 readonly property string summary: first ? first.summary : ""
                 readonly property string body: first ? first.body : ""
                 readonly property double at: first ? first.at : 0
@@ -94,6 +117,7 @@ PopCard {
                 border.width: 1
                 border.color: hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.borderSoft
                 onClicked: Notifs.activateGroup(modelData)
+                onRightClicked: Notifs.pin(app)
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                 Column {
@@ -107,12 +131,24 @@ PopCard {
                         height: 15
                         T {
                             anchors.left: parent.left
-                            anchors.right: age.left
+                            anchors.right: pin.left
                             anchors.rightMargin: 6
                             text: note.modelData.entries.length > 1 ? note.app + " (" + note.modelData.entries.length + ")" : note.app
                             font.pixelSize: 11
                             font.styleName: "SemiBold"
-                            color: Theme.fg1
+                            color: note.pinned ? Theme.success : Theme.fg1
+                            textFormat: Text.PlainText
+                        }
+                        Btn {
+                            id: pin
+                            anchors.right: age.left
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 38; height: 20
+                            visible: note.hovered || note.pinned || activeFocus
+                            tip: "Pinned apps stay at the top and survive Clear"
+                            onClicked: Notifs.pin(note.app)
+                            T { anchors.centerIn: parent; text: note.pinned ? "Unpin" : "Pin"; color: Theme.fg1; font.pixelSize: 11 }
                         }
                         T {
                             id: age
@@ -140,6 +176,7 @@ PopCard {
                     T {
                         width: parent.width
                         text: note.summary
+                        textFormat: Text.PlainText
                         color: Theme.fgHi
                         font.styleName: "SemiBold"
                     }
@@ -147,10 +184,27 @@ PopCard {
                         width: parent.width
                         visible: note.body !== ""
                         text: note.body
+                        textFormat: Text.PlainText
                         font.pixelSize: 12
                         color: Theme.fg1
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
+                    }
+                    Flow {
+                        visible: (note.first?.actions?.length ?? 0) > 0
+                        width: parent.width
+                        spacing: 5
+                        Repeater {
+                            model: note.first?.actions?.slice(0, 3) ?? []
+                            Btn {
+                                required property var modelData
+                                width: Math.min(142, actionText.implicitWidth + 18)
+                                height: 25
+                                base: Theme.bg2
+                                onClicked: if (note.first) Notifs.invoke(note.first, modelData)
+                                T { id: actionText; anchors.centerIn: parent; width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11; text: parent.modelData.text; textFormat: Text.PlainText }
+                            }
+                        }
                     }
                 }
             }
@@ -190,7 +244,7 @@ PopCard {
                 anchors.verticalCenterOffset: 5
                 T { text: "Notifications"; color: Theme.fgHi; font.styleName: "SemiBold" }
                 T {
-                    text: Notifs.paused ? "Paused: no banners, the list still fills" : "Showing"
+                    text: Center.dnd
                     font.pixelSize: 11
                     color: Theme.fg1
                 }

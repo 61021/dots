@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import qs
@@ -21,7 +22,45 @@ import qs
 Singleton {
     id: root
 
-    property bool paused: false
+    readonly property bool paused: quiet.until !== 0
+    readonly property double deadline: quiet.until
+    readonly property bool grouped: prefs.grouped
+    readonly property var mutedApps: prefs.mutedApps
+    property string search: ""
+    property var pinned: []
+    property var expanded: []
+    FileView {
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/kw-dnd.json"
+        blockLoading: true
+        printErrors: false
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter { id: quiet; property double until: 0 }
+    }
+    FileView {
+        path: root.home + "/.local/state/kw/notifications.json"
+        blockLoading: true
+        printErrors: false
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter {
+            id: prefs
+            property bool grouped: true
+            property list<string> mutedApps: []
+        }
+    }
+    Timer {
+        running: root.deadline > 0
+        interval: 1000
+        repeat: true
+        onTriggered: if (Date.now() >= root.deadline) root.setPaused(false)
+    }
+    function toggleGroup(): void { prefs.grouped = !prefs.grouped; }
+    function change(list: var, key: string): var {
+        return list.includes(key) ? list.filter(item => item !== key) : Array.from(list).concat([key]);
+    }
+    function mute(app: string): void { prefs.mutedApps = change(prefs.mutedApps, app); }
+    function pin(app: string): void { pinned = change(pinned, app); }
+    function expand(app: string): void { expanded = change(expanded, app); }
+    function pauseUntil(value: double): void { quiet.until = value; }
     property var all: []      // entries the list keeps, newest first
     property var toasts: []   // entries showing as banners, oldest first
     property var screen: null
@@ -60,7 +99,7 @@ Singleton {
             readonly property string summary: n ? root.plain(n.summary) : ""
             readonly property string body: n ? root.plain(n.body) : ""
             readonly property bool critical: n ? n.urgency === NotificationUrgency.Critical : false
-            readonly property var actions: n ? n.actions.filter(a => a.identifier !== "default") : []
+            readonly property var actions: n ? root.actionsFor(n, app, summary) : []
         }
     }
 
@@ -93,7 +132,7 @@ Singleton {
         }
         if (!fresh) return;
 
-        if (!critical && (paused || Ui.popup === "dm")) {
+        if (!critical && (paused || prefs.mutedApps.includes(entry.app) || Ui.popup === "dm")) {
             if (!entry.keep) n.expire();
             return;
         }
@@ -144,7 +183,29 @@ Singleton {
             }
         dismiss(e);
     }
+    function actionsFor(notification: var, app: string, summary: string): var {
+        const actions = notification.actions.filter(item => item.identifier !== "default");
+        const routes = [
+            [/backup|back up|restic/i, "backup", "Backup status"],
+            [/screenshot|hyprshot|KW Capture/i, "capture", "Captures"],
+            [/controller|gamepad|dualshock/i, "controller", "Controller"],
+            [/game mode|steam/i, "game", "Game profiles"],
+            [/hotspot|metered|torrent|downloads/i, "downloads", "Downloads"],
+            [/headset|headphones|audio|speaker/i, "audio", "Audio"],
+            [/thermal|temperature|overheat/i, "performance", "Sensors"],
+            [/update|reboot|package/i, "maintenance", "Maintenance"],
+            [/battery|charging|power profile/i, "battery", "Battery"]
+        ];
+        const route = routes.find(item => item[0].test(app + " " + summary));
+        if (route && actions.length < 3) actions.push({section: route[1], text: route[2]});
+        return actions;
+    }
     function invoke(e: var, action: var): void {
+        if (action.section) {
+            if (toasts.includes(e)) hide(e);
+            Center.open(action.section);
+            return;
+        }
         action.invoke();
         dismiss(e);
     }
@@ -162,18 +223,21 @@ Singleton {
         }
     }
 
-    // The date menu's list: one card per app and title, newest first.
     readonly property var hist: {
-        const seen = {}, out = [];
+        const seen = new Map(), out = [];
+        const query = search.trim().toLowerCase();
         for (const e of all) {
-            const key = e.app + "\u001f" + e.summary;
-            if (seen[key]) seen[key].entries.push(e);
+            if (query && ![e.app, e.summary, e.body].some(value => value.toLowerCase().includes(query))) continue;
+            if (!e.n) continue;
+            const key = grouped && !expanded.includes(e.app) ? e.app : e.app + "\u001f" + e.n.id;
+            if (seen.has(key)) seen.get(key).entries.push(e);
             else {
-                seen[key] = { key: key, entries: [e] };
-                out.push(seen[key]);
+                const group = { key: key, entries: [e] };
+                seen.set(key, group);
+                out.push(group);
             }
         }
-        return out;
+        return out.sort((first, second) => Number(pinned.includes(second.entries[0].app)) - Number(pinned.includes(first.entries[0].app)));
     }
     function age(at: double): string {
         minute;
@@ -182,28 +246,28 @@ Singleton {
     }
     function activateGroup(g: var): void {
         const first = g.entries[0];
-        for (const e of g.entries.slice(1)) dismiss(e);
+        if (g.entries.length > 1) { expand(first.app); return; }
         activate(first);
     }
     function dismissGroup(g: var): void {
         for (const e of g.entries.slice()) dismiss(e);
     }
     function clear(): void {
-        for (const e of all.slice()) dismiss(e);
+        for (const group of hist.slice()) if (!pinned.includes(group.entries[0].app)) dismissGroup(group);
     }
     // The date menu shows them itself: banners up when it opens step aside.
     Connections {
         target: Ui
         function onPopupChanged() {
-            if (Ui.popup !== "dm") return;
+            if (Ui.popup !== "dm") { root.search = ""; root.expanded = []; return; }
             for (const e of root.toasts.slice()) if (!e.critical) root.hide(e);
         }
     }
     function togglePaused(): void {
-        paused = !paused;
+        setPaused(!paused);
     }
     function setPaused(on: bool): void {
-        paused = on;
+        quiet.until = on ? -1 : 0;
     }
 
     function icon(e: var): var {
