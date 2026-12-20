@@ -12,6 +12,8 @@ toast() {
 
 tv=$(mons | jq -r '.[] | select(.description | contains("Beyond TV")) | .name' | head -1)
 [[ -n $tv ]] || exit 0
+# After a power cut the TV boots to its home screen: put it back on the laptop's input (HDMI 1).
+setsid -f "$HOME/.local/bin/kw-tv-hdmi" --after-boot >/dev/null 2>&1
 status=$(compgen -G "/sys/class/drm/card*-$tv/status" | head -1)
 
 has60() { mons | jq -e --arg n "$tv" '.[] | select(.name == $n) | .availableModes | index("4096x2160@59.94Hz")' >/dev/null; }

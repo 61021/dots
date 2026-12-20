@@ -4,12 +4,25 @@
 TV=${KW_TV:-192.168.0.124:5555}
 HDMI1="content://android.media.tv/passthrough/com.tcl.tvinput%2F.TvPassThroughService%2FHW15"
 say() { notify-send -u low -a kw-pad -h string:x-dunst-stack-tag:kw-tv "$@"; }
-if ! timeout 6 adb connect "$TV" 2>&1 | grep -q -E 'connected to|already connected'; then
-    say "TV not reachable" "Is it on this Wi-Fi with power?"
+# --after-boot (tv-recover.sh, when the TV reappears): the TV's Wi-Fi comes up a while after its picture, so
+# keep trying for 3 minutes, and switch only if the TV booted in the last 5 minutes (a power cut), never
+# while someone is watching something else on it. Silent unless it switches.
+fresh=0; [[ ${1:-} == --after-boot ]] && fresh=1
+tries=1; (( fresh )) && tries=36
+for ((i = 0; i < tries; i++)); do
+    timeout 6 adb connect "$TV" 2>&1 | grep -q -E 'connected to|already connected' && break
+    (( i + 1 < tries )) && sleep 5
+done
+if (( i == tries )); then
+    (( fresh )) || say "TV not reachable" "Is it on this Wi-Fi with power?"
     adb kill-server 2>/dev/null
     exit 1
 fi
 a() { timeout 6 adb -s "$TV" shell "$@"; }
+if (( fresh )); then
+    up=$(a cat /proc/uptime | cut -d. -f1)
+    if [[ -z $up ]] || (( up > 300 )); then adb kill-server 2>/dev/null; exit 0; fi
+fi
 a input keyevent KEYCODE_WAKEUP
 sleep 2
 a am start -a android.intent.action.VIEW -d "$HDMI1" >/dev/null 2>&1
