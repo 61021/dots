@@ -11,6 +11,7 @@ import qs.keys
 import qs.lock
 import qs.notify
 import qs.osk
+import qs.pad
 import qs.services
 
 ShellRoot {
@@ -23,6 +24,7 @@ ShellRoot {
     Toasts {}
     AuthPrompt {}
     Osk {}
+    PadMenu {}
     Lock {
         id: lockScreen
     }
