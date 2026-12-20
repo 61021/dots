@@ -8,7 +8,7 @@ media=(qbittorrent-nox prowlarr flaresolverr sonarr radarr lidarr bazarr)
 usage() {
   cat <<'HELP'
 kw doctor                    System, package drift, backup, pad and media checks
-kw settings [SECTION]        Open KW Settings (e.g. battery, game, audio, center)
+kw settings [SECTION]        Open Settings (battery, game or dnd)
 kw overlay                   Toggle the couch game overlay
 kw dnd 30|60|game            Pause noncritical banners temporarily
 kw power [PROFILE]           Show power state or set power-saver, balanced, performance

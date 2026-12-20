@@ -58,24 +58,16 @@ conditions. Check the guard event and pending list before restarting anything.
   `kw restore SNAPSHOT_ID` extracts and verifies one in a new private directory under
   home, never over live files. Check available space and network usage first.
 
-### KW Settings and Control Center
+### Settings and Control Center
 
-`Super+I` or `kw settings` opens the native settings panel. `kw settings battery`,
-`kw settings game`, `kw settings audio` and `kw settings center` go straight to
-a page. `Super+A` opens Control Center. Click the battery for charging, refresh
+`Super+I` or `kw settings` opens Settings: Battery, Gaming and Notifications.
+`kw settings battery`, `kw settings game` and `kw settings dnd` go straight to a
+page. `Super+A` opens Control Center. Click the battery for charging, refresh
 rate and power controls. Click the speaker to mute; the arrow opens the mixer.
 Hold any tile to arrange, hide or add controls. The layout is still in
 [quick-tiles.json](.config/quickshell/quick-tiles.json). Density, activity chips,
 context cards, output preference and app banner preferences live under
 `~/.local/state/kw/`, not in this repository.
-
-Select Work, Focus, Gaming, Cinema, Travel or Night in General. Select the active
-mode again to restore its previous values. Restoration skips controls that no
-longer match the mode and avoids raising power on a weak charger or battery.
-Away is separate: it locks, blanks the screen and runs the existing away watcher.
-Exit with `Super+Shift+D`. Caffeine requests a timed idle inhibitor, not a lid or
-manual suspend override. Clipboard privacy skips new history entries without
-clearing the clipboard or existing history.
 
 `Super+C` opens notification search. Click a stack to expand, right-click to pin
 the app for the shell session, or use the gear for banner preferences. Clear

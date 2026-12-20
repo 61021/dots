@@ -209,7 +209,7 @@ Singleton {
             [/battery|charging|power profile/i, "battery", "Battery"]
         ];
         const route = routes.find(item => item[0].test(app + " " + summary));
-        if (route && actions.length < 3) actions.push({section: route[1], text: route[2]});
+        if (route && Center.sections.includes(route[1]) && actions.length < 3) actions.push({section: route[1], text: route[2]});
         return actions;
     }
     function invoke(e: var, action: var): void {

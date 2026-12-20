@@ -11,11 +11,11 @@ PopCard {
     readonly property string page: Center.page
     onPageChanged: detail.contentY = 0
     onShownChanged: if (shown) detail.contentY = 0
-    readonly property var icons: ["command", "sun", "list", "gauge", "bell", "monitor", "speaker-high", "battery-high", "bt-game-controller", "pad-cursor", "bt-device-mobile", "lightning", "hard-drive", "user"]
+    readonly property var icons: ["battery-high", "bt-game-controller", "bell"]
 
     T {
         x: 26; y: 23
-        text: "KW Settings"
+        text: "Settings"
         font.pixelSize: 18
         font.styleName: "SemiBold"
         color: Theme.fgHi

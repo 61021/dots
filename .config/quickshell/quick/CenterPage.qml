@@ -31,7 +31,7 @@ MenuCard {
         function option(title, key, hint) { row(title, hint || "", () => prefs[key] = !prefs[key], prefs[key]); }
         function power() {
             heading(Center.profile + "  ·  " + Center.reason);
-            choices(["Silent", "Balanced", "Performance"], ["power-saver", "balanced", "performance"].indexOf(Power.profile), index => {
+            choices(["Power saver", "Balanced", "Performance"], ["power-saver", "balanced", "performance"].indexOf(Power.profile), index => {
                 if (index === 2 && !info.strong) Center.flash("Performance needs full-power AC", true);
                 else Power.setProfile(["power-saver", "balanced", "performance"][index]);
             });
@@ -43,7 +43,6 @@ MenuCard {
         }
         function automatic() {
             row("Automatic game mode", "Steam · power, effects, HDR and idle protection", () => Center.act("manual", info.auto ? "on" : "off"), !!info.auto);
-            option("Pause banners during games", "gameDnd", "Starts with the next Steam session");
         }
         function presets() {
             heading("EasyEffects · output preset");
@@ -121,19 +120,17 @@ MenuCard {
             break;
         case "battery": {
             const health = Power.health || info.health;
-            const details = [info.watts, health ? "Health " + health + "%" : "", Center.temperature("BAT1", "Battery")];
+            const details = [health ? "Health " + health + "%" : "", Center.temperature("BAT1", "Battery")];
             row(Power.label + " · " + Power.status, details.filter(Boolean).join("  ·  "));
             heading("Charge limit · " + Power.limit + "%");
             choices(["60%", "80%", "100%"], [60, 80, 100].indexOf(Power.limit), index => Center.act("limit", [60, 80, 100][index]));
             row("Charge to 100% once", "", () => Center.act("limit", "once"));
             power();
-            row("Travel mode", "Power saver · dim display", () => Center.setMode("Travel"), Center.mode === "Travel");
             if (Center.panel?.enabled) {
                 heading(Center.panel.mode);
                 const modes = Center.panel.modes.filter(item => /^2880x1800@(60|120)\.00Hz$/.test(item)).reverse();
                 if (modes.length) choices(modes.map(item => item.split("@")[1].replace(".00Hz", " Hz")), modes.findIndex(item => Center.panel.mode.endsWith(item.split("@")[1].replace(".00Hz", " Hz"))), index => Center.act("mode", Center.panel.name, modes[index]));
             }
-            link("performance", Center.gpu);
             break;
         }
         case "game":

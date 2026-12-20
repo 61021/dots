@@ -33,9 +33,9 @@ ShellRoot {
     // scripts/kw <function> [args]
     IpcHandler {
         target: "kw"
-        function settings(): void { Center.open("general"); }
+        function settings(): void { Center.open(Center.page); }
         function overlay(): void { Ui.toggle("overlay"); }
-        function section(name: string): void { if (Object.keys(Center.names).includes(name)) Center.open(name); }
+        function section(name: string): void { Center.open(name); }
         function toggle(what: string): void { Ui.toggle(what); }
         function view(name: string): void { Ui.toggleView(name); }
         function close(): void { Ui.close(); }
@@ -56,7 +56,7 @@ ShellRoot {
         }
     }
 
-    GlobalShortcut { appid: "kw"; name: "settings"; description: "KW Settings"; onPressed: Ui.toggle("settings") }
+    GlobalShortcut { appid: "kw"; name: "settings"; description: "Settings"; onPressed: Ui.toggle("settings") }
     GlobalShortcut { appid: "kw"; name: "overlay"; description: "Game overlay"; onPressed: Ui.toggle("overlay") }
     GlobalShortcut { appid: "kw"; name: "quicksettings"; description: "Quick settings"; onPressed: Ui.toggle("qs") }
     GlobalShortcut { appid: "kw"; name: "datemenu"; description: "Calendar and notifications"; onPressed: Ui.toggle("dm") }

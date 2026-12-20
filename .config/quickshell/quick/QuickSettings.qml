@@ -141,8 +141,8 @@ PopCard {
                 anchors.right: power.left
                 anchors.rightMargin: 8
                 width: 38; height: 38; radius: 12
-                tip: "KW Settings · Super+I"
-                onClicked: Center.open("general")
+                tip: "Settings · Super+I"
+                onClicked: Center.open(Center.page)
                 Icon { anchors.centerIn: parent; name: "gear-six"; size: 17 }
             }
             Btn {
@@ -368,19 +368,19 @@ PopCard {
             open: Center.prefs.cards && !root.editing && !!Center.playing
             MenuCard {
                 MenuRow { label: Center.gameLine; sub: [Center.thermal, Center.panel?.mode].filter(Boolean).join(" · "); submenu: true; onClicked: Ui.open("overlay", "") }
-                MenuRow { label: Center.padLine; submenu: true; onClicked: Center.open("controller") }
+                MenuRow { label: Center.padLine }
             }
         }
         Collapsible {
             open: Center.prefs.cards && !root.editing && !!Center.external
             MenuCard {
-                MenuRow { label: [Center.external?.name, Center.external?.mode].join(" · "); sub: [Center.external?.hdr, Center.currentAudio].join(" · "); submenu: true; onClicked: Center.open("display") }
+                MenuRow { label: [Center.external?.name, Center.external?.mode].join(" · "); sub: [Center.external?.hdr, Center.currentAudio].join(" · ") }
             }
         }
         Collapsible {
             open: Center.prefs.cards && !root.editing && (Net.d.metered.on || !!Center.data.hotspot)
             MenuCard {
-                MenuRow { icon: "cell-tower"; label: "Metered · " + Center.usage; sub: Center.data.pause ? "Downloads paused · " + Center.data.pause : Center.downloads; submenu: true; onClicked: Center.open("downloads") }
+                MenuRow { icon: "cell-tower"; label: "Metered · " + Center.usage; sub: Center.data.pause ? "Downloads paused · " + Center.data.pause : Center.downloads }
             }
         }
     }

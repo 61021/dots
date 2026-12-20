@@ -11,7 +11,7 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property var prefs: preferences
     property var data: ({})
-    property string page: "general"
+    property string page: "battery"
     property string selected: ""
     property string feedback: ""
     property bool failed: false
@@ -40,7 +40,8 @@ Singleton {
     readonly property string profile: Power.profile === "performance" ? "Performance" : Power.profile === "power-saver" ? "Power saver" : "Balanced"
     readonly property string currentAudio: output?.label || "No output"
     readonly property string gameLine: [playing?.title, playing ? playing.minutes + " min" : "", profile, data.renderer ? data.renderer + " in use" : ""].filter(Boolean).join(" · ")
-    readonly property var sections: ["general", "appearance", "bar", "center", "dnd", "display", "audio", "battery", "game", "controller", "phone", "automation", "maintenance", "about"]
+    // Cut to three pages at his ask 2026-12-20 (Codex's fifteen were "too much, and confusing").
+    readonly property var sections: ["battery", "game", "dnd"]
     readonly property var names: ({ general: "General", appearance: "Appearance", bar: "Top Bar", center: "Control Center", dnd: "Notifications", display: "Displays", audio: "Audio", battery: "Battery", game: "Gaming", controller: "Controller", phone: "Phone", automation: "Automations", maintenance: "Maintenance", about: "About", mic: "Microphone", caffeine: "Stay awake", performance: "Performance", capture: "Screenshot", downloads: "Downloads", keyboard: "Keyboard", effects: "Audio effects", backup: "Backup", clipboard: "Clipboard" })
     readonly property var extras: ({ dnd: "bell", mic: "microphone", display: "monitor", game: "bt-game-controller", caffeine: "moon", phone: "bt-device-mobile", controller: "bt-game-controller", performance: "gauge", capture: "camera", downloads: "hard-drive", keyboard: "bt-keyboard", effects: "music-notes", backup: "cloud-check", clipboard: "list" })
 
@@ -76,7 +77,11 @@ Singleton {
         return value === undefined ? "" : label + " " + value + "°";
     }
     function device(item: var): string { return item.name + (item.bat >= 0 ? " · " + item.bat + "%" : ""); }
-    function open(name: string): void { page = name; Ui.open("settings", ""); }
+    function open(name: string): void {
+        if (!sections.includes(name)) return;
+        page = name;
+        Ui.open("settings", "");
+    }
     function flash(message: string, error: bool): void {
         feedback = message;
         failed = error;

@@ -32,7 +32,7 @@ hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("~/.config/quickshell/scripts/kw togg
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("gtk-launch atlas"), { description = "File manager" })
 -- The shell's menus open through its global shortcuts (shell.qml), with no process in between.
 hl.bind(mainMod .. " + A",      hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
-hl.bind(mainMod .. " + I",      hl.dsp.global("kw:settings"), { description = "KW Settings" })
+hl.bind(mainMod .. " + I",      hl.dsp.global("kw:settings"), { description = "Settings" })
 hl.bind(mainMod .. " + SHIFT + G", hl.dsp.global("kw:overlay"), { description = "Game overlay" })
 hl.bind(mainMod .. " + C",      hl.dsp.global("kw:datemenu"), { description = "Calendar and notifications" })
 hl.bind(mainMod .. " + N",      hl.dsp.global("kw:wifi"), { description = "Wi-Fi menu" })
