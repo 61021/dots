@@ -1,0 +1,46 @@
+import QtQuick
+import Quickshell.Services.Mpris
+import qs
+import qs.components
+import qs.services
+
+Btn {
+    id: root
+    required property real room
+    readonly property var player: Mpris.players.values.find(item => item.isPlaying && item.trackTitle && (item.trackArtist || item.lengthSupported && item.length > 0)) ?? null
+    readonly property var activity: {
+        if (Center.data.recording) return ["camera", "Recording", "capture"];
+        if (!Center.prefs.activities) return null;
+        if (Center.data.backup) return ["cloud-check", "Backing up", "backup"];
+        if (Center.playing) return ["bt-game-controller", Center.playing.title, "overlay"];
+        if (Center.remaining) return ["moon", Center.remaining + " min awake", "caffeine"];
+        if (Center.data.downloads?.length) return ["hard-drive", Center.data.downloads[0], "downloads"];
+        if (Notifs.deadline > 0) return ["bell-slash", Center.dnd, "dnd"];
+        if (player && Center.prefs.media) return ["music-notes", player.trackTitle, "dm"];
+        if (Center.pad) return ["bt-game-controller", Center.padLine, "controller"];
+        return null;
+    }
+    visible: activity !== null && room >= 36
+    width: Math.min(Math.max(0, room), 188, caption.implicitWidth + 44)
+    height: 26
+    radius: 9
+    base: Center.data.recording ? Theme.alpha(Theme.error, 0.2) : Theme.bg1
+    tip: activity ? activity[1] : ""
+    onClicked: {
+        if (!activity) return;
+        if (["dm", "overlay"].includes(activity[2])) Ui.toggle(activity[2]);
+        else Center.open(activity[2]);
+    }
+    onMiddleClicked: if (activity?.[2] === "dm" && player?.canTogglePlaying) player.togglePlaying()
+    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 14; name: root.activity?.[0] || "" }
+    T {
+        id: caption
+        anchors.verticalCenter: parent.verticalCenter
+        x: 31; width: Math.max(0, parent.width - 41)
+        visible: root.width > 65
+        text: root.activity?.[1] || ""
+        textFormat: Text.PlainText
+        font.pixelSize: 12
+        color: Center.data.recording ? Theme.error : Theme.fg0
+    }
+}

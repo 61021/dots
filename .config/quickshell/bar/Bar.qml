@@ -38,6 +38,7 @@ PanelWindow {
         color: Theme.bg0
 
         Workspaces {
+            id: workspaces
             anchors.left: parent.left
             anchors.leftMargin: 1
             anchors.verticalCenter: parent.verticalCenter
@@ -45,7 +46,15 @@ PanelWindow {
         }
 
         Clock {
+            id: clock
             anchors.centerIn: parent
+        }
+
+        Activity {
+            anchors.left: workspaces.right
+            anchors.leftMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            room: clock.x - workspaces.x - workspaces.width - 20
         }
 
         Row {
