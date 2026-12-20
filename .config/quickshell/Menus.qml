@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs
 import qs.bar
+import qs.components
 import qs.quick
 import qs.date
 import qs.launcher
@@ -15,7 +16,7 @@ import qs.services
 PanelWindow {
     id: win
 
-    readonly property bool want: Ui.popup === "qs" || Ui.popup === "dm" || Ui.popup === "tray" || Ui.popup === "run"
+    readonly property bool want: ["qs", "dm", "tray", "run", "settings"].includes(Ui.popup)
     property bool mapped: false
     // Closing is instant: the layer goes the moment nothing is open.
     onWantChanged: {
@@ -56,6 +57,11 @@ PanelWindow {
             if (!event.isAutoRepeat) Ui.back();
         }
 
+        Settings {
+            id: settings
+            anchors.centerIn: parent
+            shown: Ui.popup === "settings" && win.backingWindowVisible
+        }
         QuickSettings {
             id: qs
             anchors.right: parent.right
@@ -122,7 +128,7 @@ PanelWindow {
             for (let i = 0; i < kids.length; i++) stops(kids[i], out, dim);
         }
         function move(dir: string): void {
-            const card = Ui.popup === "qs" ? qs : Ui.popup === "dm" ? dm : tray;
+            const card = Ui.popup === "settings" ? settings : Ui.popup === "qs" ? qs : Ui.popup === "dm" ? dm : tray;
             const list = [];
             stops(card, list, false);
             if (list.length === 0) return;
@@ -172,6 +178,18 @@ PanelWindow {
                 break;
             }
         }
+    }
+
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        visible: Center.feedback !== "" && (Ui.popup === "settings" || Ui.popup === "qs")
+        radius: 12
+        width: feedback.implicitWidth + 32
+        height: 40
+        color: Theme.bg2
+        T { id: feedback; anchors.centerIn: parent; text: Center.feedback; color: Center.failed ? Theme.error : Theme.fgHi }
     }
 
     // A password field took the keyboard; hand it back when it goes.

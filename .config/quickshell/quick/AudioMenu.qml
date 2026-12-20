@@ -16,10 +16,17 @@ MenuCard {
             label: modelData.label
             checkable: true
             picked: modelData.active
-            onClicked: Audio.setSink(modelData.name)
+            onClicked: Center.route(modelData.name)
         }
     }
 
+    MenuRow {
+        visible: Ui.popup === "qs"
+        label: "Output preferences and presets"
+        sub: Center.headset ? Center.device(Center.headset) : "Remember output · speaker test · EasyEffects"
+        submenu: true
+        onClicked: Center.open("audio")
+    }
     Sep { visible: Audio.source !== null }
     Caption { visible: Audio.source !== null; text: "Input" }
     Repeater {

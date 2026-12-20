@@ -28,6 +28,7 @@ Singleton {
     }
     // sysfs sends no change events: re-read when the charge moves and now and then (TV mode sets it).
     onPercentChanged: cap.reload()
+    function refreshLimit(): void { cap.reload(); }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: cap.reload() }
     readonly property int health: present && bat.healthSupported ? Math.round(bat.healthPercentage) : 0
     readonly property string status: {

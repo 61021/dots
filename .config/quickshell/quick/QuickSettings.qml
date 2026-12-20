@@ -16,12 +16,11 @@ PopCard {
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.
     readonly property int rows: Math.max(1, Math.ceil(visibleTiles.length / 2))
-    readonly property real fixed: 24 + top.height + 10 + rows * 52 + (rows - 1) * 8 + 10 + 40 + (Vars.canDim ? 48 : 0) + drives.implicitHeight
+    readonly property real tileH: Center.prefs.compact ? 44 : 52
+    readonly property real fixed: 24 + top.height + 10 + rows * tileH + (rows - 1) * 8 + 10 + 40 + (Vars.canDim ? 48 : 0) + drives.implicitHeight
     readonly property real listRoom: Math.max(160, room - fixed - 12)
 
-    // The toggle grid comes from quick-tiles.json (his ask 2026-12-20: "editable easily"): the pencil in
-    // the header edits it in place, and the file can be edited by hand too; it reloads on save.
-    readonly property var all: ["wifi", "bt", "profile", "eye", "vpn", "warp", "metered", "tv"]
+    readonly property var all: ["wifi", "bt", "profile", "eye", "vpn", "warp", "metered", "tv"].concat(Object.keys(Center.extras))
     readonly property var menus: ({ wifi: "wifi", bt: "bt", profile: "profile", eye: "eye", vpn: "vpn" })
     readonly property var visibleTiles: {
         const seen = [];
@@ -42,14 +41,14 @@ PopCard {
     readonly property real tileW: (col.width - 8) / 2
 
     function setTiles(t: var): void { layout.tiles = t; }
-    function hide(id: string): void { setTiles(visibleTiles.filter(t => t !== id)); }
+    function hide(id: string): void { if (visibleTiles.length > 1) setTiles(visibleTiles.filter(t => t !== id)); }
     function show(id: string): void { setTiles(visibleTiles.concat([id])); }
     function tileComp(id: string): Component {
         return ({ wifi: wifiTile, bt: btTile, profile: profileTile, eye: eyeTile, vpn: vpnTile,
-                  warp: warpTile, metered: meteredTile, tv: tvTile })[id] ?? null;
+                  warp: warpTile, metered: meteredTile, tv: tvTile })[id] ?? extraTile;
     }
     function menuComp(id: string): Component {
-        return ({ wifi: wifiMenu, bt: btMenu, profile: profileMenu, eye: eyeMenu, vpn: vpnMenu })[id] ?? null;
+        return ({ wifi: wifiMenu, bt: btMenu, profile: profileMenu, eye: eyeMenu, vpn: vpnMenu })[id] ?? extraMenu;
     }
 
     FileView {
@@ -66,6 +65,10 @@ PopCard {
     Connections {
         target: Ui
         function onPopupChanged(): void {
+            if (Ui.popup === "qs") {
+                scroll.contentY = 0;
+                if (Ui.view === "edit") { root.editing = true; Ui.view = ""; }
+            }
             if (Ui.popup !== "qs") {
                 root.editing = false;
                 root.dragId = "";
@@ -74,7 +77,16 @@ PopCard {
     }
 
     width: 398
-    height: col.implicitHeight + 24
+    height: Math.min(room - 8, col.implicitHeight + 24)
+
+    Flickable {
+        id: scroll
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: col.implicitHeight + 24
+        boundsBehavior: Flickable.StopAtBounds
+        onContentHeightChanged: if (contentY > Math.max(0, contentHeight - height)) contentY = Math.max(0, contentHeight - height)
 
     Column {
         id: col
@@ -98,11 +110,11 @@ PopCard {
             Column {
                 anchors.left: batIcon.right
                 anchors.leftMargin: 10
-                anchors.right: root.editing ? edit.left : power.left
+                anchors.right: root.editing ? edit.left : settings.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 T {
-                    text: Power.label
+                    text: [Power.label, Center.data.watts, Power.present ? Power.limit + "% limit" : ""].filter(Boolean).join("  ·  ")
                     color: Power.charging ? Theme.success : Theme.fgHi
                     font.pixelSize: 14
                     font.styleName: "SemiBold"
@@ -110,17 +122,28 @@ PopCard {
                 }
                 T {
                     width: parent.width
-                    text: Power.time !== "" ? Power.time : Power.status
+                    text: [Power.time || Power.status, Center.mode].filter(Boolean).join(" · ")
                     font.pixelSize: 11
                     color: Theme.fg1
                 }
             }
-            Tip {
-                anchors.fill: undefined
+            Btn {
                 anchors.left: parent.left
-                anchors.right: root.editing ? edit.left : power.left
+                anchors.right: root.editing ? edit.left : settings.left
                 height: parent.height
-                text: Power.health > 0 ? "Battery health " + Power.health + "%" : ""
+                enabled: !root.editing
+                tip: "Battery and charging"
+                onClicked: Ui.setView("battery")
+            }
+            Btn {
+                id: settings
+                visible: !root.editing
+                anchors.right: power.left
+                anchors.rightMargin: 8
+                width: 38; height: 38; radius: 12
+                tip: "KW Settings · Super+I"
+                onClicked: Center.open("general")
+                Icon { anchors.centerIn: parent; name: "gear-six"; size: 17 }
             }
             Btn {
                 id: edit
@@ -168,6 +191,11 @@ PopCard {
             gap: 10
             PowerMenu {}
         }
+        Collapsible {
+            id: batteryPanel
+            open: Ui.view === "battery"
+            Loader { width: parent.width; active: batteryPanel.open || batteryPanel.progress > 0; sourceComponent: CenterPage { page: "battery" } }
+        }
 
         // The toggles, two to a row, each row's menus unfolding under it.
         Item { id: gridStart; width: 1; height: 10 }
@@ -187,6 +215,7 @@ PopCard {
                         delegate: TileSlot {
                             required property string modelData
                             tile: modelData
+                            height: root.tileH
                             width: root.tileW
                             sourceComponent: root.tileComp(modelData)
                             editing: root.editing
@@ -203,11 +232,16 @@ PopCard {
                     delegate: Collapsible {
                         id: menuBox
                         required property string modelData
-                        readonly property string menu: root.menus[modelData] ?? ""
+                        readonly property string menu: root.menus[modelData] ?? (Center.extras[modelData] ? modelData : "")
                         open: !root.editing && menu !== "" && Ui.view === menu
+                        onProgressChanged: if (open && progress === 1) {
+                            const start = mapToItem(scroll.contentItem, 0, 0).y - root.tileH;
+                            scroll.contentY = Math.max(0, Math.min(start, Math.max(scroll.contentY, start + height + root.tileH + 8 - scroll.height)));
+                        }
                         Loader {
+                            readonly property string tileId: menuBox.modelData
                             width: menuBox.width
-                            active: menuBox.menu !== ""
+                            active: !!root.menus[menuBox.modelData] || menuBox.open || menuBox.progress > 0
                             sourceComponent: root.menuComp(menuBox.modelData)
                         }
                     }
@@ -236,6 +270,7 @@ PopCard {
                         delegate: TileSlot {
                             required property string modelData
                             tile: modelData
+                            height: root.tileH
                             width: root.tileW
                             sourceComponent: root.tileComp(modelData)
                             editing: true
@@ -267,6 +302,9 @@ PopCard {
                 anchors.right: outputs.left
                 anchors.rightMargin: 8
                 icon: Audio.icon
+                iconTappable: true
+                onIconClicked: Audio.toggleMute()
+                label: Center.prefs.labels ? Center.currentAudio + (Audio.muted ? " · Muted" : "") : ""
                 value: Math.min(1, Audio.volume)
                 onMoved: v => Audio.setVolume(v)
                 onDraggingChanged: Audio.holdTone(dragging, null)
@@ -326,6 +364,25 @@ PopCard {
             gap: 10
             Drives {}
         }
+        Collapsible {
+            open: Center.prefs.cards && !root.editing && !!Center.playing
+            MenuCard {
+                MenuRow { label: Center.gameLine; sub: [Center.thermal, Center.panel?.mode].filter(Boolean).join(" · "); submenu: true; onClicked: Ui.open("overlay", "") }
+                MenuRow { label: Center.padLine; submenu: true; onClicked: Center.open("controller") }
+            }
+        }
+        Collapsible {
+            open: Center.prefs.cards && !root.editing && !!Center.external
+            MenuCard {
+                MenuRow { label: [Center.external?.name, Center.external?.mode].join(" · "); sub: [Center.external?.hdr, Center.currentAudio].join(" · "); submenu: true; onClicked: Center.open("display") }
+            }
+        }
+        Collapsible {
+            open: Center.prefs.cards && !root.editing && (Net.d.metered.on || !!Center.data.hotspot)
+            MenuCard {
+                MenuRow { icon: "cell-tower"; label: "Metered · " + Center.usage; sub: Center.data.pause ? "Downloads paused · " + Center.data.pause : Center.downloads; submenu: true; onClicked: Center.open("downloads") }
+            }
+        }
     }
 
     // Editing: one layer over the grid takes every press there. A press on a tile's minus badge hides it;
@@ -333,7 +390,8 @@ PopCard {
     MouseArea {
         id: dragLayer
         readonly property real gridTop: col.y + gridStart.y + gridStart.height
-        readonly property real rowPitch: 52 + 8
+        readonly property real rowPitch: root.tileH + 8
+        preventStealing: true
         property point grabAt
         property point startAt
         property string lifting: ""
@@ -373,7 +431,7 @@ PopCard {
             root.dragId = lifting;
             ghost.x = x + mouse.x - grabAt.x;
             ghost.y = y + mouse.y - grabAt.y;
-            root.dropAt = slotAt(mouse.x - grabAt.x + root.tileW / 2, mouse.y - grabAt.y + 26);
+            root.dropAt = slotAt(mouse.x - grabAt.x + root.tileW / 2, mouse.y - grabAt.y + root.tileH / 2);
         }
         onReleased: {
             if (root.dragId !== "") root.setTiles(root.order);
@@ -389,14 +447,30 @@ PopCard {
     }
     Loader {
         id: ghost
+        readonly property string tileId: root.dragId
         visible: root.dragId !== ""
         z: 11
         width: root.tileW
-        height: 52
+        height: root.tileH
         enabled: false
         scale: 1.03
         sourceComponent: root.dragId !== "" ? root.tileComp(root.dragId) : null
     }
+    }
+
+    Rectangle {
+        visible: scroll.contentHeight > scroll.height + 1
+        anchors.right: parent.right
+        anchors.rightMargin: 3
+        y: 12 + scroll.visibleArea.yPosition * (scroll.height - 24)
+        width: 3
+        height: (scroll.height - 24) * scroll.visibleArea.heightRatio
+        radius: 2
+        color: Theme.borderHard
+    }
+
+    Component { id: extraTile; ExtraTile { tileId: parent?.tileId ?? "" } }
+    Component { id: extraMenu; CenterPage { page: parent?.tileId ?? "" } }
 
     Component {
         id: wifiTile
@@ -427,6 +501,7 @@ PopCard {
         Toggle {
             icon: Power.profile === "performance" ? "qs-lightning" : Power.profile === "power-saver" ? "qs-leaf" : "qs-scales"
             title: "Power mode"
+            accent: Power.profile === "performance" ? Theme.warning : Theme.success
             menu: "profile"
             on: Power.profile !== "balanced"
             sub: Power.profile === "performance" ? "Performance" : Power.profile === "power-saver" ? "Power saver" : "Balanced"
@@ -475,7 +550,7 @@ PopCard {
             title: "Data saver"
             on: Net.meteredWant === "" && Net.d.metered.on
             busy: Net.meteredWant !== ""
-            sub: Net.meteredWant === "yes" ? "Turning on…" : Net.meteredWant === "no" ? "Turning off…" : Net.d.metered.on ? "On" : "Off"
+            sub: Net.meteredWant === "yes" ? "Turning on…" : Net.meteredWant === "no" ? "Turning off…" : Net.d.metered.on ? "Metered" : "Off"
             onClicked: Net.toggleMetered()
         }
     }

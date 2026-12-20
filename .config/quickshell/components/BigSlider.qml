@@ -13,7 +13,9 @@ Item {
     property string iconPath: ""     // an app icon instead of a named one
     property string label: ""        // a name after the icon (an app, a microphone)
     property bool iconTappable: false
-    property bool showValue: inset    // the level in numbers at the right end
+    property bool showValue: area.containsMouse || dragging || (activeFocus && Ui.keyNav) || linger.running
+    Timer { id: linger; interval: 950 }
+    onValueChanged: if (visible && Ui.popup === "qs") linger.restart()
     property var valueText: v => Math.round(v * 100) + "%"
     property bool inset: false   // inside a menu card: one step lighter, the rows' radius
     readonly property bool dragging: area.pressed
@@ -49,9 +51,9 @@ Item {
         x: 1
         y: 1
         height: parent.height - 2
-        width: Math.max(2 * radius, root.shown * (parent.width - 2))
+        width: Math.max(0, root.shown * (parent.width - 2))
         radius: root.r - 1
-        color: root.inset ? (area.containsMouse || area.pressed ? "#353535" : "#2c2c2c") : (area.containsMouse || area.pressed ? "#232323" : Theme.bg1)
+        color: area.containsMouse || area.pressed ? "#484848" : "#353535"
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     // Inside a menu the icon and name sit on the rows' own columns.
@@ -77,7 +79,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.showValue
         text: root.valueText(root.shown)
-        color: Theme.fg1
+        color: Theme.fgHi
         tnum: true
     }
     Ring {}

@@ -9,6 +9,8 @@ Dimmable {
 
     property string icon: ""
     property string title: ""
+    property color accent: Theme.success
+    property bool activeIcon: true
     property string sub: ""
     property bool on: false
     property bool busy: false
@@ -32,9 +34,9 @@ Dimmable {
     Rectangle {
         anchors.fill: parent
         radius: 14
-        color: root.on ? Theme.alpha(Theme.success, 0.1) : Theme.bg1
+        color: root.on ? Theme.alpha(root.accent, 0.1) : Theme.bg1
         border.width: 1
-        border.color: root.open ? (root.on ? Theme.alpha(Theme.success, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(Theme.success, 0.3) : Theme.edge
+        border.color: root.open ? (root.on ? Theme.alpha(root.accent, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(root.accent, 0.3) : Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Behavior on border.color { ColorAnimation { duration: Theme.fast } }
     }
@@ -102,7 +104,7 @@ Dimmable {
             }
             Icon {
                 anchors.fill: parent
-                name: root.icon + "-active"
+                name: root.icon + (root.activeIcon && root.accent === Theme.success ? "-active" : "")
                 size: 18
                 opacity: root.on ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -125,7 +127,7 @@ Dimmable {
                 width: parent.width
                 text: root.sub
                 font.pixelSize: 11
-                color: root.busy ? Theme.fgHi : root.on ? Theme.success : Theme.fg1
+                color: root.busy ? Theme.fgHi : root.on ? root.accent : Theme.fg1
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 SequentialAnimation on opacity {
                     running: root.busy
@@ -171,7 +173,7 @@ Dimmable {
         Rectangle {
             width: 1
             height: parent.height
-            color: root.on ? Theme.alpha(Theme.success, 0.25) : Theme.edge
+            color: root.on ? Theme.alpha(root.accent, 0.25) : Theme.edge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
         Icon {

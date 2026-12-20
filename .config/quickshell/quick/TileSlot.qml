@@ -20,6 +20,7 @@ Item {
 
     Loader {
         id: loader
+        readonly property string tileId: root.tile
         anchors.fill: parent
         enabled: !root.editing
         opacity: root.ghosted ? 0 : root.spare ? 0.5 : 1
