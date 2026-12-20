@@ -91,8 +91,9 @@ LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
 POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
 LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher is open (Hooks.qml)
-# Apps driven by the D-pad, where A opens the selected item (Enter) instead of clicking at the pointer (his ask
-# 2026-12-20 for Atlas, the file manager). Window classes, lower case.
+# Apps where A follows the last way he aimed (his ask 2026-12-20 for Atlas, the file manager): after the D-pad,
+# A opens the selected item (Enter); after the stick, A clicks under the pointer (back button, toolbar).
+# Window classes, lower case.
 ENTER_APPS = {"atlas"}
 state['manual'] = not POINTER_OFF.exists()
 
@@ -284,6 +285,7 @@ def dpad(dx: int, dy: int) -> None:
         kb.move(dx, dy)
     else:
         tap(ARROWS[(dx, dy)])
+        state["aim"] = "dpad"
 
 
 def release_all() -> None:
@@ -405,7 +407,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     elif ev.value == 1 and ev.code in TRIGGER_KEYS:
                         tap(TRIGGER_KEYS[ev.code])
                     continue
-                if ev.code == e.BTN_SOUTH and state.get("focus") in ENTER_APPS:
+                if ev.code == e.BTN_SOUTH and state.get("focus") in ENTER_APPS and state.get("aim") == "dpad":
                     if ev.value == 1:
                         tap(e.KEY_ENTER)
                     continue
@@ -476,6 +478,8 @@ async def motion() -> None:
                 carry[key] -= step
                 mouse.write(e.EV_REL, code, step)
                 moved = True
+                if key in ("x", "y"):
+                    state["aim"] = "stick"
         if moved:
             mouse.syn()
 
