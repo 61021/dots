@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Services.Mpris
 import qs
 import qs.components
@@ -9,6 +10,8 @@ Btn {
     required property real room
     readonly property var player: Mpris.players.values.find(item => item.isPlaying && item.trackTitle && (item.trackArtist || item.lengthSupported && item.length > 0)) ?? null
     readonly property var activity: {
+        if (Center.dictation === "listening") return ["microphone", "Listening…", "dictate"];
+        if (Center.dictation === "writing") return ["microphone", "Writing…", "dictate"];
         if (Center.data.recording) return ["camera", "Recording", "capture"];
         if (!Center.prefs.activities) return null;
         if (Center.data.backup) return ["cloud-check", "Backing up", "backup"];
@@ -24,11 +27,12 @@ Btn {
     width: Math.min(Math.max(0, room), 188, caption.implicitWidth + 44)
     height: 26
     radius: 9
-    base: Center.data.recording ? Theme.alpha(Theme.error, 0.2) : Theme.bg1
+    base: Center.data.recording || Center.dictation === "listening" ? Theme.alpha(Theme.error, 0.2) : Theme.bg1
     tip: activity ? activity[1] : ""
     onClicked: {
         if (!activity) return;
-        if (["dm", "overlay"].includes(activity[2])) Ui.toggle(activity[2]);
+        if (activity[2] === "dictate") Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/kw-dictate", "stop"]);
+        else if (["dm", "overlay"].includes(activity[2])) Ui.toggle(activity[2]);
         else Center.open(activity[2]);
     }
     onMiddleClicked: if (activity?.[2] === "dm" && player?.canTogglePlaying) player.togglePlaying()

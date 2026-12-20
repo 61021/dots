@@ -3,6 +3,7 @@ state it pushes to the shell (~/.config/quickshell/osk/Osk.qml), which only draw
 import bisect
 import json
 import re
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -42,8 +43,8 @@ EN = [
     + chars("zxcvbnm,./", [e.KEY_Z, e.KEY_X, e.KEY_C, e.KEY_V, e.KEY_B, e.KEY_N, e.KEY_M, e.KEY_COMMA, e.KEY_DOT,
                            e.KEY_SLASH], "ZXCVBNM<>?"),
     [k("عربي", 0, "عربي", 1.5, "lang"), k("@", e.KEY_2, "@", 1, "shiftkey"),
-     k("space", e.KEY_SPACE, "space", 6.5, "space"), k("?", e.KEY_SLASH, "?", 1, "shiftkey"),
-     k("", 0, "", 1.5, "hide", "osk-hide")],
+     k("space", e.KEY_SPACE, "space", 5.5, "space"), k("?", e.KEY_SLASH, "?", 1, "shiftkey"),
+     k("", 0, "", 1, "mic", "osk-mic"), k("", 0, "", 1.5, "hide", "osk-hide")],
 ]
 
 
@@ -64,8 +65,8 @@ AR = [
     + ar("ذئءؤرىةوزظ", [e.KEY_GRAVE, e.KEY_Z, e.KEY_X, e.KEY_C, e.KEY_V, e.KEY_N, e.KEY_M, e.KEY_COMMA, e.KEY_DOT,
                        e.KEY_SLASH], {"ى": "آ", "ظ": "؟"}),
     [k("EN", 0, "EN", 1.5, "lang"), k("،", e.KEY_K, "،", 1, "shiftkey"),
-     k("مسافة", e.KEY_SPACE, "مسافة", 6.5, "space"), k("؟", e.KEY_SLASH, "؟", 1, "shiftkey"),
-     k("", 0, "", 1.5, "hide", "osk-hide")],
+     k("مسافة", e.KEY_SPACE, "مسافة", 5.5, "space"), k("؟", e.KEY_SLASH, "؟", 1, "shiftkey"),
+     k("", 0, "", 1, "mic", "osk-mic"), k("", 0, "", 1.5, "hide", "osk-hide")],
 ]
 KEY_CODES = sorted({key["code"] for rows in (EN, AR) for row in rows for key in row if key["code"]}
                    | {e.KEY_LEFTSHIFT})
@@ -285,6 +286,10 @@ class Keyboard:
         match key["act"]:
             case "hide":
                 self.set_open(False)
+                return
+            case "mic":
+                # Dictation: press to start talking, press again to type what was said (kw-dictate).
+                subprocess.Popen([str(Path.home() / ".local/bin/kw-dictate"), "toggle"], start_new_session=True)
                 return
             case "lang":
                 self.switch_lang()

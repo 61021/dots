@@ -14,7 +14,7 @@ else in front takes the desktop back; Hold Back + Home forces it when the game's
   LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
   Locked      hold Home to unlock with no password (his and Rania's pads only); Y opens the keyboard to type it (no suggestions, nothing learned)
 
-Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
+Back+X held is dictation (kw-dictate). Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P
   Back + Home      take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
 Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile).
@@ -80,7 +80,7 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
-         "combo": set(), "combo_used": False, "back_down": 0.0, "takeover": False,
+         "combo": set(), "combo_used": False, "dictating": False, "back_down": 0.0, "takeover": False,
          "released": {}, "bounced": set()}
 pushes: asyncio.Queue | None = None
 
@@ -342,6 +342,17 @@ async def read_pad(dev: evdev.InputDevice) -> None:
     home_down = 0.0
     try:
         async for ev in dev.async_read_loop():
+            # Back+X held = dictation: speak, let go of X and the words are typed (kw-dictate). Desktop only, never
+            # on the lock screen.
+            if ev.type == e.EV_KEY and ev.code == e.BTN_WEST and (state["dictating"] or (e.BTN_SELECT in state["combo"] and active() and not locked())):
+                if ev.value == 1 and not state["dictating"]:
+                    state["combo_used"] = True
+                    state["dictating"] = True
+                    subprocess.Popen([str(Path.home() / ".local/bin/kw-dictate"), "start"], start_new_session=True)
+                elif ev.value == 0 and state["dictating"]:
+                    state["dictating"] = False
+                    subprocess.Popen([str(Path.home() / ".local/bin/kw-dictate"), "stop"], start_new_session=True)
+                continue
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and e.BTN_SELECT in state["combo"]:
                 if ev.value == 1:
                     state["combo_used"] = True

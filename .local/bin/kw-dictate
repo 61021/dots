@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# kw-dictate: speech to text, typed into the focused window. Local Whisper (whisper.cpp on the GPU through
+# Vulkan), English and Arabic detected per clip. Hold-to-talk: `start` on press, `stop` on release; `toggle`
+# for a single button. Triggers: Super+D (keybinds.lua), Back+X on the controller (kw-pad-desktop), the
+# keyboard's mic key. The shell's activity chip reads the state file: listening, then writing.
+set -u
+run=${XDG_RUNTIME_DIR:-/run/user/$UID}
+wav=$run/kw-dictate.wav pidf=$run/kw-dictate.pid state=$run/kw-dictate.state
+model=${KW_DICTATE_MODEL:-$HOME/.local/share/whisper/ggml-large-v3-turbo.bin}
+
+recording() { [[ -s $pidf ]] && kill -0 "$(<"$pidf")" 2>/dev/null; }
+
+start() {
+    recording && return
+    if [[ ! -s $model ]]; then
+        notify-send -a kw-notify "Dictation isn't ready" "The speech model is still downloading."
+        return
+    fi
+    rm -f "$wav"
+    pw-record --rate 16000 --channels 1 --format s16 "$wav" &
+    echo $! >"$pidf"
+    echo listening >"$state"
+}
+
+stop() {
+    recording || { rm -f "$pidf"; : >"$state"; return; }
+    kill -INT "$(<"$pidf")"
+    for _ in $(seq 20); do recording || break; sleep 0.05; done
+    rm -f "$pidf"
+    # Under half a second of audio is a tap, not speech.
+    if (( $(stat -c %s "$wav" 2>/dev/null || echo 0) < 16000 )); then rm -f "$wav"; : >"$state"; return; fi
+    echo writing >"$state"
+    text=$(whisper-cli -m "$model" -f "$wav" -l auto -nt -np \
+        --prompt "Hello, how are you? This is a message with proper punctuation." 2>/dev/null |
+        tr '\n' ' ' | sed -E 's/\[[^]]*\]|\([^)]*\)//g; s/ +/ /g; s/^ //; s/ $//')
+    rm -f "$wav"
+    : >"$state"
+    [[ -n $text ]] || return
+    # Typed while Super is still down, the words would fire shortcuts: wait for every modifier to come up.
+    for _ in $(seq 60); do
+        [[ $(hyprctl repl 'return hl.is_key_down("Super_L") or hl.is_key_down("Super_R") or hl.is_key_down("Control_L") or hl.is_key_down("Alt_L")' 2>/dev/null) == false ]] && break
+        sleep 0.05
+    done
+    wtype -- "$text"
+}
+
+case "${1:-toggle}" in
+    start) start ;;
+    stop) stop ;;
+    toggle) if recording; then stop; else start; fi ;;
+    *) echo "usage: kw-dictate start|stop|toggle" >&2; exit 2 ;;
+esac

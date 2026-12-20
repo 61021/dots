@@ -46,6 +46,15 @@ Singleton {
     readonly property var names: ({ wifi: "Wi-Fi", bt: "Bluetooth", vpn: "VPN", general: "General", appearance: "Appearance", bar: "Top Bar", center: "Control Center", dnd: "Notifications", display: "Displays", audio: "Audio", battery: "Battery", game: "Gaming", controller: "Controller", phone: "Phone", automation: "Automations", maintenance: "Maintenance", about: "About", mic: "Microphone", caffeine: "Stay awake", performance: "Performance", capture: "Screenshot", downloads: "Downloads", keyboard: "Keyboard", effects: "Audio effects", backup: "Backup", clipboard: "Clipboard" })
     readonly property var extras: ({ dnd: "bell", mic: "microphone", display: "monitor", game: "bt-game-controller", caffeine: "moon", phone: "bt-device-mobile", controller: "bt-game-controller", performance: "gauge", capture: "camera", downloads: "hard-drive", keyboard: "bt-keyboard", effects: "music-notes", backup: "cloud-check", clipboard: "list" })
 
+    // kw-dictate writes listening, then writing, then empties it.
+    readonly property string dictation: dictateFile.text().trim()
+    FileView {
+        id: dictateFile
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/kw-dictate.state"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
     FileView {
         path: root.home + "/.local/state/kw/center.json"
         blockLoading: true

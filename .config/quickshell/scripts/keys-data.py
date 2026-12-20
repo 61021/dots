@@ -54,7 +54,7 @@ COLUMNS = [
 ]
 
 
-# The controller sheet (`keys-data.py pad`, hold Back + X): kw-pad-desktop's buttons, kept in step with its
+# The controller sheet (`keys-data.py pad`, opened from the Home menu): kw-pad-desktop's buttons, kept in step with its
 # docstring by hand. Each row: (what it does, caps); "or" between two ways in.
 PAD = [
     [("Desktop", [
@@ -68,6 +68,7 @@ PAD = [
         ("Arrow keys", ["D-pad"]),
         ("App launcher", ["Back"]),
         ("On-screen keyboard", ["Y"]),
+        ("Dictate: hold, speak, let go", ["Back", "X"]),
         ("Volume down, up", ["LT", "RT"]),
         ("Play or pause", ["L3"]),
     ])],

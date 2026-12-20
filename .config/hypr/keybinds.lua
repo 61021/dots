@@ -33,6 +33,10 @@ hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("gtk-launch atlas"), { descripti
 -- The shell's menus open through its global shortcuts (shell.qml), with no process in between.
 hl.bind(mainMod .. " + A",      hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
 hl.bind(mainMod .. " + I",      hl.dsp.global("kw:settings"), { description = "Settings" })
+-- Dictation: hold Super+D, speak, let go (kw-dictate). The release ignores modifiers so letting go of Super
+-- first still stops it; kw-dictate waits for Super to come up before typing.
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.local/bin/kw-dictate start"), { description = "Dictate (hold)", dont_inhibit = true })
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.local/bin/kw-dictate stop"), { release = true, ignore_mods = true, non_consuming = true, dont_inhibit = true, description = "Dictate (hold)" })
 hl.bind(mainMod .. " + SHIFT + G", hl.dsp.global("kw:overlay"), { description = "Game overlay" })
 hl.bind(mainMod .. " + C",      hl.dsp.global("kw:datemenu"), { description = "Calendar and notifications" })
 hl.bind(mainMod .. " + N",      hl.dsp.global("kw:wifi"), { description = "Wi-Fi menu" })
