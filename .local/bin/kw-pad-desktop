@@ -4,9 +4,9 @@ button. It sits idle while something else owns the pad: a focused Steam game (a 
 `reaper`), a focused emulator, or Steam's Big Picture. A game's crash window, a frozen game or anything
 else in front takes the desktop back; Hold Back + Home forces it when the game's own dialog is in front.
 
-  Home        the Home menu: Big Picture, close or move the window, display mode, TV on HDMI 1,
-              pointer on or off, the controls sheet, power (pad/PadMenu.qml). D-pad moves, A picks, B or Home closes
-  Hold Home   open Big Picture; inside it, back to the desktop (in games Steam uses Home itself)
+  Home        Big Picture, the console screen; hold it inside Big Picture to leave (in games Steam uses Home itself)
+  Hold Back   the Home menu: Big Picture, close or move the window, display mode, TV on HDMI 1,
+              pointer on or off, the controls sheet, power (pad/PadMenu.qml). D-pad moves, A picks, B or Back closes
 
   Left stick  pointer           Right stick  scroll          A   click (hold to drag)
   X           right click       B            Escape          Y   on-screen keyboard
@@ -77,7 +77,7 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2))
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
-         "combo": set(), "combo_used": False, "takeover": False,
+         "combo": set(), "combo_used": False, "back_down": 0.0, "takeover": False,
          "released": {}, "bounced": set()}
 pushes: asyncio.Queue | None = None
 
@@ -151,20 +151,24 @@ def toggle_pointer() -> None:
 
 
 def home(held: float) -> None:
-    """Tap: the Home menu. Hold: into Big Picture, or out of it."""
-    if held >= LONG_PRESS:
-        if state["bp_open"]:
-            state["bp"] = False
-            steam("steam://close/bigpicture")
-        elif not state["game"]:
-            if menu_open():
-                qs("close")
-            open_big_picture()
+    """Big Picture: Home opens it, a held Home inside it goes back to the desktop."""
+    if held >= LONG_PRESS and state["bp_open"]:
+        state["bp"] = False
+        steam("steam://close/bigpicture")
     elif not state["game"] and not state["bp"]:
-        release_all()
-        if kb.open:
-            osk_set(False)
-        qs("toggle", "padmenu")
+        if menu_open():
+            qs("close")
+        open_big_picture()
+
+
+def toggle_menu() -> None:
+    """Hold Back (his pick 2026-12-20): the Home menu; also with pointer control off, never over a game or the lock."""
+    if locked() or state["game"] or state["bp"]:
+        return
+    release_all()
+    if kb.open:
+        osk_set(False)
+    qs("toggle", "padmenu")
 
 
 async def display_combo() -> None:
@@ -179,6 +183,8 @@ def back_start(code: int, value: int) -> None:
     """Back and Start act on release, so holding both (in games and Big Picture too) can step the
     display mode without first opening the launcher or pressing Enter."""
     if value == 1:
+        if code == e.BTN_SELECT:
+            state["back_down"] = time.monotonic()
         state["combo"].add(code)
         if len(state["combo"]) == 2:
             state["combo_used"] = True
@@ -190,7 +196,12 @@ def back_start(code: int, value: int) -> None:
     was_combo = state["combo_used"]
     if not state["combo"]:
         state["combo_used"] = False
-    if was_combo or not active():
+    if was_combo:
+        return
+    if code == e.BTN_SELECT and (time.monotonic() - state["back_down"] >= LONG_PRESS or menu_open()):
+        toggle_menu()  # a held Back opens or closes the menu; a tap closes an open one
+        return
+    if not active():
         return
     if kb.open and code == e.BTN_START:
         kb.enter()

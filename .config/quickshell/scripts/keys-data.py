@@ -72,12 +72,13 @@ PAD = [
         ("Play or pause", ["L3"]),
     ])],
     [("Home menu", [
-        ("Open or close it", ["Home"]),
+        ("Open or close it", ["Hold Back"]),
         ("Move between tiles", ["D-pad"]),
         ("Pick", ["A"]),
         ("Close", ["B"]),
     ]), ("Steam and workspaces", [
-        ("Big Picture, in and out", ["Hold Home"]),
+        ("Big Picture", ["Home"]),
+        ("Leave Big Picture", ["Hold Home"]),
         ("Previous, next workspace", ["LB", "RB"]),
     ])],
     [("When something holds the pad", [

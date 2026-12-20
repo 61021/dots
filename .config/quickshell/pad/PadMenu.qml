@@ -4,9 +4,9 @@ import Quickshell.Wayland
 import qs
 import qs.components
 
-// The controller's Home menu (popup "padmenu", tap Home): the rare actions as big tiles, read from the
+// The controller's Home menu (popup "padmenu", hold Back): the rare actions as big tiles, read from the
 // couch. kw-pad-desktop sends the D-pad as arrows and A as Enter while it is open (it sees
-// $XDG_RUNTIME_DIR/kw-padmenu); B or Home closes it. Keyboard and mouse work too.
+// $XDG_RUNTIME_DIR/kw-padmenu); B or Back closes it. Keyboard and mouse work too.
 PanelWindow {
     id: win
 
