@@ -114,7 +114,7 @@ PopCard {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 T {
-                    text: [Power.label, Center.data.watts, Power.present ? Power.limit + "% limit" : ""].filter(Boolean).join("  ·  ")
+                    text: Power.label
                     color: Power.charging ? Theme.success : Theme.fgHi
                     font.pixelSize: 14
                     font.styleName: "SemiBold"
@@ -304,7 +304,7 @@ PopCard {
                 icon: Audio.icon
                 iconTappable: true
                 onIconClicked: Audio.toggleMute()
-                label: Center.prefs.labels ? Center.currentAudio + (Audio.muted ? " · Muted" : "") : ""
+                label: ""
                 value: Math.min(1, Audio.volume)
                 onMoved: v => Audio.setVolume(v)
                 onDraggingChanged: Audio.holdTone(dragging, null)
