@@ -17,6 +17,7 @@ bluez
 bluez-utils
 brightnessctl
 btop
+cage
 calf
 cifs-utils
 cliphist
@@ -51,6 +52,9 @@ gnome-disk-utility
 gnome-keyring
 gnome-text-editor
 gnome-themes-extra
+gocryptfs
+greetd
+greetd-regreet
 grim
 gst-plugin-pipewire
 gvfs-mtp
@@ -140,6 +144,7 @@ retroarch-assets-ozone
 ripgrep
 rofi
 rsync
+rtkit
 scrcpy
 sddm
 slurp
