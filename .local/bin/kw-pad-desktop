@@ -12,7 +12,7 @@ else in front takes the desktop back; Hold Back + Home forces it when the game's
   X           right click       B            Escape          Y   on-screen keyboard
   D-pad       arrow keys        Start        Enter           Back  launcher (Super)
   LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
-  Locked      hold Home to unlock with no password; Y opens the keyboard to type it (no suggestions, nothing learned)
+  Locked      hold Home to unlock with no password (his and Rania's pads only); Y opens the keyboard to type it (no suggestions, nothing learned)
 
 Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P
@@ -52,6 +52,9 @@ LONG_PRESS = 0.6
 POWER_ON_HOLD = 3.0  # seconds after a pad connects during which Home is ignored
 DISPLAY_HOLD = 1.0  # Back + Start held this long steps the display mode
 BIG_PICTURE = "Steam Big Picture Mode"
+# Only these pads unlock the lock screen with a held Home (Bluetooth addresses, as evdev's `uniq` gives them):
+# his and Rania's (his call 2026-12-20). Any other pad, or a pad on a cable with no address, needs the password.
+UNLOCK_PADS = {"d0:56:80:b8:fb:ea", "d0:56:80:64:2f:53"}
 
 BUTTON_KEYS = {
     e.BTN_EAST: [e.KEY_ESC],
@@ -341,8 +344,8 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     held = time.monotonic() - home_down
                     home_down = 0.0
                     if locked():
-                        # Locked, a held Home unlocks (any pad, his call 2026-12-20); a tap does nothing.
-                        if held >= LONG_PRESS:
+                        # Locked, a held Home on one of UNLOCK_PADS unlocks; a tap does nothing.
+                        if held >= LONG_PRESS and (dev.uniq or "").lower() in UNLOCK_PADS:
                             qs("unlock")
                         continue
                     home(held)
