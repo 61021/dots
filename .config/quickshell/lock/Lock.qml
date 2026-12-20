@@ -92,6 +92,23 @@ Scope {
             id: surface
             color: "black"
 
+            // After a suspend the password field once lost the keyboard and typing went nowhere (2026-12-20,
+            // no PAM attempt reached it): take the focus back every second while locked, on a click anywhere,
+            // and on any key that lands elsewhere on the surface. Logs focus changes, never the text.
+            Timer {
+                interval: 1000
+                repeat: true
+                running: sessionLock.locked
+                onTriggered: if (!input.activeFocus) {
+                    console.log("lock: password field had no focus, taking it back");
+                    input.forceActiveFocus();
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                onPressed: mouse => { input.forceActiveFocus(); mouse.accepted = false; }
+            }
+
             Image {
                 anchors.fill: parent
                 source: "file://" + Quickshell.env("HOME") + "/.cache/current-wallpaper"
@@ -208,6 +225,7 @@ Scope {
                     onTextChanged: if (text !== "") root.failed = false
                     onAccepted: root.submit(text)
                     Keys.onEscapePressed: text = ""
+                    onActiveFocusChanged: console.log("lock: password field focus " + activeFocus)
                     Component.onCompleted: forceActiveFocus()
                     Connections {
                         target: root
