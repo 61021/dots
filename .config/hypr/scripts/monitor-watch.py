@@ -130,8 +130,9 @@ def refit_games():
         if not c.get("class", "").startswith("steam_app_") or not c.get("fullscreen"):
             continue
         log(f"refitting {c.get('title')} to its screen")
-        for mode in (0, 2):
-            subprocess.run(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.fullscreen_state({{ internal = {mode}, client = {mode}, window = 'address:{c['address']}' }}))"],
+        # Back to the same states: RDR2 runs windowed with client 0 (the game isn't told) to draw 4096x2160.
+        for internal, client in ((0, 0), (c["fullscreen"], c.get("fullscreenClient", 0))):
+            subprocess.run(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.fullscreen_state({{ internal = {internal}, client = {client}, window = 'address:{c['address']}' }}))"],
                            capture_output=True, timeout=5)
             time.sleep(2)
 
