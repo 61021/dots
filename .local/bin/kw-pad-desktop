@@ -17,7 +17,7 @@ else in front takes the desktop back; Hold Back + Home forces it when the game's
 Back+X held is dictation (kw-dictate). Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P
   Back + Home      take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
-Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile).
+Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile); SIGUSR2 takes the desktop from a game or hands it back (the game overlay's tile).
 
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
@@ -90,6 +90,7 @@ LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 
 MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
 POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
+TAKEOVER_MARKER = MENU_MARKER.with_name("kw-pad-takeover")  # the pad drives the desktop over a game (the overlay reads it)
 LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher is open (Hooks.qml)
 # Apps where A follows the last way he aimed (his ask 2026-12-20 for Atlas, the file manager): after the D-pad,
 # A opens the selected item (Enter); after the stick, A clicks under the pointer (back button, toolbar).
@@ -158,6 +159,7 @@ def qs(*args: str) -> None:
 
 def toggle_pointer() -> None:
     state["manual"] = not state["manual"]
+    log(f"pointer control {'on' if state['manual'] else 'off'}")
     if state['manual']:
         POINTER_OFF.unlink(missing_ok=True)
     else:
@@ -185,6 +187,7 @@ def toggle_menu() -> None:
     release_all()
     if kb.open:
         osk_set(False)
+    log(f"menu {'close' if menu_open() else 'open'} (game={state['game']}, takeover={state['takeover']})")
     if menu_open():
         qs('close')
     else:
@@ -243,6 +246,29 @@ def workspace_step(step: int) -> int | None:
         return here - 1 if here > 1 else None
     higher = any(w.get("id", 0) > here and w.get("windows") for w in spaces)
     return here + 1 if cur.get("windows") or higher else None
+
+
+def log(message: str) -> None:
+    """One line to the journal (journalctl --user -u kw-pad-desktop): game, takeover, menu and pointer changes."""
+    print(message, flush=True)
+
+
+def set_takeover(on: bool, why: str) -> None:
+    if on == state["takeover"]:
+        return
+    state["takeover"] = on
+    log(f"takeover {on} ({why}, game={state['game']}, manual={state['manual']})")
+    TAKEOVER_MARKER.touch() if on else TAKEOVER_MARKER.unlink(missing_ok=True)
+    release_all()
+
+
+def toggle_takeover() -> None:
+    """SIGUSR2, the game overlay's tile: the same as Back+Home."""
+    set_takeover(not state["takeover"], "overlay")
+    if state["takeover"] and not state["manual"]:
+        toggle_pointer()  # pointer control was off: taking the desktop means wanting it
+    qs("close")
+    notify("Controller took the desktop" if state["takeover"] else "Controller handed back to the game")
 
 
 def notify(title: str) -> None:
@@ -361,8 +387,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and e.BTN_SELECT in state["combo"]:
                 if ev.value == 1:
                     state["combo_used"] = True
-                    state["takeover"] = not state["takeover"]
-                    release_all()
+                    set_takeover(not state["takeover"], f"Back+Home on {dev.name}")
                     notify("Controller took the desktop" if state["takeover"] else "Controller handed back to the game")
                 continue
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
@@ -503,7 +528,7 @@ def scan() -> tuple[bool, bool, bool]:
     out = subprocess.run(["pgrep", "-x", "reaper"], capture_output=True, text=True).stdout
     reapers = {int(x) for x in out.split()}
     if not reapers:
-        state["takeover"] = False
+        set_takeover(False, "no game running")
     win, clients = hypr("activewindow"), hypr("clients")
     if not isinstance(win, dict) or not isinstance(clients, list):
         return state["game"], state["bp"], state["bp_open"]
@@ -530,6 +555,7 @@ async def watch() -> None:
             if not bp_open:
                 asyncio.create_task(close_steam_window())
         if (game, bp) != (state["game"], state["bp"]):
+            log(f"game={game} big_picture={bp} focus={state.get('focus')}")
             state["game"], state["bp"] = game, bp
             release_all()
             if (game or bp) and kb.open:
@@ -555,8 +581,10 @@ async def main() -> None:
     global pushes
     pushes = asyncio.Queue()
     asyncio.get_running_loop().add_signal_handler(signal.SIGUSR1, toggle_pointer)
+    asyncio.get_running_loop().add_signal_handler(signal.SIGUSR2, toggle_takeover)
     MENU_MARKER.unlink(missing_ok=True)  # a menu left open by a shell restart
     LAUNCHER_MARKER.unlink(missing_ok=True)
+    TAKEOVER_MARKER.unlink(missing_ok=True)
     osk_set(False)  # the shell may still show a keyboard from before a restart
     await asyncio.gather(watch(), motion(), pusher())
 

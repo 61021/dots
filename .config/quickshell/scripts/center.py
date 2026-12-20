@@ -148,7 +148,7 @@ def status(full):
                   backup='kw-backup.service' in units, recording='kw-record.service' in units,
                   caffeine=int(text(RUN / 'kw-caffeine-end') or 0) if 'kw-caffeine.service' in units else 0,
                   private=(RUN / 'kw-clipboard-private').exists(), auto=not (STATE / 'game-manual').exists(),
-                  pointer=not (RUN / 'kw-pointer-off').exists())
+                  pointer=not (RUN / 'kw-pointer-off').exists(), takeover=(RUN / 'kw-pad-takeover').exists())
     if not full:
         return result
     battery = Path('/sys/class/power_supply/BAT1')

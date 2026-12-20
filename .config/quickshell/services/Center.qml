@@ -155,6 +155,10 @@ Singleton {
         Quickshell.execDetached(["systemctl", "--user", "kill", "-s", "USR1", "kw-pad-desktop.service"]);
         retry.restart();
     }
+    function takeover(): void {
+        Quickshell.execDetached(["systemctl", "--user", "kill", "-s", "USR2", "kw-pad-desktop.service"]);
+        retry.restart();
+    }
     function route(name: string): void { Audio.setSink(name); }
     property bool preferredPresent: preferences.output !== "" && Audio.sinks.some(item => item.name === preferences.output)
     onPreferredPresentChanged: if (preferredPresent && output?.name !== preferences.output && !external) route(preferences.output)

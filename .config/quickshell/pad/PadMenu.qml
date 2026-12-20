@@ -31,7 +31,7 @@ PanelWindow {
         { icon: "arrow-square-right", label: Center.currentAudio, act: "sound" },
         { icon: "monitor", label: external ? "Cycle displays" : "Laptop display", act: "screens" },
         { icon: "television-simple", label: external?.enabled ? "HDR · " + (external.hdr === "hdr" ? "On" : "Off") : "No external HDR", act: "hdr" },
-        { icon: "cursor", label: Center.data.pointer ? "Pointer on" : "Pointer off", act: "pointer" },
+        { icon: "cursor", label: Center.data.takeover ? "Back to the game" : "Use the desktop", act: "takeover" },
         { icon: "monitor", label: "Screenshot", act: "shot" },
         { icon: "game-controller", label: "Home menu", act: "home" },
         { icon: "list-dashes", label: Center.data.recording ? "Stop recording" : "Record…", act: "record" },
@@ -81,6 +81,7 @@ PanelWindow {
         case "shot": Center.capture("output"); return;
         case "record": Center.act("record", Center.data.recording ? "stop" : "start"); Ui.close(); return;
         case "pointer": Center.pointer(); return;
+        case "takeover": Center.takeover(); return;
         case "power": Ui.close(); Ui.open("qs", "power"); return;
         case "controls": Ui.close(); Ui.open("pad", ""); return;
         }
