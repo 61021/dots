@@ -108,7 +108,19 @@ Singleton {
         return text.replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
     }
 
+    // A reload hands kept notifications back as new ones: list them again, never re-banner them. Ids only
+    // grow, so the highest one already seen survives the reload and marks them.
+    PersistentProperties {
+        id: seen
+        reloadableId: "kw-notifs-seen"
+        property int last: 0
+    }
+    property var handled: ({})
     function arrive(n: var, fresh: bool): void {
+        if (handled[n.id]) return;
+        handled[n.id] = true;
+        if (n.id <= seen.last) fresh = false;
+        else seen.last = n.id;
         const tag = String(n.hints["x-dunst-stack-tag"] ?? n.hints["x-canonical-private-synchronous"] ?? "");
         const critical = n.urgency === NotificationUrgency.Critical;
         if (fresh && Ui.popup === "qs" && n.appName === "blueman") return;   // left untracked: the server drops it
