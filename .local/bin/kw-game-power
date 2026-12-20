@@ -1,12 +1,101 @@
 #!/usr/bin/env bash
 # While a Steam game runs: Hyprland game mode, its window fullscreened once, no idle lock,
-# the Performance profile when on AC (not on a USB-C charger under 100 W), and external screens held in HDR.
+# per-game power on AC (not on a USB-C charger under 100 W), and external screens held in HDR.
 # Steam wraps every game it launches in a `reaper` process, native and Proton alike.
 set -u
 
 ac=/sys/class/power_supply/ACAD/online
 gamemode=~/.config/hypr/scripts/gamemode.sh
-boosted=0 settled=0 previous='' inhibitor='' fullscreened=' ' pinned=''
+profiles=$HOME/.config/kw/games.conf
+phase=waiting previous='' applied='' inhibitor='' fullscreened=' ' pinned=''
+
+profile_for() {
+  local appid tier title
+  while read -r appid tier title; do
+    [[ $appid == "$1" ]] || continue
+    case $tier in
+      light) echo power-saver; return ;;
+      standard) echo balanced; return ;;
+      aaa) echo performance; return ;;
+    esac
+  done < "$profiles"
+  echo balanced
+}
+
+steam_games() {
+  local pid executable launch appid
+  while read -r pid; do
+    {
+      read -r -d '' executable && read -r -d '' launch && read -r -d '' appid || continue
+    } 2>/dev/null < "/proc/$pid/cmdline"
+    [[ $launch == SteamLaunch && $appid =~ ^AppId=([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"
+  done < <(pgrep -u "$UID" -x reaper)
+}
+
+strong_ac() {
+  [[ $(<"$ac") == 1 ]] && ! "$HOME/.local/bin/kw-usbc-power" low
+}
+
+game_profile() {
+  local appid best=power-saver
+  for appid in "$@"; do
+    case $(profile_for "$appid") in
+      performance) echo performance; return ;;
+      balanced) best=balanced ;;
+    esac
+  done
+  echo "$best"
+}
+
+case ${1:-watch} in
+  profile)
+    shift
+    [[ $# -gt 0 && $* =~ ^[0-9]+(\ [0-9]+)*$ ]] || exit 2
+    game_profile "$@"; exit ;;
+  status)
+    mapfile -t games < <(steam_games)
+    printf 'Steam games: %s\n' "${games[*]:-none}"
+    if strong_ac; then
+      if ((${#games[@]})); then echo "Requested: $(game_profile "${games[@]}")"; fi
+    else
+      echo 'On battery or low-power USB-C: game profile suspended'
+    fi
+    echo "Current: $(powerprofilesctl get)"
+    cat "$profiles"; exit ;;
+  run)
+    shift
+    (($#)) || { echo 'Steam launch options: kw gaming run %command%' >&2; exit 2; }
+    case $(profile_for "${SteamAppId:-${SteamGameId:-0}}") in
+      power-saver)
+        export __NV_PRIME_RENDER_OFFLOAD=0 __GLX_VENDOR_LIBRARY_NAME=mesa
+        export __VK_LAYER_NV_optimus=non_NVIDIA_only DXVK_FILTER_DEVICE_NAME=AMD VKD3D_FILTER_DEVICE_NAME=AMD
+        unset DRI_PRIME
+        ;;
+      performance)
+        if strong_ac; then
+          export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
+          export __VK_LAYER_NV_optimus=NVIDIA_only DXVK_FILTER_DEVICE_NAME=NVIDIA VKD3D_FILTER_DEVICE_NAME=NVIDIA
+        fi ;;
+    esac
+    exec -- "$@" ;;
+  watch) ;;
+  *) exit 2 ;;
+esac
+
+apply_profile() {
+  local current target=$1
+  current=$(powerprofilesctl get) || return
+  if [[ -n $applied && $current != "$applied" ]]; then
+    applied='' previous='' phase=manual
+    return
+  fi
+  [[ -n $applied ]] || previous=$current
+  if [[ $current != "$target" ]]; then
+    powerprofilesctl set "$target" || return
+    echo "Steam ${games[*]}: $current -> $target"
+  fi
+  applied=$target
+}
 
 # Auto HDR flips the TV between HDR and SDR each time the game leaves or regains fullscreen; every
 # flip re-syncs the TV and cuts HDMI sound for a second or two. Hold external screens in HDR instead
@@ -23,10 +112,10 @@ release() {
     hdr srgb
   fi
   inhibitor='' fullscreened=' ' pinned=''
-  if ((boosted)) && [[ $(powerprofilesctl get) == performance ]]; then
+  if [[ -n $applied && $applied != "$previous" && $(powerprofilesctl get) == "$applied" ]] && strong_ac; then
     powerprofilesctl set "$previous"
   fi
-  boosted=0 settled=0
+  previous='' applied='' phase=waiting
 }
 trap 'release; exit 0' TERM INT
 
@@ -47,7 +136,8 @@ fullscreen_games() {
 }
 
 while :; do
-  if pgrep -x reaper >/dev/null; then
+  mapfile -t games < <(steam_games)
+  if ((${#games[@]})); then
     if [[ -z $inhibitor ]]; then
       systemd-inhibit --what=idle --who=kw-game-power --why='A game is running' sleep infinity &
       inhibitor=$!
@@ -57,16 +147,15 @@ while :; do
     fi
     fullscreen_games
     # a small USB-C charger can't feed Performance; kw-usbc-power keeps it Quiet
-    if [[ $(<"$ac") == 1 ]] && ! ~/.local/bin/kw-usbc-power low; then
+    if strong_ac; then
       # one poll after plugging in, so asusd's own switch to the AC profile lands first
-      if ((!boosted && settled)); then
-        previous=$(powerprofilesctl get)
-        powerprofilesctl set performance && boosted=1
-      fi
-      settled=1
+      case $phase in
+        waiting) phase=ready ;;
+        ready) apply_profile "$(game_profile "${games[@]}")" ;;
+      esac
     else
       # asusd has already dropped to the battery profile on unplug
-      boosted=0 settled=0
+      previous='' applied='' phase=waiting
     fi
   else
     release

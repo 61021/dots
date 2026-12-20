@@ -39,7 +39,7 @@ if [ "$want" = on ]; then
             },
         })
     ' >/dev/null
-    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/quickshell/icons/notify/game-controller.svg "Game mode on" "Effects off, Performance profile on AC"
+    notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/quickshell/icons/notify/game-controller.svg "Game mode on" "Effects off · Per-game power on supported AC"
 else
     notify-send -a kw-notify -h string:x-dunst-stack-tag:gamemode -i ~/.config/quickshell/icons/notify/game-controller.svg "Game mode off"
     if [ "$(hyprctl repl 'return kw_gamemode_saved ~= nil' 2>/dev/null)" = true ]; then

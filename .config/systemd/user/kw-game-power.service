@@ -1,5 +1,5 @@
 [Unit]
-Description=Game mode, performance profile and no idle lock while a Steam game runs (kw-game-power)
+Description=Game mode, per-game power and no idle lock while a Steam game runs (kw-game-power)
 # needs Hyprland's environment (HYPRLAND_INSTANCE_SIGNATURE), so start with the graphical session
 PartOf=graphical-session.target
 After=graphical-session.target

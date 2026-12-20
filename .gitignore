@@ -38,6 +38,9 @@ stuff/*
 !.config/hypr
 !.config/kdeglobals
 !.config/kitty
+!.config/kw
+.config/kw/*
+!.config/kw/games.conf
 !.config/Kvantum
 !.config/mimeapps.list
 !.config/mpv
@@ -66,6 +69,7 @@ stuff/*
 .local/*
 !.local/bin
 .local/bin/*
+!.local/bin/kw
 !.local/bin/kw-*
 !.local/bin/kw_pad_osk.py
 !.local/bin/clear-execstack
