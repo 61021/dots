@@ -48,15 +48,10 @@ PopCard {
             spacing: 6
             Field {
                 id: search
-                width: parent.width - 40
+                width: parent.width
                 placeholder: "Search notifications"
                 onTextChanged: Notifs.search = text
                 onCancelled: { if (text) text = ""; else Ui.close(); }
-            }
-            IconBtn {
-                width: 34; height: 34
-                icon: "gear-six"; tip: "Timers and app preferences"
-                onClicked: Center.open("dnd")
             }
         }
         Item {

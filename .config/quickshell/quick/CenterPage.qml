@@ -12,7 +12,7 @@ MenuCard {
     readonly property var info: Center.data
     readonly property var prefs: Center.prefs
     readonly property var game: Center.game
-    readonly property var display: Center.displays.find(item => item.name === monitor) ?? Center.panel ?? Center.external
+    readonly property var display: Center.displays.find(item => item.name === monitor) ?? (Center.panel?.enabled ? Center.panel : Center.external ?? Center.panel)
     readonly property var entries: rows(page)
     onPageChanged: armed = ""
     Timer { id: reset; interval: 4000; onTriggered: root.armed = "" }
@@ -98,7 +98,8 @@ MenuCard {
             link("audio", Center.currentAudio);
             if (display?.enabled) {
                 heading("Resolution and refresh rate · " + display.name);
-                for (const mode of display.modes) {
+                // Only the sizes worth picking: full HD and up (a 2880×1800 panel lists a dozen smaller ones).
+                for (const mode of display.modes.filter(item => parseInt(item) >= 1920)) {
                     const label = mode.replace("x", "×").replace("@", " · ").replace(/\.00Hz$/, " Hz");
                     row(label, "", () => Center.act("mode", display.name, mode), label === display.mode);
                 }

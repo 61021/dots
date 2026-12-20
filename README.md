@@ -60,9 +60,8 @@ conditions. Check the guard event and pending list before restarting anything.
 
 ### Settings and Control Center
 
-`Super+I` or `kw settings` opens Settings: Battery, Gaming and Notifications.
-`kw settings battery`, `kw settings game` and `kw settings dnd` go straight to a
-page. `Super+A` opens Control Center. Click the battery for charging, refresh
+`Super+I` or `kw settings` opens Settings: Wi-Fi, Bluetooth, Audio, Displays and
+VPN. `kw settings wifi`, `bt`, `audio`, `display` or `vpn` go straight to a page. `Super+A` opens Control Center. Click the battery for charging, refresh
 rate and power controls. Click the speaker to mute; the arrow opens the mixer.
 Hold any tile to arrange, hide or add controls. The layout is still in
 [quick-tiles.json](.config/quickshell/quick-tiles.json). Density, activity chips,
@@ -70,7 +69,7 @@ context cards, output preference and app banner preferences live under
 `~/.local/state/kw/`, not in this repository.
 
 `Super+C` opens notification search. Click a stack to expand, right-click to pin
-the app for the shell session, or use the gear for banner preferences. Clear
+the app for the shell session,. Clear
 skips pinned apps and uses the current filter. `kw dnd 30`, `kw dnd 60` and
 `kw dnd game` pause banners for a timer or an active Steam session. Critical
 alerts still appear. Middle-click the now-playing chip to pause.

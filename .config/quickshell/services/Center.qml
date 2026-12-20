@@ -11,7 +11,7 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property var prefs: preferences
     property var data: ({})
-    property string page: "battery"
+    property string page: "wifi"
     property string selected: ""
     property string feedback: ""
     property bool failed: false
@@ -40,9 +40,10 @@ Singleton {
     readonly property string profile: Power.profile === "performance" ? "Performance" : Power.profile === "power-saver" ? "Power saver" : "Balanced"
     readonly property string currentAudio: output?.label || "No output"
     readonly property string gameLine: [playing?.title, playing ? playing.minutes + " min" : "", profile, data.renderer ? data.renderer + " in use" : ""].filter(Boolean).join(" · ")
-    // Cut to three pages at his ask 2026-12-20 (Codex's fifteen were "too much, and confusing").
-    readonly property var sections: ["battery", "game", "dnd"]
-    readonly property var names: ({ general: "General", appearance: "Appearance", bar: "Top Bar", center: "Control Center", dnd: "Notifications", display: "Displays", audio: "Audio", battery: "Battery", game: "Gaming", controller: "Controller", phone: "Phone", automation: "Automations", maintenance: "Maintenance", about: "About", mic: "Microphone", caffeine: "Stay awake", performance: "Performance", capture: "Screenshot", downloads: "Downloads", keyboard: "Keyboard", effects: "Audio effects", backup: "Backup", clipboard: "Clipboard" })
+    // The connections he wants a full page for (his ask 2026-12-20: "bluetooth, audio, monitors display wifi
+    // vpn"); Codex's battery, gaming and notification pages were dropped the same day.
+    readonly property var sections: ["wifi", "bt", "audio", "display", "vpn"]
+    readonly property var names: ({ wifi: "Wi-Fi", bt: "Bluetooth", vpn: "VPN", general: "General", appearance: "Appearance", bar: "Top Bar", center: "Control Center", dnd: "Notifications", display: "Displays", audio: "Audio", battery: "Battery", game: "Gaming", controller: "Controller", phone: "Phone", automation: "Automations", maintenance: "Maintenance", about: "About", mic: "Microphone", caffeine: "Stay awake", performance: "Performance", capture: "Screenshot", downloads: "Downloads", keyboard: "Keyboard", effects: "Audio effects", backup: "Backup", clipboard: "Clipboard" })
     readonly property var extras: ({ dnd: "bell", mic: "microphone", display: "monitor", game: "bt-game-controller", caffeine: "moon", phone: "bt-device-mobile", controller: "bt-game-controller", performance: "gauge", capture: "camera", downloads: "hard-drive", keyboard: "bt-keyboard", effects: "music-notes", backup: "cloud-check", clipboard: "list" })
 
     FileView {

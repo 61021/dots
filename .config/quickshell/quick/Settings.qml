@@ -11,7 +11,10 @@ PopCard {
     readonly property string page: Center.page
     onPageChanged: detail.contentY = 0
     onShownChanged: if (shown) detail.contentY = 0
-    readonly property var icons: ["battery-high", "bt-game-controller", "bell"]
+    // Wi-Fi and Bluetooth scan, and VPN asks for its code, while Ui.view names them (Hooks.qml, VpnMenu).
+    readonly property string scanView: shown && ["wifi", "bt", "vpn"].includes(page) ? page : ""
+    onScanViewChanged: if (shown) Ui.view = scanView
+    readonly property var icons: ["qs-wifi", "bt-bluetooth", "speaker-high", "monitor", "shield-check"]
 
     T {
         x: 26; y: 23
@@ -74,19 +77,45 @@ PopCard {
         Column {
             width: parent.width - 8
             spacing: 12
-            Loader {
-                active: root.shown && ["center", "appearance"].includes(root.page)
-                visible: active
+            // The radio's own switch first, as the Quick settings tile has it.
+            Toggle {
+                visible: root.page === "wifi"
                 width: parent.width
-                sourceComponent: Row {
-                    spacing: 8
-                    enabled: false
-                    Toggle { width: (parent.width - 8) / 2; height: Center.prefs.compact ? 44 : 52; icon: "qs-wifi"; title: "Wi-Fi"; sub: "Preview"; on: true }
-                    Toggle { width: (parent.width - 8) / 2; height: Center.prefs.compact ? 44 : 52; icon: "bt-bluetooth"; title: "Bluetooth"; sub: "Preview" }
-                }
+                dimmed: false
+                icon: "qs-wifi"
+                title: "Wi-Fi"
+                on: Net.radio
+                busy: Net.connecting
+                sub: !Net.radio ? "Off" : Net.connecting ? "Connecting…" : Net.d.conn.ssid !== "" ? Net.d.conn.ssid : "Not connected"
+                onClicked: Net.setRadio(!Net.radio)
             }
+            Toggle {
+                visible: root.page === "bt"
+                width: parent.width
+                dimmed: false
+                icon: "bt-bluetooth"
+                title: "Bluetooth"
+                on: Bt.d.on
+                busy: Bt.d.busy !== ""
+                sub: Bt.d.busy !== "" ? Bt.d.act : !Bt.d.on ? "Off" : Bt.d.summary !== "" ? Bt.d.summary : "On"
+                onClicked: Bt.power(!Bt.d.on)
+            }
+            Toggle {
+                visible: root.page === "vpn"
+                width: parent.width
+                dimmed: false
+                icon: "shield-check"
+                title: "VPN"
+                on: Net.vpnOn
+                busy: Net.vpnState === "connecting" || Net.vpnState === "disconnecting"
+                sub: Net.vpnState === "connecting" ? "Connecting…" : Net.vpnState === "disconnecting" ? "Disconnecting…" : Net.d.vpn.state === "connected" ? (Net.d.vpn.name || "On") : "Off"
+                onClicked: Net.vpnClick()
+            }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "wifi" && Net.radio; sourceComponent: WifiMenu { cap: root.height - 330 } }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "bt" && Bt.d.on; sourceComponent: BtMenu { cap: root.height - 190 } }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "vpn"; sourceComponent: VpnMenu {} }
             Loader { width: parent.width; visible: active; active: root.shown && root.page === "audio"; sourceComponent: AudioMenu {} }
-            Loader { width: parent.width; visible: active; active: root.shown; sourceComponent: CenterPage { page: root.page } }
+            Loader { width: parent.width; visible: active; active: root.shown && ["audio", "display"].includes(root.page); sourceComponent: CenterPage { page: root.page } }
         }
     }
 }
