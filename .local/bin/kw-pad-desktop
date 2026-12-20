@@ -260,6 +260,10 @@ def set_takeover(on: bool, why: str) -> None:
     log(f"takeover {on} ({why}, game={state['game']}, manual={state['manual']})")
     TAKEOVER_MARKER.touch() if on else TAKEOVER_MARKER.unlink(missing_ok=True)
     release_all()
+    if on and state["bp_open"]:
+        # Big Picture behind the game still takes the stick and plays its navigation sounds (2026-12-20,
+        # The Witcher 3): close it; the game keeps running and Home brings it back.
+        steam("steam://close/bigpicture")
 
 
 def toggle_takeover() -> None:
