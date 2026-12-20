@@ -18,6 +18,7 @@ Dimmable {
 
     signal clicked
     signal rightClicked
+    signal held   // a long press: Quick settings starts editing its grid
 
     dimmed: Ui.view !== "" && !open
     passRight: menu !== "" ? 37 : 0   // another menu's arrow switches straight to it
@@ -77,6 +78,7 @@ Dimmable {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
+            onPressAndHold: mouse => { if (mouse.button === Qt.LeftButton) root.held(); }
         }
         Tip {
             text: root.tip
@@ -191,6 +193,7 @@ Dimmable {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: Ui.setView(root.menu)
+            onPressAndHold: root.held()
         }
     }
 }

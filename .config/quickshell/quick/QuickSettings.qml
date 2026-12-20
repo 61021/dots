@@ -30,27 +30,20 @@ PopCard {
     }
     readonly property var hidden: all.filter(t => !visibleTiles.includes(t))
     property bool editing: false
-    property string picked: ""
+    // Dragging: the tile in hand and the place it would land; the grid shows `order`, the drop previewed.
+    property string dragId: ""
+    property int dropAt: -1
+    readonly property var order: {
+        if (dragId === "" || dropAt < 0) return visibleTiles;
+        const t = visibleTiles.filter(x => x !== dragId);
+        t.splice(Math.min(dropAt, t.length), 0, dragId);
+        return t;
+    }
+    readonly property real tileW: (col.width - 8) / 2
 
     function setTiles(t: var): void { layout.tiles = t; }
-    function hide(id: string): void {
-        if (picked === id) picked = "";
-        setTiles(visibleTiles.filter(t => t !== id));
-    }
+    function hide(id: string): void { setTiles(visibleTiles.filter(t => t !== id)); }
     function show(id: string): void { setTiles(visibleTiles.concat([id])); }
-    // Tap one tile, then another, and they swap places; tap the first again to let go.
-    function pick(id: string): void {
-        if (picked === "" || picked === id) {
-            picked = picked === id ? "" : id;
-            return;
-        }
-        const t = visibleTiles.slice();
-        const a = t.indexOf(picked), b = t.indexOf(id);
-        t[a] = id;
-        t[b] = picked;
-        picked = "";
-        setTiles(t);
-    }
     function tileComp(id: string): Component {
         return ({ wifi: wifiTile, bt: btTile, profile: profileTile, eye: eyeTile, vpn: vpnTile,
                   warp: warpTile, metered: meteredTile, tv: tvTile })[id] ?? null;
@@ -75,7 +68,7 @@ PopCard {
         function onPopupChanged(): void {
             if (Ui.popup !== "qs") {
                 root.editing = false;
-                root.picked = "";
+                root.dragId = "";
             }
         }
     }
@@ -105,7 +98,7 @@ PopCard {
             Column {
                 anchors.left: batIcon.right
                 anchors.leftMargin: 10
-                anchors.right: edit.left
+                anchors.right: root.editing ? edit.left : power.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 T {
@@ -125,32 +118,30 @@ PopCard {
             Tip {
                 anchors.fill: undefined
                 anchors.left: parent.left
-                anchors.right: edit.left
+                anchors.right: root.editing ? edit.left : power.left
                 height: parent.height
                 text: Power.health > 0 ? "Battery health " + Power.health + "%" : ""
             }
             Btn {
                 id: edit
+                // Editing starts with a long press on any tile; this is the way out (his ask 2026-12-20:
+                // an edit button always showing "is too much").
+                visible: root.editing
                 anchors.right: power.left
                 anchors.rightMargin: 8
                 width: 38
                 height: 38
                 radius: 12
-                base: root.editing || hovered ? Theme.bg2 : Theme.bg1
+                base: hovered ? Theme.bg2 : Theme.bg1
                 hoverTint: "transparent"
                 pressTint: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
-                border.color: root.editing ? Qt.rgba(1, 1, 1, 0.22) : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.edge
-                lit: root.editing
-                tip: root.editing ? "Done" : "Edit tiles"
-                onClicked: {
-                    Ui.view = "";
-                    root.picked = "";
-                    root.editing = !root.editing;
-                }
+                border.color: hovered ? Qt.rgba(1, 1, 1, 0.22) : Theme.edge
+                tip: "Done"
+                onClicked: root.editing = false
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-                Icon { anchors.centerIn: parent; name: root.editing ? "check" : "pencil-simple"; size: 16 }
+                Icon { anchors.centerIn: parent; name: "check"; size: 16 }
             }
             Btn {
                 id: power
@@ -179,13 +170,13 @@ PopCard {
         }
 
         // The toggles, two to a row, each row's menus unfolding under it.
-        Item { width: 1; height: 10 }
+        Item { id: gridStart; width: 1; height: 10 }
         Repeater {
             model: root.rows
             delegate: Column {
                 id: rowBox
                 required property int index
-                readonly property var ids: root.visibleTiles.slice(index * 2, index * 2 + 2)
+                readonly property var ids: root.order.slice(index * 2, index * 2 + 2)
                 width: col.width
                 topPadding: index > 0 ? 8 : 0
                 Row {
@@ -196,12 +187,14 @@ PopCard {
                         delegate: TileSlot {
                             required property string modelData
                             tile: modelData
-                            width: (col.width - 8) / 2
+                            width: root.tileW
                             sourceComponent: root.tileComp(modelData)
                             editing: root.editing
-                            selected: root.picked === modelData
-                            onTapped: root.pick(modelData)
-                            onBadge: root.hide(modelData)
+                            ghosted: root.dragId === modelData
+                            onHeld: {
+                                Ui.view = "";
+                                root.editing = true;
+                            }
                         }
                     }
                 }
@@ -243,12 +236,11 @@ PopCard {
                         delegate: TileSlot {
                             required property string modelData
                             tile: modelData
-                            width: (col.width - 8) / 2
+                            width: root.tileW
                             sourceComponent: root.tileComp(modelData)
                             editing: true
                             spare: true
                             onTapped: root.show(modelData)
-                            onBadge: root.show(modelData)
                         }
                     }
                 }
@@ -256,7 +248,7 @@ PopCard {
                     x: 4
                     width: parent.width - 8
                     wrapMode: Text.WordWrap
-                    text: "Tap two tiles to swap them. Changes save as you go."
+                    text: "Drag tiles to move them. Changes save as you go."
                     font.pixelSize: 11
                     color: Theme.fg1
                 }
@@ -334,6 +326,76 @@ PopCard {
             gap: 10
             Drives {}
         }
+    }
+
+    // Editing: one layer over the grid takes every press there. A press on a tile's minus badge hides it;
+    // a press and drag lifts the tile, the others make room as it moves, and letting go drops it there.
+    MouseArea {
+        id: dragLayer
+        readonly property real gridTop: col.y + gridStart.y + gridStart.height
+        readonly property real rowPitch: 52 + 8
+        property point grabAt
+        property point startAt
+        property string lifting: ""
+        visible: root.editing
+        x: col.x - 8
+        y: gridTop - 8
+        width: col.width + 16
+        height: root.rows * rowPitch + 8
+        z: 10
+        cursorShape: root.dragId !== "" ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+        // The grid place under a point of this layer, as an index into the tiles.
+        function slotAt(px: real, py: real): int {
+            const gx = px - 8, gy = py - 8;
+            const r = Math.max(0, Math.min(root.rows - 1, Math.floor(gy / rowPitch)));
+            const c = gx < root.tileW + 4 ? 0 : 1;
+            return Math.min(root.visibleTiles.length - 1, r * 2 + c);
+        }
+        function slotPos(i: int): point { return Qt.point(8 + (i % 2) * (root.tileW + 8), 8 + Math.floor(i / 2) * rowPitch); }
+
+        onPressed: mouse => {
+            const i = slotAt(mouse.x, mouse.y);
+            const p = slotPos(i);
+            // The badge sits over the tile's gridTop right corner (TileSlot), 20 px, with some slack.
+            if (mouse.x > p.x + root.tileW - 18 && mouse.x < p.x + root.tileW + 10 && mouse.y > p.y - 10 && mouse.y < p.y + 18) {
+                root.hide(root.visibleTiles[i]);
+                lifting = "";
+                return;
+            }
+            lifting = root.visibleTiles[i] ?? "";
+            startAt = Qt.point(mouse.x, mouse.y);
+            grabAt = Qt.point(mouse.x - p.x, mouse.y - p.y);
+        }
+        onPositionChanged: mouse => {
+            if (lifting === "") return;
+            if (root.dragId === "" && Math.abs(mouse.x - startAt.x) + Math.abs(mouse.y - startAt.y) < 6) return;
+            root.dragId = lifting;
+            ghost.x = x + mouse.x - grabAt.x;
+            ghost.y = y + mouse.y - grabAt.y;
+            root.dropAt = slotAt(mouse.x - grabAt.x + root.tileW / 2, mouse.y - grabAt.y + 26);
+        }
+        onReleased: {
+            if (root.dragId !== "") root.setTiles(root.order);
+            root.dragId = "";
+            root.dropAt = -1;
+            lifting = "";
+        }
+        onCanceled: {
+            root.dragId = "";
+            root.dropAt = -1;
+            lifting = "";
+        }
+    }
+    Loader {
+        id: ghost
+        visible: root.dragId !== ""
+        z: 11
+        width: root.tileW
+        height: 52
+        enabled: false
+        scale: 1.03
+        sourceComponent: root.dragId !== "" ? root.tileComp(root.dragId) : null
     }
 
     Component {
