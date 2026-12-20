@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Keep the laptop awake (lid closed, idle) until the given Steam apps finish downloading, then quit Steam
+# and power off. Usage: kw-download-shutdown <appid>...   Cancel: systemctl --user stop kw-download-shutdown
+set -u
+apps=("$@")
+S=~/.local/share/Steam/steamapps
+[[ ${#apps[@]} -gt 0 ]] || { echo "usage: $0 <appid>..." >&2; exit 2; }
+done_checks=0
+while sleep 60; do
+  busy=0
+  for a in "${apps[@]}"; do
+    flags=$(grep -o '"StateFlags"[^0-9]*[0-9]*' "$S/appmanifest_$a.acf" 2>/dev/null | grep -o '[0-9]*$')
+    [[ $flags == 4 ]] || busy=1
+  done
+  if (( busy )); then done_checks=0; continue; fi
+  # Twice in a row, so a manifest caught between download and install isn't read as finished.
+  (( ++done_checks >= 2 )) || continue
+  notify-send -a kw-notify "Downloads finished" "Shutting down in 1 minute"
+  sleep 60
+  steam -shutdown >/dev/null 2>&1
+  for _ in $(seq 30); do pgrep -x steam >/dev/null || break; sleep 2; done
+  systemctl poweroff
+  exit 0
+done
