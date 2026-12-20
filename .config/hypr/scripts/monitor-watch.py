@@ -118,6 +118,24 @@ def recover_tv():
         log(line)
 
 
+def refit_games():
+    """A game keeps the size of the screen it last saw: after a power cut moves it to the laptop panel and back,
+    it draws laptop-sized in a corner of the TV (The Witcher 3, 2026-12-20). Fullscreen off and on again makes
+    it take the screen it's on now."""
+    try:
+        clients = json.loads(subprocess.run(["hyprctl", "-j", "clients"], capture_output=True, text=True, timeout=5).stdout)
+    except (subprocess.TimeoutExpired, json.JSONDecodeError):
+        return
+    for c in clients:
+        if not c.get("class", "").startswith("steam_app_") or not c.get("fullscreen"):
+            continue
+        log(f"refitting {c.get('title')} to its screen")
+        for mode in (0, 2):
+            subprocess.run(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.fullscreen_state({{ internal = {mode}, client = {mode}, window = 'address:{c['address']}' }}))"],
+                           capture_output=True, timeout=5)
+            time.sleep(2)
+
+
 def reapply(sig, runtime):
     try:
         mode = Path(f"{runtime}/hypr/{sig}/kw-display-mode").read_text().strip()
@@ -174,6 +192,7 @@ def main():
                 settle()
                 recover_tv()
                 restore_mode()
+                refit_games()
 
 if __name__ == "__main__":
     main()
