@@ -110,10 +110,10 @@ for idx in "${!active_mons[@]}"; do
     moves+=("pcall(function() hl.dispatch(hl.dsp.workspace.move({ workspace = ${ws}, monitor = [[${mon}]] })) end)")
     if [[ $first -eq 1 ]]; then
       firsts+=("$ws")
-      rules+=("hl.workspace_rule({ workspace = [[${ws}]], monitor = [[${mon}]], default = true, persistent = true })")
+      rules+=("hl.workspace_rule({ workspace = [[${ws}]], monitor = [[${mon}]], default = true })")
       first=0
     else
-      rules+=("hl.workspace_rule({ workspace = [[${ws}]], monitor = [[${mon}]], persistent = true })")
+      rules+=("hl.workspace_rule({ workspace = [[${ws}]], monitor = [[${mon}]] })")
     fi
     ws=$((ws + 1))
   done
