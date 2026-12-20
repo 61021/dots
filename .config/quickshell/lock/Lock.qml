@@ -23,6 +23,12 @@ Scope {
 
     signal cleared
 
+    PersistentProperties {
+        id: sessionAuth
+        reloadableId: "kw-lock-auth"
+        property bool verified: false
+    }
+
     function lock(): void {
         if (sessionLock.locked) return;
         failed = false;
@@ -47,10 +53,8 @@ Scope {
         failed = true;
         cleared();
     }
-    // Holding Home on any paired controller (kw-pad-desktop → `kw unlock`): his call 2026-12-20, "Any
-    // controller", told the lock then only stops someone without a pad. The keyboard still needs the password.
     function padUnlock(): void {
-        if (!sessionLock.locked) return;
+        if (!sessionAuth.verified || !sessionLock.secure) return;
         if (pam.active) pam.abort();
         unlock();
     }
@@ -72,7 +76,11 @@ Scope {
                 root.pending = "";
             }
         }
-        onCompleted: result => result === PamResult.Success ? root.unlock() : root.fail()
+        onCompleted: result => {
+            if (result !== PamResult.Success) return root.fail();
+            sessionAuth.verified = true;
+            root.unlock();
+        }
         onError: root.fail()
     }
 
@@ -181,7 +189,7 @@ Scope {
                     visible: !Vars.osk.open
                     color: Theme.fg0
                     font.pixelSize: 13
-                    text: "Hold Home on the controller to unlock"
+                    text: sessionAuth.verified ? "Hold Home on your controller to unlock" : "Password required · Y opens the keyboard"
                 }
             }
 
