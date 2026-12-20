@@ -24,6 +24,9 @@ Scope {
         function onPopupChanged() {
             const was = root.lastPopup, now = Ui.popup;
             root.lastPopup = now;
+            // kw-pad-desktop reads this: while the launcher shows, A is Enter rather than a click at the pointer.
+            if (now === "run") Quickshell.execDetached(["touch", Quickshell.env("XDG_RUNTIME_DIR") + "/kw-launcher"]);
+            else if (was === "run") Quickshell.execDetached(["rm", "-f", Quickshell.env("XDG_RUNTIME_DIR") + "/kw-launcher"]);
             if (now === "qs") {
                 Sys.refresh("eye");
                 Sys.refresh("tv");

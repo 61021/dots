@@ -90,6 +90,7 @@ LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 
 MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
 POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
+LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher is open (Hooks.qml)
 state['manual'] = not POINTER_OFF.exists()
 
 
@@ -99,6 +100,10 @@ def locked() -> bool:
 
 def menu_open() -> bool:
     return MENU_MARKER.exists()
+
+
+def launcher_open() -> bool:
+    return LAUNCHER_MARKER.exists()
 
 
 kb.private = locked
@@ -369,6 +374,16 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_KEY and ev.value in (0, 1):
                 if kb.open and osk_button(ev.code, ev.value):
                     continue
+                if launcher_open():
+                    # The launcher takes A as Enter and B as Escape (A clicked wherever the pointer was and closed it,
+                    # 2026-12-20); Y still brings up the keyboard to type a search.
+                    if ev.value == 1 and ev.code in (e.BTN_SOUTH, e.BTN_EAST):
+                        tap(e.KEY_ENTER if ev.code == e.BTN_SOUTH else e.KEY_ESC)
+                    elif ev.value == 1 and ev.code == e.BTN_NORTH:
+                        osk_set(not kb.open)
+                    elif ev.value == 1 and ev.code in TRIGGER_KEYS:
+                        tap(TRIGGER_KEYS[ev.code])
+                    continue
                 if menu_open():
                     # The menu takes A as Enter and B as Escape; the other face buttons and bumpers rest.
                     if ev.value == 1 and ev.code in (e.BTN_SOUTH, e.BTN_EAST):
@@ -518,6 +533,7 @@ async def main() -> None:
     pushes = asyncio.Queue()
     asyncio.get_running_loop().add_signal_handler(signal.SIGUSR1, toggle_pointer)
     MENU_MARKER.unlink(missing_ok=True)  # a menu left open by a shell restart
+    LAUNCHER_MARKER.unlink(missing_ok=True)
     osk_set(False)  # the shell may still show a keyboard from before a restart
     await asyncio.gather(watch(), motion(), pusher())
 
