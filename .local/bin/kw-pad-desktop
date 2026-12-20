@@ -91,6 +91,9 @@ LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
 POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
 LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher is open (Hooks.qml)
+# Apps driven by the D-pad, where A opens the selected item (Enter) instead of clicking at the pointer (his ask
+# 2026-12-20 for Atlas, the file manager). Window classes, lower case.
+ENTER_APPS = {"atlas"}
 state['manual'] = not POINTER_OFF.exists()
 
 
@@ -402,6 +405,10 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     elif ev.value == 1 and ev.code in TRIGGER_KEYS:
                         tap(TRIGGER_KEYS[ev.code])
                     continue
+                if ev.code == e.BTN_SOUTH and state.get("focus") in ENTER_APPS:
+                    if ev.value == 1:
+                        tap(e.KEY_ENTER)
+                    continue
                 if ev.code in BUTTON_MOUSE:
                     mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
                     mouse.syn()
@@ -501,6 +508,7 @@ def scan() -> tuple[bool, bool, bool]:
     # Only the game's own window holds the pad: a game left running behind the desktop, Discord or a
     # dead game's leftovers no longer lock the controller out (2026-12-20, The Witcher 3 crash window).
     game = bool(reapers) and under(win.get("pid", 0), reapers)
+    state["focus"] = (win.get("class") or "").lower()
     return game or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
 
