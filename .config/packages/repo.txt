@@ -90,7 +90,6 @@ linux-lts
 linux-lts-headers
 lsp-plugins-lv2
 luarocks
-ly
 man-db
 mangohud
 mkinitcpio
