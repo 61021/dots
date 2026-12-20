@@ -39,13 +39,16 @@ Btn {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 13
 
-        // Every connected Bluetooth device and external drive.
+        // Every connected Bluetooth device and external drive. Controllers show in the activity chip instead
+        // (his ask 2026-12-20: one controller on each side was one too many).
         Row {
+            id: devices
+            readonly property var others: Bt.d.devs.filter(item => item.icon !== "game-controller")
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
-            visible: Bt.d.devs.length + Sys.drives.length > 0
+            visible: others.length + Sys.drives.length > 0
             Repeater {
-                model: Bt.d.devs
+                model: devices.others
                 Item {
                     id: dev
                     required property var modelData

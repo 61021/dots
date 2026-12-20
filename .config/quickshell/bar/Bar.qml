@@ -50,18 +50,18 @@ PanelWindow {
             anchors.centerIn: parent
         }
 
-        Activity {
-            anchors.left: workspaces.right
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            room: clock.x - workspaces.x - workspaces.width - 20
-        }
-
         Row {
             anchors.right: parent.right
             anchors.rightMargin: 1
             anchors.verticalCenter: parent.verticalCenter
 
+            // Right of the clock, before the tray (his pick 2026-12-20; it sat beside the workspaces).
+            Activity {
+                id: activity
+                anchors.verticalCenter: parent.verticalCenter
+                room: 188
+            }
+            Item { width: 10; height: 1; visible: activity.visible }
             Tray {
                 anchors.verticalCenter: parent.verticalCenter
                 rightPadding: 12   // the caret's ink sits ~2.5px inside its box: 14.5px of air to the divider, same as after it
