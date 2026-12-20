@@ -5,6 +5,8 @@
 # the picker never pays that cost at open time.
 set -u
 
+[[ -e ${XDG_RUNTIME_DIR:-/run/user/$UID}/kw-clipboard-private ]] && exit 0
+
 types="$(wl-paste --list-types 2>/dev/null)" || types=""
 
 if grep -qx 'x-kde-passwordManagerHint' <<<"$types"; then

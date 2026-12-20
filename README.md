@@ -58,6 +58,37 @@ conditions. Check the guard event and pending list before restarting anything.
   `kw restore SNAPSHOT_ID` extracts and verifies one in a new private directory under
   home, never over live files. Check available space and network usage first.
 
+### KW Settings and Control Center
+
+`Super+I` or `kw settings` opens the native settings panel. `kw settings battery`,
+`kw settings game`, `kw settings audio` and `kw settings center` go straight to
+a page. `Super+A` opens Control Center. Click the battery for charging, refresh
+rate and power controls. Click the speaker to mute; the arrow opens the mixer.
+Hold any tile to arrange, hide or add controls. The layout is still in
+[quick-tiles.json](.config/quickshell/quick-tiles.json). Density, activity chips,
+context cards, output preference and app banner preferences live under
+`~/.local/state/kw/`, not in this repository.
+
+Select Work, Focus, Gaming, Cinema, Travel or Night in General. Select the active
+mode again to restore its previous values. Restoration skips controls that no
+longer match the mode and avoids raising power on a weak charger or battery.
+Away is separate: it locks, blanks the screen and runs the existing away watcher.
+Exit with `Super+Shift+D`. Caffeine requests a timed idle inhibitor, not a lid or
+manual suspend override. Clipboard privacy skips new history entries without
+clearing the clipboard or existing history.
+
+`Super+C` opens notification search. Click a stack to expand, right-click to pin
+the app for the shell session, or use the gear for banner preferences. Clear
+skips pinned apps and uses the current filter. `kw dnd 30`, `kw dnd 60` and
+`kw dnd game` pause banners for a timer or an active Steam session. Critical
+alerts still appear. Middle-click the now-playing chip to pause.
+
+The capture tile uses Hyprshot and the desktop screen-sharing portal. Choose a
+source to record silent WebM video through PipeWire and GStreamer; use the bar
+chip or capture tile to stop. Files go to `~/stuff/screenshots`. The backup
+button requires confirmation and an unmetered link. The downloads page reads
+the guard state and local progress; it cannot start or unblock downloads.
+
 ### Steam profiles
 
 Edit [games.conf](.config/kw/games.conf) as `AppID tier title`. The service reads it
@@ -71,4 +102,13 @@ session. Battery and small USB-C chargers keep their normal power policies.
 Power profiles work automatically. For GPU preference, use
 `/home/khaled/.local/bin/kw gaming run %command%` in an individual game's Steam
 launch options. Light games prefer AMD; AAA games prefer NVIDIA on suitable AC.
-Standard games keep their original environment. Preserve existing launch options.
+Standard games keep their original GPU environment. Preserve existing launch options.
+
+`Super+Shift+G`, `kw overlay` or holding Back during a game opens the game
+overlay. Outside a game, hold Back and choose Game overlay. Use D-pad, A and B.
+The overlay cycles profiles, caps, audio and display choices; the Gaming page
+also lets you configure known games before launch. Overrides in
+`~/.local/state/kw/games/APPID` take precedence over the table. FPS limits and
+MangoHud require the Steam wrapper above and take effect on relaunch. GPU device
+indicators describe open device handles, not measured utilization. The automatic
+Steam watcher can be disabled in Automations; manual desktop effects are separate.
