@@ -71,21 +71,18 @@ PAD = [
         ("Volume down, up", ["LT", "RT"]),
         ("Play or pause", ["L3"]),
     ])],
-    [("Windows and workspaces", [
+    [("Home menu", [
+        ("Open or close it", ["Home"]),
+        ("Move between tiles", ["D-pad"]),
+        ("Pick", ["A"]),
+        ("Close", ["B"]),
+    ]), ("Steam and workspaces", [
+        ("Big Picture, in and out", ["Hold Home"]),
         ("Previous, next workspace", ["LB", "RB"]),
-        ("Move window", ["Back", "LB", "or", "RB"]),
-        ("Close window", ["Back", "B"]),
-    ]), ("Steam and games", [
-        ("Big Picture", ["Home"]),
-        ("Leave Big Picture", ["Hold Home"]),
-        ("Pointer control off or on", ["Hold Home"]),
-        ("Take over from a game", ["Back", "Home"]),
     ])],
-    [("System", [
-        ("Power menu", ["Back", "Y"]),
+    [("When something holds the pad", [
         ("Display mode", ["Back", "Start 1s"]),
-        ("TV on, switch to HDMI 1", ["Back", "Up"]),
-        ("This sheet", ["Back", "X"]),
+        ("Take over from a game", ["Back", "Home"]),
     ]), ("Lock screen", [
         ("Unlock, no password", ["Hold Home"]),
         ("Type the password instead", ["Y"]),

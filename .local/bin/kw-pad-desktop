@@ -4,23 +4,20 @@ button. It sits idle while something else owns the pad: a focused Steam game (a 
 `reaper`), a focused emulator, or Steam's Big Picture. A game's crash window, a frozen game or anything
 else in front takes the desktop back; Hold Back + Home forces it when the game's own dialog is in front.
 
-  Home        Big Picture, the console screen (inside it and in games Steam uses Home itself)
-  Hold Home   leave Big Picture for the desktop; on the desktop, turn pointer control off or on
+  Home        the Home menu: Big Picture, close or move the window, display mode, TV on HDMI 1,
+              pointer on or off, the controls sheet, power (pad/PadMenu.qml). D-pad moves, A picks, B or Home closes
+  Hold Home   open Big Picture; inside it, back to the desktop (in games Steam uses Home itself)
 
   Left stick  pointer           Right stick  scroll          A   click (hold to drag)
   X           right click       B            Escape          Y   on-screen keyboard
   D-pad       arrow keys        Start        Enter           Back  launcher (Super)
   LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
-  Hold Back + LB / RB  move the window to the previous/next workspace (and follow it)
-  Hold Back + B        close the window, like Super+Q
-  Hold Back + Y        power menu: lock, sleep, Away mode, restart, power off
-  Locked               hold Home to unlock with no password; Y opens the keyboard to type it (no suggestions,
-                       nothing learned)
-  Hold Back + X        the controller sheet: every button on one screen (keys/Keys.qml, keys-data.py pad)
-  Hold Back + Up       wake the apartment TV and switch it to HDMI 1 (kw-tv-hdmi)
-  Hold Back + Home     take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
-  Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P;
-  Back and Start alone act when released
+  Locked      hold Home to unlock with no password; Y opens the keyboard to type it (no suggestions, nothing learned)
+
+Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
+  Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P
+  Back + Home      take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
+Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile).
 
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
@@ -30,6 +27,7 @@ With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml
 import asyncio
 import json
 import os
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -87,8 +85,15 @@ pushes: asyncio.Queue | None = None
 LOCK_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-locked"
 
 
+MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
+
+
 def locked() -> bool:
     return LOCK_MARKER.exists()
+
+
+def menu_open() -> bool:
+    return MENU_MARKER.exists()
 
 
 kb.private = locked
@@ -96,7 +101,7 @@ kb.private = locked
 
 def active() -> bool:
     # Locked, the pad always drives: it is the way back in, whatever a game or Big Picture was doing.
-    if locked():
+    if locked() or menu_open():
         return True
     return state["manual"] and (not state["game"] or state["takeover"]) and not state["bp"]
 
@@ -133,19 +138,33 @@ async def close_steam_window() -> None:
                 return
 
 
+def qs(*args: str) -> None:
+    subprocess.Popen(["qs", "ipc", "call", "kw", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def toggle_pointer() -> None:
+    state["manual"] = not state["manual"]
+    release_all()
+    if kb.open and not state["manual"]:
+        osk_set(False)
+    notify("Controller drives the desktop" if state["manual"] else "Controller desktop control off")
+
+
 def home(held: float) -> None:
+    """Tap: the Home menu. Hold: into Big Picture, or out of it."""
     if held >= LONG_PRESS:
         if state["bp_open"]:
             state["bp"] = False
             steam("steam://close/bigpicture")
-            return
-        state["manual"] = not state["manual"]
+        elif not state["game"]:
+            if menu_open():
+                qs("close")
+            open_big_picture()
+    elif not state["game"] and not state["bp"]:
         release_all()
         if kb.open:
             osk_set(False)
-        notify("Controller drives the desktop" if active() else "Controller desktop control off")
-    elif not state["game"] and not state["bp"]:
-        open_big_picture()
+        qs("toggle", "padmenu")
 
 
 async def display_combo() -> None:
@@ -313,8 +332,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     if locked():
                         # Locked, a held Home unlocks (any pad, his call 2026-12-20); a tap does nothing.
                         if held >= LONG_PRESS:
-                            subprocess.Popen(["qs", "ipc", "call", "kw", "unlock"],
-                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            qs("unlock")
                         continue
                     home(held)
                 continue
@@ -329,46 +347,31 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_KEY and ev.value in (0, 1):
                 if kb.open and osk_button(ev.code, ev.value):
                     continue
-                if ev.code == e.BTN_WEST and e.BTN_SELECT in state["combo"]:
-                    if ev.value == 1:
-                        state["combo_used"] = True
-                        subprocess.Popen(["qs", "ipc", "call", "kw", "toggle", "pad"],
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                elif ev.code in BUTTON_MOUSE:
+                if menu_open():
+                    # The menu takes A as Enter and B as Escape; the other face buttons and bumpers rest.
+                    if ev.value == 1 and ev.code in (e.BTN_SOUTH, e.BTN_EAST):
+                        tap(e.KEY_ENTER if ev.code == e.BTN_SOUTH else e.KEY_ESC)
+                    elif ev.value == 1 and ev.code in TRIGGER_KEYS:
+                        tap(TRIGGER_KEYS[ev.code])
+                    continue
+                if ev.code in BUTTON_MOUSE:
                     mouse.write(e.EV_KEY, BUTTON_MOUSE[ev.code], ev.value)
                     mouse.syn()
-                elif ev.value == 1 and ev.code == e.BTN_EAST and e.BTN_SELECT in state["combo"]:
-                    state["combo_used"] = True
-                    dispatch("hl.dsp.window.close()")
                 elif ev.value == 1 and ev.code in BUTTON_KEYS:
                     tap(*BUTTON_KEYS[ev.code])
                 elif ev.value == 1 and ev.code in TRIGGER_KEYS:
                     tap(TRIGGER_KEYS[ev.code])
-                elif ev.value == 1 and ev.code == e.BTN_NORTH and e.BTN_SELECT in state["combo"]:
-                    state["combo_used"] = True
-                    subprocess.Popen(["qs", "ipc", "call", "kw", "view", "power"],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 elif ev.value == 1 and ev.code == e.BTN_NORTH:
                     osk_set(not kb.open)
                 elif ev.value == 1 and ev.code in (e.BTN_TL, e.BTN_TR):
                     target = workspace_step(-1 if ev.code == e.BTN_TL else 1)
-                    if e.BTN_SELECT in state["combo"]:
-                        state["combo_used"] = True
-                        step = "-1" if ev.code == e.BTN_TL else "+1"
-                        dispatch(f'hl.dsp.window.move({{ workspace = "r{step}" }})')
-                    elif target:
+                    if target:
                         dispatch(f"hl.dsp.focus({{ workspace = {target} }})")
             elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
                 hx, hy = state["hat"]
                 hat = (ev.value, 0) if ev.code == e.ABS_HAT0X else (0, ev.value)
                 if ev.value == 0:
                     hat = (0, hy) if ev.code == e.ABS_HAT0X else (hx, 0)
-                if hat == (0, -1) and e.BTN_SELECT in state["combo"]:
-                    state["combo_used"] = True
-                    state["hat"] = (0, 0)
-                    subprocess.Popen([str(Path.home() / ".local/bin/kw-tv-hdmi")],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    continue
                 state["hat"] = hat if hat in ARROWS else (0, 0)
                 if state["hat"] != (0, 0):
                     dpad(*state["hat"])
@@ -491,6 +494,8 @@ async def watch() -> None:
 async def main() -> None:
     global pushes
     pushes = asyncio.Queue()
+    asyncio.get_running_loop().add_signal_handler(signal.SIGUSR1, toggle_pointer)
+    MENU_MARKER.unlink(missing_ok=True)  # a menu left open by a shell restart
     osk_set(False)  # the shell may still show a keyboard from before a restart
     await asyncio.gather(watch(), motion(), pusher())
 
