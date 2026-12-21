@@ -39,6 +39,11 @@ headerbar,
   background-color: #000000;
 }
 
+/* Popup menus carry .background too; keep their shadow margin clear */
+popover.background {
+  background-color: transparent;
+}
+
 /* Subtle separator between sidebar and content */
 .nautilus-window placessidebar {
   border-right: 1px solid rgba(255, 255, 255, 0.06);
