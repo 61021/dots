@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Away mode: leave the laptop working (Claude sessions, downloads) with the lid
 # shut, at home or in the car. Screen off and locked, sleep and lid-suspend
-# blocked, keyboard light, Bluetooth and toasts off, the power-saver profile
-# (quiet platform profile) even on AC, which also keeps a closed lid cooler.
+# blocked, keyboard light, the lid's Slash LED bar, Bluetooth and toasts off,
+# the power-saver profile (quiet platform profile) even on AC, which also keeps
+# a closed lid cooler. A cable plugged or pulled while on switches the screens off again.
 # Everything but the lock is restored on exit.
 # A watcher runs suspend-then-hibernate once nothing is left to run: downloads done and
 # imported (or nothing came in for STALL_LIMIT) and no Claude session working
@@ -106,10 +107,17 @@ queue_state() {
 # Runs detached for as long as the mode is on.
 watch() {
     echo $$ > "$DIR/watch.pid"
-    local done_checks=0 last_flow state reason busy how at
+    local done_checks=0 last_flow state reason busy how at screens prev_screens
     last_flow=$(date +%s)
     claude_cpu > "$DIR/cpu"
+    prev_screens=$(screens)
     while sleep "$INTERVAL" && is_on; do
+        # Plugging or pulling a cable makes Hyprland light the remaining screens again (2026-12-20, HDMI out).
+        screens=$(screens)
+        if [ "$screens" != "$prev_screens" ]; then
+            hyprctl dispatch 'hl.dsp.dpms({ action = "off" })' >/dev/null 2>&1
+            prev_screens=$screens
+        fi
         state=$(queue_state)
         case $state in
             flowing) last_flow=$(date +%s); done_checks=0 ;;
@@ -140,6 +148,8 @@ watch() {
     done
 }
 
+screens() { hyprctl monitors -j 2>/dev/null | jq -r 'map(.name) | sort | join(",")'; }
+
 notify() { notify-send -a away-mode -i "$HOME/.config/quickshell/icons/notify/door-open.svg" "$@"; }
 
 on() {
@@ -153,6 +163,7 @@ on() {
     pkill -x hypridle
 
     brightnessctl -d "$KBD" g > "$DIR/kbd" 2>/dev/null && brightnessctl -qd "$KBD" set 0
+    asusctl slash get 2>/dev/null | grep -q 'Slash LED: enabled' && touch "$DIR/slash" && asusctl slash set --disable >/dev/null 2>&1
     # Per-device, so a half-blocked pair (asus-bluetooth + hci0) comes back as it was.
     rfkill -n -o ID,TYPE,SOFT | awk '$2 == "bluetooth" && $3 == "unblocked" { print $1 }' > "$DIR/bt"
     [ -s "$DIR/bt" ] && touch "$BT_MARK"
@@ -189,9 +200,10 @@ off() {
     [ -s "$DIR/bt" ] && { xargs -r -n1 rfkill unblock < "$DIR/bt"; (sleep 1; bluetoothctl power on >/dev/null 2>&1) & }
     rm -f "$BT_MARK"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
+    [ -f "$DIR/slash" ] && asusctl slash set --enable >/dev/null 2>&1
     [ -f "$DIR/dnd-was-on" ] || "${0%/*}/kw" dnd off >/dev/null
     pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
-    rm -f "$DIR"/{inhibit.pid,watch.pid,ppd,bt,kbd,dnd-was-on,cpu}
+    rm -f "$DIR"/{inhibit.pid,watch.pid,ppd,bt,kbd,slash,dnd-was-on,cpu}
     [ "${1:-}" = quiet ] && return
     local left
     left=$(summary)
