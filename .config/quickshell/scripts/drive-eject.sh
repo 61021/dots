@@ -31,7 +31,8 @@ while read -r part mp; do
   users=$(fuser -m "$mp" 2>/dev/null | xargs -r ps -o comm= -p 2>/dev/null | sort -u | paste -sd, | sed 's/,/, /g')
   if [ -n "$users" ]; then fail "In use by $users" "Close $users and try again."
   else fail "Couldn't unmount" "Unmounting $mp failed."; fi
-done < <(lsblk -lnpo NAME,MOUNTPOINT "$disk")
+# Every mount of every partition: udiskie can mount the same one a second time.
+done < <(lsblk -lnpo NAME "$disk" | while read -r p; do findmnt -rn -S "$p" -o TARGET | sed "s|^|$p |"; done)
 
 udisksctl power-off -b "$disk" >/dev/null 2>&1 || fail "Couldn't power off" "It's unmounted, so it's safe to unplug."
 idle

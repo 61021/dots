@@ -10,3 +10,9 @@ notifications:
   device_unmounted: false
   device_added: false
   device_removed: false
+
+# The archive drive mounts at /mnt/archive through mnt-archive.mount; a second
+# udiskie mount kept it busy, so eject couldn't power it off (2026-12-21).
+device_config:
+  - id_label: kw-archive
+    ignore: true
