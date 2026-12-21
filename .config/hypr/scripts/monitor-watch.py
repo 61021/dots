@@ -12,10 +12,12 @@ SCRIPT = Path.home() / ".config/hypr/scripts/apply-monitor-profile.sh"
 MODE_SCRIPT = SCRIPT.with_name("display-mode.sh")
 TV_SCRIPT = SCRIPT.with_name("tv-recover.sh")
 EVENTS = {"monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"}
+GAME_EVENTS = {"openwindow", "movewindowv2", "activewindowv2"}
 
 applied_set = None
 applied_ext = []  # descriptions of the externals at the last apply
 wanted = None  # (mode, description): a single-screen mode lost with its screen, to restore on return
+game_ws = {}  # game window address -> its workspace id while on an external screen
 
 
 def log(msg):
@@ -137,6 +139,40 @@ def refit_games():
             time.sleep(2)
 
 
+def game_clients():
+    try:
+        clients = json.loads(subprocess.run(["hyprctl", "-j", "clients"], capture_output=True, text=True, timeout=5).stdout)
+    except (subprocess.TimeoutExpired, json.JSONDecodeError):
+        return []
+    return [c for c in clients if c.get("class", "").startswith("steam_app_")]
+
+
+def remember_games():
+    """Only while a game sits on an external screen: during a power cut it lands on the laptop
+    panel, and that spot must not overwrite the one to go back to."""
+    names = {m["id"]: m["name"] for m in monitors()}
+    for c in game_clients():
+        if names.get(c.get("monitor")) not in (None, "eDP-1", "FALLBACK") and c["workspace"]["id"] > 0:
+            game_ws[c["address"]] = c["workspace"]["id"]
+
+
+def return_games():
+    """A power cut parks a running game on a new workspace (The Witcher 3 came back on 12, 2026-12-21)."""
+    games = game_clients()
+    alive = {c["address"] for c in games}
+    for addr in list(game_ws):
+        if addr not in alive:
+            del game_ws[addr]
+    for c in games:
+        want = game_ws.get(c["address"])
+        if not want or c["workspace"]["id"] == want:
+            continue
+        log(f"returning {c.get('title')} to workspace {want}")
+        for d in (f"hl.dsp.window.move({{ workspace = {want}, window = 'address:{c['address']}' }})",
+                  f"hl.dsp.focus({{ workspace = {want} }})"):
+            subprocess.run(["hyprctl", "eval", f"hl.dispatch({d})"], capture_output=True, timeout=5)
+
+
 def reapply(sig, runtime):
     try:
         mode = Path(f"{runtime}/hypr/{sig}/kw-display-mode").read_text().strip()
@@ -166,6 +202,7 @@ def main():
     reapply(sig, runtime)
     applied_set, applied_ext = monitor_set(), externals()
     recover_tv()
+    remember_games()
 
     buf = b""
     while True:
@@ -193,7 +230,10 @@ def main():
                 settle()
                 recover_tv()
                 restore_mode()
+                return_games()
                 refit_games()
+        elif events & GAME_EVENTS and monitor_set() == applied_set:
+            remember_games()
 
 if __name__ == "__main__":
     main()
