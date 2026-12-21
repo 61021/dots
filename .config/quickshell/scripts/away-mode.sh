@@ -165,7 +165,8 @@ on() {
     brightnessctl -d "$KBD" g > "$DIR/kbd" 2>/dev/null && brightnessctl -qd "$KBD" set 0
     asusctl slash get 2>/dev/null | grep -q 'Slash LED: enabled' && touch "$DIR/slash" && asusctl slash set --disable >/dev/null 2>&1
     # Per-device, so a half-blocked pair (asus-bluetooth + hci0) comes back as it was.
-    rfkill -n -o ID,TYPE,SOFT | awk '$2 == "bluetooth" && $3 == "unblocked" { print $1 }' > "$DIR/bt"
+    # By device name: rfkill IDs change when the adapter re-registers (2026-12-21, id 0 became 2 overnight).
+    rfkill -n -o DEVICE,TYPE,SOFT | awk '$2 == "bluetooth" && $3 == "unblocked" { print $1 }' > "$DIR/bt"
     [ -s "$DIR/bt" ] && touch "$BT_MARK"
     rfkill block bluetooth
     powerprofilesctl get > "$DIR/ppd" 2>/dev/null && powerprofilesctl set power-saver
@@ -197,7 +198,7 @@ off() {
     [ -f "$DIR/inhibit.pid" ] && kill "$(cat "$DIR/inhibit.pid")" 2>/dev/null
     [ -s "$DIR/ppd" ] && powerprofilesctl set "$(cat "$DIR/ppd")"
     # An unblock alone can leave the adapter powered off (2026-12-20).
-    [ -s "$DIR/bt" ] && { xargs -r -n1 rfkill unblock < "$DIR/bt"; (sleep 1; bluetoothctl power on >/dev/null 2>&1) & }
+    [ -s "$DIR/bt" ] && { rfkill -n -o ID,DEVICE | awk 'NR == FNR { want[$1]; next } $2 in want { print $1 }' "$DIR/bt" - | xargs -r -n1 rfkill unblock; (sleep 1; bluetoothctl power on >/dev/null 2>&1) & }
     rm -f "$BT_MARK"
     [ -s "$DIR/kbd" ] && brightnessctl -qd "$KBD" set "$(cat "$DIR/kbd")"
     [ -f "$DIR/slash" ] && asusctl slash set --enable >/dev/null 2>&1
