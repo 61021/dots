@@ -1,0 +1,6 @@
+[Unit]
+Description=Turn hidden files back off in file managers once they are closed
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/kw-hide-dotfiles

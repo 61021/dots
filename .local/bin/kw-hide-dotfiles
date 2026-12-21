@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Hidden files start off in every file manager (his ask 2026-12-21): toggling
+# them on works, and this turns them back off once the app is closed.
+# Run every 2 minutes by kw-hide-dotfiles.timer.
+set -u
+
+windows=$(hyprctl clients -j 2>/dev/null | jq -r '.[].class' 2>/dev/null)
+
+# GTK file pickers read this when a dialog opens.
+gsettings set org.gtk.Settings.FileChooser show-hidden false 2>/dev/null
+gsettings set org.gtk.gtk4.Settings.FileChooser show-hidden false 2>/dev/null
+
+# Thunar remembers the last state for its next window.
+if ! grep -qix thunar <<<"$windows"; then
+  xfconf-query -c thunar -p /last-show-hidden -n -t bool -s false 2>/dev/null
+fi
+
+# Atlas writes its settings back on exit, so only touch them while it is closed.
+if ! pgrep -x atlas >/dev/null; then
+  dir=$HOME/.config/atlas
+  for f in settings.json profiles.json; do
+    [ -f "$dir/$f" ] || continue
+    grep -q '"show_hidden": *true' "$dir/$f" || continue
+    tmp=$(mktemp "$dir/.$f.XXXXXX")
+    if jq '(.. | objects | select(has("show_hidden")) | .show_hidden) = false' "$dir/$f" >"$tmp"; then
+      chmod --reference="$dir/$f" "$tmp" && mv "$tmp" "$dir/$f"
+    else
+      rm -f "$tmp"
+    fi
+  done
+fi
+exit 0
