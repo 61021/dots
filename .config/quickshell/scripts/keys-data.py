@@ -64,6 +64,7 @@ PAD = [
         ("Right click", ["X"]),
         ("Middle click", ["R3"]),
         ("Escape, go back", ["B"]),
+        ("Close window", ["Back", "B"]),
         ("Enter", ["Start"]),
         ("Arrow keys", ["D-pad"]),
         ("App launcher", ["Back"]),

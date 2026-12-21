@@ -40,7 +40,6 @@ PanelWindow {
         { icon: "game-controller", label: "Big Picture", act: "bigpicture" },
         { icon: "arrow-square-left", label: "Window left", act: "moveleft" },
         { icon: "arrow-square-right", label: "Window right", act: "moveright" },
-        { icon: "x-square", label: "Close window", act: "close" },
         { icon: "monitor", label: "Display mode", act: "display" },
         { icon: "television-simple", label: "TV on HDMI 1", act: "tv" },
         { icon: "cursor", label: "Pointer on or off", act: "pointer" },
@@ -90,7 +89,6 @@ PanelWindow {
         case "bigpicture": hypr('hl.exec_cmd("steam steam://open/bigpicture")'); break;
         case "moveleft": hypr('hl.dispatch(hl.dsp.window.move({ workspace = "r-1" }))'); break;
         case "moveright": hypr('hl.dispatch(hl.dsp.window.move({ workspace = "r+1" }))'); break;
-        case "close": hypr("hl.dispatch(hl.dsp.window.close())"); break;
         case "display": hypr('hl.exec_cmd("~/.config/hypr/scripts/display-mode.sh")'); break;
         case "tv": Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/kw-tv-hdmi"]); break;
         }

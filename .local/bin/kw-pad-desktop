@@ -5,7 +5,7 @@ button. It sits idle while something else owns the pad: a focused Steam game (a 
 else in front takes the desktop back; Hold Back + Home forces it when the game's own dialog is in front.
 
   Home        Big Picture, the console screen; hold it inside Big Picture to leave (in games Steam uses Home itself)
-  Hold Back   the Home menu: Big Picture, close or move the window, display mode, TV on HDMI 1,
+  Hold Back   the Home menu: Big Picture, move the window, display mode, TV on HDMI 1,
               pointer on or off, the controls sheet, power (pad/PadMenu.qml). D-pad moves, A picks, B or Back closes
 
   Left stick  pointer           Right stick  scroll          A   click (hold to drag)
@@ -14,7 +14,7 @@ else in front takes the desktop back; Hold Back + Home forces it when the game's
   LB / RB     previous/next workspace        LT / RT      volume down/up  L3  play/pause   R3  middle click
   Locked      hold Home to unlock with no password (his and Rania's pads only); Y opens the keyboard to type it (no suggestions, nothing learned)
 
-Back+X held is dictation (kw-dictate). Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
+Back+B closes the focused window; Back+X held is dictation (kw-dictate). Two combos remain, both for when a game or something stuck holds the pad and the menu can't help:
   Hold Back + Start (1 s, also in games and Big Picture)  next display mode, like Super+P
   Back + Home      take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
 Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile); SIGUSR2 takes the desktop from a game or hands it back (the game overlay's tile).
@@ -387,6 +387,13 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 elif ev.value == 0 and state["dictating"]:
                     state["dictating"] = False
                     subprocess.Popen([str(Path.home() / ".local/bin/kw-dictate"), "stop"], start_new_session=True)
+                continue
+            # Back+B closes the focused window. Desktop only, never on the lock screen.
+            if ev.type == e.EV_KEY and ev.code == e.BTN_EAST and e.BTN_SELECT in state["combo"] and active() and not locked():
+                if ev.value == 1:
+                    state["combo_used"] = True
+                    log("Back+B: close window")
+                    dispatch("hl.dsp.window.close()")
                 continue
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE and e.BTN_SELECT in state["combo"]:
                 if ev.value == 1:
