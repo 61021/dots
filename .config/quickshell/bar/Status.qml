@@ -100,7 +100,7 @@ Btn {
         // WARP, only while it is on or on its way; faint until it connects.
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            name: "cloud-check"
+            name: "warp"
             visible: ["connected", "connecting", "disconnecting"].includes(Sys.warp)
             opacity: Sys.warp === "connected" ? 1 : 0.45
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }

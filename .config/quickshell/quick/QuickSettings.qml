@@ -537,7 +537,7 @@ PopCard {
     Component {
         id: warpTile
         Toggle {
-            icon: "cloud-check"
+            icon: "warp"
             title: "WARP"
             on: Sys.warp === "connected"
             busy: Sys.warp === "connecting" || Sys.warp === "disconnecting"
