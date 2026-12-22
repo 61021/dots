@@ -3,7 +3,7 @@ import Quickshell
 import qs
 import qs.components
 
-// Month grid: Sunday first, six fixed rows, Friday and Saturday muted (the
+// Month grid: Sunday first, six fixed rows (one wholly in the next month stays blank), Friday and Saturday muted (the
 // weekend here). `reset()` jumps back to this month; the date menu calls it on
 // every open.
 Column {
@@ -29,9 +29,11 @@ Column {
         const cells = [];
         for (let i = 0; i < 42; i++) {
             const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+            const sunday = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i - i % 7);
             cells.push({
                 d: d.getDate(),
                 cur: d.getMonth() === first.getMonth(),
+                blank: i >= 7 && sunday.getMonth() !== first.getMonth(),
                 today: d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth() && d.getDate() === t.getDate(),
                 we: d.getDay() === 5 || d.getDay() === 6
             });
@@ -172,7 +174,7 @@ Column {
                         tnum: true
                         font.styleName: parent.modelData.today ? "SemiBold" : "Regular"
                         color: parent.modelData.today ? Theme.bg0 : parent.modelData.we || !parent.modelData.cur ? Theme.fg1 : Theme.fg0
-                        opacity: parent.modelData.cur || parent.modelData.today ? 1 : 0.3
+                        opacity: parent.modelData.blank ? 0 : parent.modelData.cur || parent.modelData.today ? 1 : 0.3
                     }
                 }
             }
