@@ -114,10 +114,9 @@ Btn {
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
             Tip { text: Net.vpnOn ? "VPN on" + (Net.d.vpn.name ? ", " + Net.d.vpn.name : "") : Net.vpnState === "connecting" ? "VPN connecting…" : "VPN disconnecting…"; block: root.pressed || root.lit }
         }
-        Icon {
+        WifiIcon {
             anchors.verticalCenter: parent.verticalCenter
-            path: Net.d.icon
-            Tip { text: Net.d.tip; block: root.pressed || root.lit }
+            Tip { text: Net.joining !== "" ? "Connecting to " + Net.joining + "…" : Net.d.tip; block: root.pressed || root.lit }
         }
         // Three bars rising from the speaker, centred on its middle; the last one lights only at 100%.
         Item {

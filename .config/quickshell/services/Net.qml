@@ -30,6 +30,8 @@ Singleton {
 
     readonly property bool radio: radioWant !== "" ? radioWant === "on" : d.radio
     readonly property bool connecting: d.busy !== "" || busy !== ""
+    // SSID being joined, for the bar: from the click on, and never over a wired link.
+    readonly property string joining: d.state === "wired" ? "" : busy !== "" ? busy : d.busy
     // VPN (dev2-uat through scripts/vpn-toggle.sh): its code is asked in the VPN menu.
     property string vpnError: ""
     property bool vpnNeedsPassword: false   // nothing saved yet, or the last sign-in failed
