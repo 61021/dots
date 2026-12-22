@@ -15,7 +15,6 @@ HYPR = HOME / '.config/hypr/scripts'
 STEAM = HOME / '.local/share/Steam/steamapps'
 TIERS = ('light', 'standard', 'aaa')
 LIMITS = ('0', '30', '60', '90', '120')
-MEDIA = ('qbittorrent-nox', 'sonarr', 'radarr', 'prowlarr', 'lidarr', 'bazarr')
 
 
 def text(path):
@@ -118,23 +117,20 @@ def link():
         count = sum(int(text(stats / name) or 0) for name in ('rx_bytes', 'tx_bytes'))
         info = output('nmcli', '-g', 'GENERAL.CONNECTION,GENERAL.METERED', 'device', 'show', device).splitlines()
         if len(info) != 2:
-            return 0, False, False
+            return 0, False
         hotspot = info[0] == "Khaled's S24 Ultra" or info[1].startswith('yes') or parts[1] == 'gsm'
-        links.append((count, hotspot, info[1].startswith('no')))
+        links.append((count, hotspot))
     if not links:
-        return 0, False, False
-    return sum(count for count, limited, _ in links if limited), any(item[1] for item in links), all(item[2] for item in links)
+        return 0, False
+    return sum(count for count, limited in links if limited), any(limited for _, limited in links)
 
 
 def status(full):
     catalog, downloads, roots = games()
     units = output('systemctl', '--user', 'list-units', '--plain', '--no-legend', '--state=active,activating',
                    'kw-backup.service', 'kw-record.service', 'kw-caffeine.service')
-    backup = HOME / '.local/state/kw-notify/last-backup'
     pause = 'Metered network' if Path('/run/kw-metered-stopped').exists() else 'Waiting for a trusted network' if text('/run/kw-torrent-guard-pending') else ''
-    services = output('systemctl', 'list-units', '--plain', '--no-legend', '--state=active', *(unit + '.service' for unit in MEDIA))
-    running = [unit for unit in MEDIA if unit + '.service' in services]
-    if 'qbittorrent-nox' in running and not pause:
+    if not pause and output('systemctl', 'is-active', 'qbittorrent-nox.service') == 'active':
         try:
             torrents = json.loads(output('curl', '--noproxy', '*', '-fsS', '--max-time', '1', 'http://127.0.0.1:8080/api/v2/torrents/info?filter=downloading') or '[]')
         except ValueError:
@@ -143,36 +139,27 @@ def status(full):
         if busy:
             progress = round(sum(item.get('progress', 0) for item in busy) * 100 / len(busy))
             downloads.append(f'{len(busy)} downloading · {progress}% avg · {sum(item["dlspeed"] for item in busy) / 1048576:.1f} MiB/s')
-    result = dict(games=catalog, downloads=downloads, pause=pause, media=running,
-                  last=time.strftime('%b %d, %H:%M', time.localtime(backup.stat().st_mtime)) if backup.exists() else '',
+    result = dict(games=catalog, downloads=downloads, pause=pause,
                   backup='kw-backup.service' in units, recording='kw-record.service' in units,
                   caffeine=int(text(RUN / 'kw-caffeine-end') or 0) if 'kw-caffeine.service' in units else 0,
                   private=(RUN / 'kw-clipboard-private').exists(), auto=not (STATE / 'game-manual').exists(),
-                  pointer=not (RUN / 'kw-pointer-off').exists(), takeover=(RUN / 'kw-pad-takeover').exists())
+                  takeover=(RUN / 'kw-pad-takeover').exists())
     if not full:
         return result
     battery = Path('/sys/class/power_supply/BAT1')
-    current, voltage = text(battery / 'current_now'), text(battery / 'voltage_now')
     charge, design = text(battery / 'charge_full'), text(battery / 'charge_full_design')
     temps = {text(path / 'name'): text(path / 'temp1_input') for path in Path('/sys/class/hwmon').glob('hwmon*')
              if text(path / 'name') in ('k10temp', 'amdgpu', 'BAT1')}
     temperatures = {name: round(int(value) / 1000) for name, value in temps.items() if value.isdigit()}
     memory = dict(re.findall(r'^(MemTotal|MemAvailable):\s+(\d+)', text('/proc/meminfo'), re.M))
-    gpu = next((text(path) for path in Path('/sys/bus/pci/drivers/nvidia').glob('*/power/runtime_status')), '')
     displays = [dict(name=item['name'], mode=f"{item['width']}×{item['height']} · {round(item['refreshRate'])} Hz",
                      modes=item.get('availableModes', []), hdr=item.get('colorManagementPreset', ''),
                      enabled=not item.get('disabled')) for item in monitors()]
-    count, hotspot, unmetered = link()
-    keyboards = json.loads(output('hyprctl', '-j', 'devices') or '{}').get('keyboards', [])
+    count, hotspot = link()
     strong = text('/sys/class/power_supply/ACAD/online') == '1' and subprocess.run([HOME / '.local/bin/kw-usbc-power', 'low']).returncode == 1
-    result.update(watts=f'{abs(int(current) * int(voltage)) / 1e12:.1f} W' if current and voltage else '',
-                  health=round(100 * int(charge) / int(design)) if charge and int(design or 0) else 0,
+    result.update(health=round(100 * int(charge) / int(design)) if charge and int(design or 0) else 0,
                   temps=temperatures, ram=round((int(memory['MemTotal']) - int(memory['MemAvailable'])) / 1048576, 1),
-                  gpu=gpu, renderer=renderers(roots), displays=displays, strong=strong, count=count, hotspot=hotspot,
-                  safeBackup=unmetered and not hotspot and not Path('/run/kw-metered-stopped').exists(),
-                  layout=next((key['active_keymap'] for key in keyboards if key.get('main')), ''),
-                  backlight=text('/sys/class/leds/asus::kbd_backlight/brightness'),
-                  effects=output('hyprctl', 'repl', 'hl.get_config("animations.enabled")') == 'false')
+                  renderer=renderers(roots), displays=displays, strong=strong, count=count, hotspot=hotspot)
     return result
 
 
@@ -180,20 +167,16 @@ def action(args):
     match args:
         case ['game', app, tier, fps, hud] if app.isdigit() and tier in TIERS and fps in LIMITS and hud in ('0', '1'):
             atomic(STATE / 'games' / app, f'{tier} {fps} {hud}')
-        case ['private' | 'manual' as name, 'on' | 'off' as value]:
-            path = RUN / 'kw-clipboard-private' if name == 'private' else STATE / 'game-manual'
-            if value == 'on':
-                atomic(path, '1')
-            else:
-                path.unlink(missing_ok=True)
+        case ['private', 'on']:
+            atomic(RUN / 'kw-clipboard-private', '1')
+        case ['private', 'off']:
+            (RUN / 'kw-clipboard-private').unlink(missing_ok=True)
         case ['caffeine', '0']:
             run('systemctl', '--user', 'stop', 'kw-caffeine.service')
         case ['caffeine', '15' | '30' | '60' | '120' as minutes]:
             run('systemd-run', '--user', '--quiet', '--collect', '--unit=kw-caffeine', 'systemd-inhibit', '--what=idle',
                 '--who=KW', '--why=Stay awake', 'sleep', minutes + 'm')
             atomic(RUN / 'kw-caffeine-end', str(int(time.time()) + int(minutes) * 60))
-        case ['backup'] if link()[1:] == (False, True) and not Path('/run/kw-metered-stopped').exists():
-            run('systemctl', '--user', 'start', '--no-block', 'kw-backup.service')
         case ['record', 'start']:
             run('systemd-run', '--user', '--quiet', '--collect', '--unit=kw-record', '--property=KillMode=mixed',
                 '--property=TimeoutStopSec=10', str(Path(__file__).with_name('record.py')))
@@ -219,12 +202,8 @@ def action(args):
             run('asusctl', 'battery', 'limit', limit)
         case ['limit', 'once']:
             run('asusctl', 'battery', 'oneshot')
-        case ['led', 'off' | 'low' | 'med' | 'high' as level]:
-            run('asusctl', 'leds', 'set', level)
         case ['preset', 'Music' | 'Movie' | 'Game' | 'Calls' as name]:
             run('easyeffects', '-l', 'Nothing' if name == 'Calls' else f'Dolby-{name}-Balanced')
-        case ['effects', 'on' | 'off' as value]:
-            run(HYPR / 'gamemode.sh', value)
         case _:
             raise ValueError('Unavailable action')
 

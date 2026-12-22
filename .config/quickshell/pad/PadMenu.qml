@@ -61,7 +61,7 @@ PanelWindow {
         case "home": Ui.open("padmenu", ""); return;
         case "quick": Ui.open("qs", ""); return;
         case "tier": case "fps": case "hud": {
-            if (!game) { Center.open("game"); return; }
+            if (!game) return;
             const next = act === "tier" ? tiers[(tiers.indexOf(game.tier) + 1) % tiers.length] : act === "fps" ? limits[(limits.indexOf(game.fps) + 1) % limits.length] : !game.hud;
             Center.saveGame(game, act, next);
             return;

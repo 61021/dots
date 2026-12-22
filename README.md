@@ -64,8 +64,9 @@ conditions. Check the guard event and pending list before restarting anything.
 VPN. `kw settings wifi`, `bt`, `audio`, `display` or `vpn` go straight to a page. `Super+A` opens Control Center. Click the battery for charging, refresh
 rate and power controls. Click the speaker to mute; the arrow opens the mixer.
 Hold any tile to arrange, hide or add controls. The layout is still in
-[quick-tiles.json](.config/quickshell/quick-tiles.json). Density, activity chips,
-context cards, output preference and app banner preferences live under
+[quick-tiles.json](.config/quickshell/quick-tiles.json). Besides
+the default eight there are Do not disturb, Caffeine, Phone, Screenshot and Clipboard
+tiles. The output preference and app banner preferences live under
 `~/.local/state/kw/`, not in this repository.
 
 `Super+C` opens notification search. Click a stack to expand, right-click to pin
@@ -76,9 +77,7 @@ alerts still appear. Middle-click the now-playing chip to pause.
 
 The capture tile uses Hyprshot and the desktop screen-sharing portal. Choose a
 source to record silent WebM video through PipeWire and GStreamer; use the bar
-chip or capture tile to stop. Files go to `~/stuff/screenshots`. The backup
-button requires confirmation and an unmetered link. The downloads page reads
-the guard state and local progress; it cannot start or unblock downloads.
+chip or capture tile to stop. Files go to `~/stuff/screenshots`.
 
 ### Steam profiles
 
@@ -97,9 +96,9 @@ Standard games keep their original GPU environment. Preserve existing launch opt
 
 `Super+Shift+G`, `kw overlay` or holding Back during a game opens the game
 overlay. Outside a game, hold Back and choose Game overlay. Use D-pad, A and B.
-The overlay cycles profiles, caps, audio and display choices; the Gaming page
-also lets you configure known games before launch. Overrides in
+The overlay cycles profiles, caps, audio and display choices for the running game. Overrides in
 `~/.local/state/kw/games/APPID` take precedence over the table. FPS limits and
 MangoHud require the Steam wrapper above and take effect on relaunch. GPU device
-indicators describe open device handles, not measured utilization. The automatic
-Steam watcher can be disabled in Automations; manual desktop effects are separate.
+indicators describe open device handles, not measured utilization. Create
+`~/.local/state/kw/game-manual` to turn the automatic Steam watcher off, and delete it
+to turn it back on; manual desktop effects are separate.

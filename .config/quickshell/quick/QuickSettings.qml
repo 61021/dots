@@ -16,7 +16,7 @@ PopCard {
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.
     readonly property int rows: Math.max(1, Math.ceil(visibleTiles.length / 2))
-    readonly property real tileH: Center.prefs.compact ? 44 : 52
+    readonly property real tileH: 52
     readonly property real fixed: 24 + top.height + 10 + rows * tileH + (rows - 1) * 8 + 10 + 40 + (Vars.canDim ? 48 : 0) + drives.implicitHeight
     readonly property real listRoom: Math.max(160, room - fixed - 12)
 
@@ -122,7 +122,7 @@ PopCard {
                 }
                 T {
                     width: parent.width
-                    text: [Power.time || Power.status, Center.mode].filter(Boolean).join(" · ")
+                    text: Power.time || Power.status
                     font.pixelSize: 11
                     color: Theme.fg1
                 }
@@ -365,20 +365,20 @@ PopCard {
             Drives {}
         }
         Collapsible {
-            open: Center.prefs.cards && !root.editing && !!Center.playing
+            open: !root.editing && !!Center.playing
             MenuCard {
                 MenuRow { label: Center.gameLine; sub: [Center.thermal, Center.panel?.mode].filter(Boolean).join(" · "); submenu: true; onClicked: Ui.open("overlay", "") }
                 MenuRow { label: Center.padLine }
             }
         }
         Collapsible {
-            open: Center.prefs.cards && !root.editing && !!Center.external
+            open: !root.editing && !!Center.external
             MenuCard {
                 MenuRow { label: [Center.external?.name, Center.external?.mode].join(" · "); sub: [Center.external?.hdr, Center.currentAudio].join(" · ") }
             }
         }
         Collapsible {
-            open: Center.prefs.cards && !root.editing && (Net.d.metered.on || !!Center.data.hotspot)
+            open: !root.editing && (Net.d.metered.on || !!Center.data.hotspot)
             MenuCard {
                 MenuRow { icon: "cell-tower"; label: "Metered · " + Center.usage; sub: Center.data.pause ? "Downloads paused · " + Center.data.pause : Center.downloads }
             }
