@@ -138,8 +138,8 @@ Btn {
                 x: parent.inset; y: 3; width: 19.5; height: 10; radius: 2
                 color: "transparent"; border.width: 1; border.color: Theme.fg0
                 Rectangle {
-                    x: 2; y: 2; height: 6; radius: 0.5
-                    width: 15.5 * Power.fill
+                    x: 1; y: 1; height: 8; radius: 1
+                    width: 17.5 * Power.fill
                     color: Power.fill >= 1 ? Theme.success : root.tint(Power.level)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
