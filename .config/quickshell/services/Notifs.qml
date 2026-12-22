@@ -114,6 +114,24 @@ Singleton {
         id: seen
         reloadableId: "kw-notifs-seen"
         property int last: 0
+        property string times: "{}"   // id -> arrival, so ages survive the reload too
+        onReloaded: {
+            const kept = JSON.parse(times);
+            for (const e of root.all) if (e.n && kept[e.n.id]) e.at = kept[e.n.id];
+        }
+    }
+    function arrivedAt(id: int): double {
+        const kept = JSON.parse(seen.times);
+        if (!kept[id]) {
+            kept[id] = Date.now();
+            seen.times = JSON.stringify(kept);
+        }
+        return kept[id];
+    }
+    function forget(id: int): void {
+        const kept = JSON.parse(seen.times);
+        delete kept[id];
+        seen.times = JSON.stringify(kept);
     }
     property var handled: ({})
     function arrive(n: var, fresh: bool): void {
@@ -130,8 +148,9 @@ Singleton {
         const compact = fullscreen && !critical;
         const ours = compact ? 3000 : critical ? 10000 : n.urgency === NotificationUrgency.Low ? 4000 : 5000;
         const span = n.expireTimeout > 0 ? Math.min(Math.round(n.expireTimeout), ours) : ours;
-        const entry = entryType.createObject(root, { n: n, tag: tag, keep: tag === "" && !n.transient, left: span, compact: compact });
-        n.closed.connect(() => root.drop(entry));
+        const entry = entryType.createObject(root, { n: n, at: arrivedAt(n.id), tag: tag, keep: tag === "" && !n.transient, left: span, compact: compact });
+        const id = n.id;
+        n.closed.connect(() => { root.forget(id); root.drop(entry); });
 
         if (tag !== "")
             for (const old of toasts.concat(all))
@@ -301,8 +320,20 @@ Singleton {
         return { name: e.critical ? "warning" : "bell", path: "", photo: false };
     }
 
+    // On the charger a low-battery alert is old news.
+    function clearLowBattery(): void {
+        if (!Power.plugged) return;
+        for (const e of all.concat(toasts))
+            if (e.n && e.app === "battery" && /low|critical/i.test(e.summary)) e.n.expire();
+    }
+    Connections {
+        target: Power
+        function onPluggedChanged() { root.clearLowBattery(); }
+    }
+
     // After a config reload the server still holds what was showing.
     Component.onCompleted: {
         for (const n of server.trackedNotifications.values) arrive(n, false);
+        clearLowBattery();
     }
 }
