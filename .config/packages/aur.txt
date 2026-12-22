@@ -1,5 +1,4 @@
 anydesk-bin
-atlas-filemanager-bin
 bazarr
 bibata-cursor-theme
 claude-code

@@ -95,7 +95,7 @@ LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher i
 # Apps where A follows the last way he aimed (his ask 2026-12-20 for the file manager): after the D-pad,
 # A opens the selected item (Enter); after the stick, A clicks under the pointer (back button, toolbar).
 # Window classes, lower case.
-ENTER_APPS = {"atlas", "file-manager"}
+ENTER_APPS = {"file-manager"}
 state['manual'] = not POINTER_OFF.exists()
 
 
