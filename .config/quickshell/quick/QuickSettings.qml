@@ -104,9 +104,9 @@ PopCard {
                 id: batIcon
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                width: Power.present ? 21 : 18
+                width: Power.present ? gauge.width : 18
                 height: 18
-                Battery { visible: Power.present; anchors.verticalCenter: parent.verticalCenter }
+                Battery { id: gauge; visible: Power.present; anchors.verticalCenter: parent.verticalCenter }
                 Icon { visible: !Power.present; name: Power.icon; size: 18 }
             }
             Column {
