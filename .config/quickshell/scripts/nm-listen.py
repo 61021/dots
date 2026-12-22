@@ -332,7 +332,7 @@ class NetWatch:
             if conn["ip"]:
                 tip += f"\n{conn['ip']}"
         elif state == "wired":
-            icon, label, tip = "plugs-connected", "Wired", "Wired connection"
+            icon, label, tip = "cable", "Wired", "Wired connection"
         elif state == "connecting":
             icon, label, tip = "wifi-none", busy, f"Connecting to {busy}…"
         elif state == "off":

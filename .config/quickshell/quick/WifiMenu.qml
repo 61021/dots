@@ -139,7 +139,7 @@ MenuCard {
             x: 12
             anchors.verticalCenter: parent.verticalCenter
             visible: Net.d.conn.ssid === ""
-            name: "plugs-connected-active"
+            name: "cable-active"
         }
         Column {
             x: 38
