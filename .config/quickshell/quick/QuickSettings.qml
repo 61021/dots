@@ -104,7 +104,7 @@ PopCard {
                 id: batIcon
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                width: Power.present ? 19.5 : 18
+                width: Power.present ? 21 : 18
                 height: 18
                 Battery { visible: Power.present; anchors.verticalCenter: parent.verticalCenter }
                 Icon { visible: !Power.present; name: Power.icon; size: 18 }

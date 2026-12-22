@@ -128,7 +128,7 @@ Btn {
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: Power.present ? 19.5 + inset : plug.width
+            width: Power.present ? 21 + inset : plug.width
             height: 16
             Icon { id: plug; visible: !Power.present; name: "plug" }
             Battery { visible: Power.present; x: parent.inset; y: 3 }
