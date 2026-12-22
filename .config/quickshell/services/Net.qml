@@ -57,6 +57,8 @@ Singleton {
     // The Wi-Fi menu is showing: scan now and every 15 s; stop when it folds.
     function scanning(on: bool): void {
         listener.sig(on ? 10 : 12);  // SIGUSR1 / SIGUSR2
+        // A failure that landed while the menu was closed is old news once something else connected.
+        if (on && (d.conn.ssid !== "" || d.state === "wired")) error = "";
         if (!on) {
             prompt = "";
             error = "";
