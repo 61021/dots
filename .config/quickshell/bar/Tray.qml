@@ -14,7 +14,7 @@ Item {
     property real rightPadding: 4
 
     visible: SystemTray.items.values.length > 0
-    implicitWidth: visible ? leftPadding + 16 + rightPadding : 0
+    implicitWidth: visible ? leftPadding + caret.width + rightPadding : 0
     implicitHeight: 16
 
     Icon {
@@ -22,6 +22,7 @@ Item {
         x: root.leftPadding
         anchors.verticalCenter: parent.verticalCenter
         name: "caret-down"
+        size: 12
         rotation: root.open ? 180 : 0
         opacity: root.open || area.containsMouse ? 1 : 0.8
         Behavior on rotation { NumberAnimation { duration: root.open ? Theme.menuIn : Theme.menuOut; easing.type: Easing.OutCubic } }
@@ -30,7 +31,7 @@ Item {
     MouseArea {
         id: area
         anchors.fill: caret
-        anchors.margins: -6
+        anchors.margins: -8
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: Ui.toggle("tray")

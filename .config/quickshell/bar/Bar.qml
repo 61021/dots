@@ -64,7 +64,7 @@ PanelWindow {
             Item { width: 10; height: 1; visible: activity.visible }
             Tray {
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 12   // the caret's ink sits ~2.5px inside its box: 14.5px of air to the divider, same as after it
+                rightPadding: 12.5   // the caret's ink sits ~2px inside its box: 14.5px of air to the divider, same as after it
             }
 
             // GNOME's privacy indicators: lit only while something watches or listens.
