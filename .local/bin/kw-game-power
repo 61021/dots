@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # While a Steam game runs: Hyprland game mode, its window fullscreened once, no idle lock,
-# per-game power on AC (not on a USB-C charger under 100 W), and external screens held in HDR.
+# per-game power on AC (not on a USB-C charger under 100 W), and external screens held in HDR if the game uses it.
 # Steam wraps every game it launches in a `reaper` process, native and Proton alike.
 set -u
 
@@ -39,6 +39,15 @@ steam_games() {
     } 2>/dev/null < "/proc/$pid/cmdline"
     [[ $launch == SteamLaunch && $appid =~ ^AppId=([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"
   done < <(pgrep -u "$UID" -x reaper)
+}
+
+# HDR games are the ones whose Steam launch options turn it on (PROTON_FORCE_HDR=1 and the like).
+hdr_game() {
+  local pid
+  while read -r pid; do
+    grep -qzE '^(PROTON_(FORCE|ENABLE|USE)_HDR|DXVK_HDR)=1$' "/proc/$pid/environ" 2>/dev/null && return
+  done < <(pgrep -u "$UID" -x reaper)
+  return 1
 }
 
 strong_ac() {
@@ -125,11 +134,23 @@ apply_profile() {
 }
 
 # Auto HDR flips the TV between HDR and SDR each time the game leaves or regains fullscreen; every
-# flip re-syncs the TV and cuts HDMI sound for a second or two. Hold external screens in HDR instead
+# flip re-syncs the TV and cuts HDMI sound for a second or two. Hold external screens in HDR while an
+# HDR game runs instead; any other game leaves them alone, since SDR looks washed out in HDR
 # (a screen that can't do HDR falls back to sRGB by itself). The laptop panel keeps auto HDR.
 hdr() {
   local name
   for name in $pinned; do hyprctl eval "hl.monitor({ output = [[$name]], cm = \"$1\" })" >/dev/null; done
+}
+
+hold_hdr() {
+  if hdr_game; then
+    [[ -z $pinned ]] || return
+    pinned=$(hyprctl monitors -j | jq -r '.[] | select(.name != "eDP-1" and .colorManagementPreset == "srgb") | .name')
+    hdr hdr
+  elif [[ -n $pinned ]]; then
+    hdr srgb
+    pinned=''
+  fi
 }
 
 release() {
@@ -171,9 +192,8 @@ while :; do
       if [[ $(hyprctl repl 'hl.get_config("animations.enabled")') == true ]]; then
         "$gamemode" on && effects_owned=1
       fi
-      pinned=$(hyprctl monitors -j | jq -r '.[] | select(.name != "eDP-1" and .colorManagementPreset == "srgb") | .name')
-      hdr hdr
     fi
+    hold_hdr
     fullscreen_games
     # a small USB-C charger can't feed Performance; kw-usbc-power keeps it Quiet
     if strong_ac; then
