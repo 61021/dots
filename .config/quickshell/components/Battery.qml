@@ -7,6 +7,9 @@ import qs.services
 Rectangle {
     id: root
 
+    // Five set levels: a fill to the exact percent left slivers that read as a glitch.
+    readonly property int steps: Math.max(1, Math.round(Power.fill * 5))
+
     // Phosphor's line and tight corner, drawn wide so the charge reads finely.
     width: 19.5
     height: 10
@@ -18,7 +21,7 @@ Rectangle {
     Icon { visible: Power.plugged; x: 5.75; y: 1; size: 8; name: "lightning-fill" }
     Rectangle {
         x: 1; y: 1; height: 8
-        width: 17.5 * Power.fill
+        width: 3.5 * root.steps
         clip: true
         color: Power.plugged ? Theme.fg0 : Power.level === "critical" ? Theme.error : Power.level === "low" ? Theme.warning : Theme.fg0
         Behavior on color { ColorAnimation { duration: Theme.fast } }
