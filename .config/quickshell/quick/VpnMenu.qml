@@ -9,6 +9,8 @@ import qs.services
 MenuCard {
     id: root
 
+    property bool page: false   // inside Settings, whose switch disconnects
+
     readonly property bool showing: Ui.view === "vpn"
     readonly property bool asking: !Net.vpnOn && Net.vpnState !== "disconnecting"
     readonly property bool busy: Net.vpnState === "connecting"
@@ -96,15 +98,15 @@ MenuCard {
         }
     }
     MenuRow {
-        visible: !root.asking
+        visible: !root.asking && !root.page
         icon: "x"
         label: "Disconnect"
         onClicked: Net.vpnStop()
     }
-    Sep {}
+    Sep { visible: root.asking || !root.page }
     MenuRow {
         icon: "gear-six"
-        label: "VPN settings"
+        label: root.page ? "Edit connections" : "VPN settings"
         onClicked: Net.vpnSettings()
     }
 }

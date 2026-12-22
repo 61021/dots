@@ -5,8 +5,8 @@ import qs.services
 
 PopCard {
     id: root
-    width: Math.min(810, parent.width - 32)
-    height: Math.min(676, parent.height - 32)
+    width: Math.min(700, parent.width - 32)
+    height: Math.min(540, parent.height - 32)
     color: Theme.bg0
     readonly property string page: Center.page
     onPageChanged: detail.contentY = 0
@@ -24,12 +24,12 @@ PopCard {
         color: Theme.fgHi
     }
     Rectangle {
-        x: 219; y: 18; width: 1; height: parent.height - 36
+        x: 189; y: 18; width: 1; height: parent.height - 36
         color: Theme.edge
     }
     Scroller {
         x: 14; y: 65
-        width: 192
+        width: 162
         cap: root.height - 82
         Column {
             width: parent.width
@@ -58,63 +58,43 @@ PopCard {
         }
     }
     T {
-        x: 244; y: 22
+        x: 212; y: 22
         text: Center.names[root.page] || "Settings"
         color: Theme.fgHi
         font.pixelSize: 20
         font.styleName: "SemiBold"
     }
+    // The page's own switch, beside its name: Wi-Fi, Bluetooth and VPN have one.
+    Switch {
+        anchors.right: close.left; anchors.rightMargin: 14
+        anchors.verticalCenter: close.verticalCenter
+        // The VPN's shows once it is up or on its way: turning it on takes the code below.
+        visible: ["wifi", "bt"].includes(root.page) || root.page === "vpn" && on
+        on: root.page === "wifi" ? Net.radio : root.page === "bt" ? Bt.d.on : Net.vpnOn || Net.vpnState === "connecting"
+        onToggled: {
+            if (root.page === "wifi") Net.setRadio(!Net.radio);
+            else if (root.page === "bt") Bt.power(!Bt.d.on);
+            else Net.vpnStop();
+        }
+    }
     IconBtn {
-        anchors.right: parent.right; anchors.rightMargin: 19; y: 19
+        id: close
+        anchors.right: parent.right; anchors.rightMargin: 19; y: 23
         icon: "x"; tip: "Close · Esc"
         onClicked: Ui.close()
     }
     Scroller {
         id: detail
-        x: 244; y: 65
+        x: 212; y: 65
         width: root.width - x - 18
         cap: root.height - 86
         Column {
             width: parent.width - 8
             spacing: 12
-            // The radio's own switch first, as the Quick settings tile has it.
-            Toggle {
-                visible: root.page === "wifi"
-                width: parent.width
-                dimmed: false
-                icon: "qs-wifi"
-                title: "Wi-Fi"
-                on: Net.radio
-                busy: Net.connecting
-                sub: !Net.radio ? "Off" : Net.connecting ? "Connecting…" : Net.d.conn.ssid !== "" ? Net.d.conn.ssid : "Not connected"
-                onClicked: Net.setRadio(!Net.radio)
-            }
-            Toggle {
-                visible: root.page === "bt"
-                width: parent.width
-                dimmed: false
-                icon: "bt-bluetooth"
-                title: "Bluetooth"
-                on: Bt.d.on
-                busy: Bt.d.busy !== ""
-                sub: Bt.d.busy !== "" ? Bt.d.act : !Bt.d.on ? "Off" : Bt.d.summary !== "" ? Bt.d.summary : "On"
-                onClicked: Bt.power(!Bt.d.on)
-            }
-            Toggle {
-                visible: root.page === "vpn"
-                width: parent.width
-                dimmed: false
-                icon: "shield-check"
-                title: "VPN"
-                on: Net.vpnOn
-                busy: Net.vpnState === "connecting" || Net.vpnState === "disconnecting"
-                sub: Net.vpnState === "connecting" ? "Connecting…" : Net.vpnState === "disconnecting" ? "Disconnecting…" : Net.d.vpn.state === "connected" ? (Net.d.vpn.name || "On") : "Off"
-                onClicked: Net.vpnClick()
-            }
-            Loader { width: parent.width; visible: active; active: root.shown && root.page === "wifi" && Net.radio; sourceComponent: WifiMenu { cap: root.height - 330 } }
-            Loader { width: parent.width; visible: active; active: root.shown && root.page === "bt" && Bt.d.on; sourceComponent: BtMenu { cap: root.height - 190 } }
-            Loader { width: parent.width; visible: active; active: root.shown && root.page === "vpn"; sourceComponent: VpnMenu {} }
-            Loader { width: parent.width; visible: active; active: root.shown && root.page === "audio"; sourceComponent: AudioMenu {} }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "wifi"; sourceComponent: WifiMenu { page: true; cap: root.height - 226 } }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "bt"; sourceComponent: BtMenu { page: true; cap: root.height - 160 } }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "vpn"; sourceComponent: VpnMenu { page: true } }
+            Loader { width: parent.width; visible: active; active: root.shown && root.page === "audio"; sourceComponent: AudioMenu { page: true } }
             Loader { width: parent.width; visible: active; active: root.shown && ["audio", "display"].includes(root.page); sourceComponent: CenterPage { page: root.page } }
         }
     }

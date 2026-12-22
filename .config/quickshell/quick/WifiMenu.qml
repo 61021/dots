@@ -10,6 +10,7 @@ MenuCard {
     id: root
 
     property real cap: 250
+    property bool page: false   // inside Settings
     spacing: 4
 
     component Signal: Item {
@@ -180,7 +181,7 @@ MenuCard {
     }
 
     MenuRow {
-        visible: !Net.radio
+        visible: !Net.radio && !root.page
         icon: "qs-wifi"
         label: "Turn on Wi-Fi"
         onClicked: Net.setRadio(true)
@@ -231,7 +232,7 @@ MenuCard {
         MenuRow {
             width: parent.width - tools.width - 12
             icon: "gear-six"
-            label: "Wi-Fi settings"
+            label: root.page ? "Edit connections" : "Wi-Fi settings"
             onClicked: Net.settings()
         }
         Row {

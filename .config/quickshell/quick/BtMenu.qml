@@ -8,6 +8,8 @@ import qs.services
 MenuCard {
     id: root
 
+    property bool page: false   // inside Settings
+
     property real cap: 320
     spacing: 4
 
@@ -107,7 +109,7 @@ MenuCard {
         elide: Text.ElideNone
     }
     MenuRow {
-        visible: !Bt.d.on
+        visible: !Bt.d.on && !root.page
         icon: "bt-bluetooth"
         label: "Turn on Bluetooth"
         onClicked: Bt.power(true)
@@ -162,7 +164,7 @@ MenuCard {
         MenuRow {
             width: parent.width - tools.width - 12
             icon: "gear-six"
-            label: "Bluetooth settings"
+            label: root.page ? "Device manager" : "Bluetooth settings"
             onClicked: Bt.settings()
         }
         Row {

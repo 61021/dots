@@ -7,6 +7,10 @@ import qs.services
 // device's name: Output (where sound goes), Input (which microphone, then
 // its level), Apps (a level per app with sound open). A level's icon mutes it.
 MenuCard {
+    id: root
+
+    property bool page: false   // inside Settings
+
     Caption { text: "Output" }
     Repeater {
         model: Audio.sinks
@@ -85,7 +89,7 @@ MenuCard {
     Sep {}
     MenuRow {
         icon: "gear-six"
-        label: "Sound settings"
+        label: root.page ? "Open the mixer" : "Sound settings"
         onClicked: Audio.mixer()
     }
 }
