@@ -40,11 +40,11 @@ Rectangle {
         for (const id of ids) x += pillW(id) + gap;
         return Math.max(0, x - gap);
     }
-    readonly property real hlX: {
+    function pillX(id: int): real {
         let x = 0;
-        for (const id of ids) {
-            if (id === activeId) break;
-            x += pillW(id) + gap;
+        for (const i of ids) {
+            if (i === id) break;
+            x += pillW(i) + gap;
         }
         return x;
     }
@@ -72,7 +72,7 @@ Rectangle {
     }
 
     Rectangle {
-        x: 3 + root.hlX
+        x: 3 + root.pillX(root.activeId)
         y: 3
         width: root.activeId >= 0 ? root.pillW(root.activeId) : 38
         height: root.pillH
@@ -91,15 +91,8 @@ Rectangle {
         }
     }
 
-    ListView {
-        id: list
-        x: 3
-        y: 3
-        width: root.listW
-        height: root.pillH
-        orientation: ListView.Horizontal
-        spacing: root.gap
-        interactive: false
+    // Not a ListView: its displaced transition, cut short by a width change, left pills off their slot.
+    Repeater {
         model: ScriptModel { values: root.ids }
 
         delegate: Btn {
@@ -109,6 +102,8 @@ Rectangle {
             readonly property bool active: modelData === root.activeId
             readonly property bool urgent: w.urgent && !active
 
+            x: 3 + root.pillX(modelData)
+            y: 3
             width: root.pillW(modelData)
             height: root.pillH
             radius: 8
@@ -120,6 +115,12 @@ Rectangle {
             onClicked: {
                 Ui.close();
                 Hypr.focus(modelData);
+            }
+            Component.onCompleted: if (settle.done) appear.start()
+            NumberAnimation { id: appear; target: pill; property: "opacity"; from: 0; to: 1; duration: Theme.fast }
+            Behavior on x {
+                enabled: settle.done
+                NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
             }
             Behavior on width {
                 NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -139,19 +140,6 @@ Rectangle {
                     }
                 }
             }
-        }
-
-        add: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
-        }
-        remove: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: 120 }
-        }
-        displaced: Transition {
-            NumberAnimation { properties: "x"; duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
-            NumberAnimation { property: "opacity"; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; to: 1; duration: Theme.fast }
         }
     }
 
