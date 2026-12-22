@@ -92,10 +92,10 @@ MENU_MARKER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kw-padmenu"
 POINTER_OFF = MENU_MARKER.with_name('kw-pointer-off')
 TAKEOVER_MARKER = MENU_MARKER.with_name("kw-pad-takeover")  # the pad drives the desktop over a game (the overlay reads it)
 LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher is open (Hooks.qml)
-# Apps where A follows the last way he aimed (his ask 2026-12-20 for Atlas, the file manager): after the D-pad,
+# Apps where A follows the last way he aimed (his ask 2026-12-20 for the file manager): after the D-pad,
 # A opens the selected item (Enter); after the stick, A clicks under the pointer (back button, toolbar).
 # Window classes, lower case.
-ENTER_APPS = {"atlas"}
+ENTER_APPS = {"atlas", "file-manager"}
 state['manual'] = not POINTER_OFF.exists()
 
 

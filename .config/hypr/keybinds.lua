@@ -29,7 +29,7 @@ hl.bind("CTRL + SHIFT + Return", hl.dsp.exec_cmd(terminal), { description = "Ope
 -- A lone tap of Super opens it too, like Start; Hyprland drops the release after any combo.
 -- Through the shell's IPC: a release bind only sends a global shortcut's release.
 hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("~/.config/quickshell/scripts/kw toggle run"), { release = true, description = "App launcher" })
-hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("gtk-launch atlas"), { description = "File manager" })
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("gtk-launch file-manager"), { description = "File manager" })
 -- The shell's menus open through its global shortcuts (shell.qml), with no process in between.
 hl.bind(mainMod .. " + A",      hl.dsp.global("kw:quicksettings"), { description = "Quick settings" })
 hl.bind(mainMod .. " + I",      hl.dsp.global("kw:settings"), { description = "Settings" })

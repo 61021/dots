@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# org.freedesktop.FileManager1 for Atlas, D-Bus activated; exits when idle.
+# org.freedesktop.FileManager1 for File Manager, D-Bus activated; exits when idle.
 import os
 
 import gi
@@ -15,7 +15,7 @@ XML = '''<node><interface name="org.freedesktop.FileManager1">
 IDLE_SECONDS = 30
 
 loop = GLib.MainLoop()
-app = Gio.DesktopAppInfo.new('atlas.desktop')
+app = Gio.DesktopAppInfo.new('file-manager.desktop')
 idle = 0
 
 

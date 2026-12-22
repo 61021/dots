@@ -15,9 +15,9 @@ if ! grep -qix thunar <<<"$windows"; then
   xfconf-query -c thunar -p /last-show-hidden -n -t bool -s false 2>/dev/null
 fi
 
-# Atlas writes its settings back on exit, so only touch them while it is closed.
-if ! pgrep -x atlas >/dev/null; then
-  dir=$HOME/.config/atlas
+# File Manager writes its settings back on exit, so only touch them while it is closed.
+if ! pgrep -x file-manager >/dev/null; then
+  dir=$HOME/.config/file-manager
   for f in settings.json profiles.json; do
     [ -f "$dir/$f" ] || continue
     grep -q '"show_hidden": *true' "$dir/$f" || continue

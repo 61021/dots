@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Double-click handler for archives: extract beside the archive, then open the result in Atlas.
+# Double-click handler for archives: extract beside the archive, then open the result in File Manager.
 # Never overwrites: the target gets " (2)", " (3)"... A lone top-level entry is lifted out so
 # foo.zip holding foo/ gives foo/, not foo/foo/.
 set -u
@@ -7,7 +7,7 @@ archive=$(realpath -- "$1") || exit 1
 dir=$(dirname -- "$archive")
 name=$(basename -- "$archive")
 
-fail() { notify-send -a Atlas -i dialog-error "Couldn't extract $name" "$1"; exit 1; }
+fail() { notify-send -a "File Manager" -i dialog-error "Couldn't extract $name" "$1"; exit 1; }
 
 stem=$name
 for ext in .tar.gz .tar.bz2 .tar.xz .tar.zst .tar.lz4 .tgz .tbz2 .txz .tzst .tar .zip .7z .rar .gz .bz2 .xz .zst; do
@@ -30,7 +30,7 @@ chmod "$(printf %o $((0777 & ~$(umask))))" "$tmp"
 trap 'rm -rf -- "$tmp"' EXIT
 
 size=$(stat -c %s -- "$archive")
-[ "$size" -gt $((200 * 1024 * 1024)) ] && notify-send -a Atlas -i package-x-generic "Extracting $name" "$(numfmt --to=iec "$size"), this can take a while."
+[ "$size" -gt $((200 * 1024 * 1024)) ] && notify-send -a "File Manager" -i package-x-generic "Extracting $name" "$(numfmt --to=iec "$size"), this can take a while."
 
 case ${name,,} in
     *.tar | *.tar.* | *.tgz | *.tbz2 | *.txz | *.tzst)
@@ -58,4 +58,4 @@ esac
 
 # A lone file opens its folder; a folder opens itself.
 [ -d "$target" ] && open=$target || open=$dir
-gtk-launch atlas "$open"
+gtk-launch file-manager "$open"
