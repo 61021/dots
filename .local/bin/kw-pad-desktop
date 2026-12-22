@@ -96,6 +96,8 @@ LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher i
 # A opens the selected item (Enter); after the stick, A clicks under the pointer (back button, toolbar).
 # Window classes, lower case.
 ENTER_APPS = {"file-manager"}
+# Games he plays with the pad as a mouse: they never take it from the desktop. Window titles, lower case.
+MOUSE_GAMES = {"treasure of nadia"}
 state['manual'] = not POINTER_OFF.exists()
 
 
@@ -547,7 +549,7 @@ def scan() -> tuple[bool, bool, bool]:
     bp = win.get("class") == "steam" and win.get("title") == BIG_PICTURE
     # Only the game's own window holds the pad: a game left running behind the desktop, Discord or a
     # dead game's leftovers no longer lock the controller out (2026-12-20, The Witcher 3 crash window).
-    game = bool(reapers) and under(win.get("pid", 0), reapers)
+    game = bool(reapers) and under(win.get("pid", 0), reapers) and (win.get("title") or "").lower() not in MOUSE_GAMES
     state["focus"] = (win.get("class") or "").lower()
     return game or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
