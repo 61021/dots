@@ -118,39 +118,12 @@ Btn {
             anchors.verticalCenter: parent.verticalCenter
             Tip { text: Net.joining !== "" ? "Connecting to " + Net.joining + "…" : Net.d.tip; block: root.pressed || root.lit }
         }
-        // Three bars rising from the speaker, centred on its middle; the last one lights only at 100%.
-        Item {
+        Icon {
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: vol.implicitWidth
-            implicitHeight: vol.implicitHeight
-            Row {
-                id: vol
-                property real level: Audio.muted ? 0 : Audio.percent
-                // Each glyph's ink right edge and vertical middle in its 16px box (measured): the bars
-                // keep 3px of air after the ink and centre on it, whatever the glyph's own padding.
-                readonly property var ink: ({ "speaker-simple-none": [10.5, 8], "speaker-simple-x": [16, 8], "headset": [14.5, 8.5] })[spk.name.replace("-alert", "")] ?? [spk.width, spk.height / 2]
-                spacing: ink[0] + 3 - spk.width
-                Icon { id: spk; name: Audio.muted || !Audio.sink ? "speaker-simple-x-alert" : (Audio.onHeadphones ? "headset" : "speaker-simple-none") + (Audio.silent ? "-alert" : ""); anchors.verticalCenter: parent.verticalCenter }
-                Row {
-                    spacing: 2
-                    height: spk.height
-                    Repeater {
-                    model: 3
-                    Rectangle {
-                        required property int index
-                        y: Math.round((vol.ink[1] - height / 2) * 2) / 2
-                        width: 1
-                        height: 4 + index * 2
-                        radius: 0.5
-                        color: (index < 2 ? vol.level > index * 50 : vol.level >= 100) ? Theme.fg0 : Qt.rgba(1, 1, 1, 0.18)
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
-                    }
-                    }
-                }
-            }
+            name: Audio.icon
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
-        // The battery as a gauge like the volume bars: an outline filled to the charge (no tip), tinted
+        // The battery as a gauge: an outline filled to the charge (no tip), tinted
         // green when full (at the charge cap) and while charging, amber or red when low; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {

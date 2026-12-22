@@ -52,7 +52,7 @@ Singleton {
     readonly property bool onHeadphones: sinks.some(s => s.active && s.icon === "bt-headphones")
     // Nothing can be heard: the icon turns red.
     readonly property bool silent: muted || !sink || percent === 0
-    readonly property string icon: muted || !sink ? "speaker-simple-x-alert" : (onHeadphones ? "headset" : percent >= 66 ? "speaker-simple-high" : percent > 0 ? "speaker-simple-low" : "speaker-simple-none") + (silent ? "-alert" : "")
+    readonly property string icon: (muted || !sink ? "speaker-x" : onHeadphones ? "bt-headphones" : percent > 50 ? "speaker-high" : percent > 0 ? "speaker-low" : "speaker-none") + (silent ? "-alert" : "")
 
     property var sinks: []       // [{name, label, icon, active}]
     property var sources: []     // [{name, label, active}], real inputs only
