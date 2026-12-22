@@ -124,7 +124,7 @@ Btn {
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
         // The battery as a gauge: an outline filled to the charge (no tip), tinted
-        // green when full (at the charge cap) and while charging, amber or red when low; the number lives in the tooltip.
+        // white, amber or red when low off the charger; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
@@ -137,11 +137,15 @@ Btn {
                 // Phosphor's line and tight corner, drawn wide so the charge reads finely.
                 x: parent.inset; y: 3; width: 19.5; height: 10; radius: 2
                 color: "transparent"; border.width: 1; border.color: Theme.fg0
+                // On a charger a bolt sits in the middle: light on the empty part, dark where the fill covers it.
+                Icon { visible: Power.plugged; x: 5.75; y: 1; size: 8; name: "lightning-fill" }
                 Rectangle {
-                    x: 1; y: 1; height: 8; radius: 1
+                    x: 1; y: 1; height: 8
                     width: 17.5 * Power.fill
-                    color: Power.fill >= 1 ? Theme.success : root.tint(Power.level)
+                    clip: true
+                    color: Power.plugged ? Theme.fg0 : root.tint(Power.level)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    Icon { visible: Power.plugged; x: 4.75; y: 0; size: 8; name: "lightning-fill-dark" }
                 }
             }
             Tip {

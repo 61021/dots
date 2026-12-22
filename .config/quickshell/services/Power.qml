@@ -13,6 +13,8 @@ Singleton {
     readonly property bool present: bat && bat.ready && bat.isPresent
     readonly property int percent: present ? Math.round(bat.percentage * 100) : -1
     readonly property bool charging: present && (bat.state === UPowerDeviceState.Charging || bat.state === UPowerDeviceState.FullyCharged)
+    // On a charger that keeps up: charging, full, or held at the charge cap.
+    readonly property bool plugged: charging || (present && bat.state === UPowerDeviceState.PendingCharge)
     // charging | critical (<= 10) | low (<= 25) | ok
     readonly property string level: !present ? "ok" : charging ? "charging" : percent <= 10 ? "critical" : percent <= 25 ? "low" : "ok"
     readonly property string icon: !present ? "plug" : charging ? "battery-charging" : percent <= 10 ? "battery-warning" : percent <= 25 ? "battery-low" : fill <= 0.5 ? "battery-medium" : fill < 1 ? "battery-high" : "battery-full"
