@@ -382,7 +382,7 @@ PopCard {
         Collapsible {
             open: !root.editing && (Net.d.metered.on || !!Center.data.hotspot)
             MenuCard {
-                MenuRow { icon: "cell-tower"; label: "Metered · " + Center.usage; sub: Center.data.pause ? "Downloads paused · " + Center.data.pause : Center.downloads }
+                MenuRow { icon: "cell-tower"; label: Center.usage; sub: !Center.data.pause ? Center.downloads : Center.data.pause === "Metered network" ? "Downloads paused" : "Downloads paused · " + Center.data.pause }
             }
         }
     }
