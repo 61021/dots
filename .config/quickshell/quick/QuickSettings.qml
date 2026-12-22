@@ -100,12 +100,14 @@ PopCard {
             width: parent.width
             height: 38
 
-            Icon {
+            Item {
                 id: batIcon
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                name: Power.icon
-                size: 18
+                width: Power.present ? 19.5 : 18
+                height: 18
+                Battery { visible: Power.present; anchors.verticalCenter: parent.verticalCenter }
+                Icon { visible: !Power.present; name: Power.icon; size: 18 }
             }
             Column {
                 anchors.left: batIcon.right
@@ -115,7 +117,7 @@ PopCard {
                 anchors.verticalCenter: parent.verticalCenter
                 T {
                     text: Power.label
-                    color: Power.charging ? Theme.success : Theme.fgHi
+                    color: Theme.fgHi
                     font.pixelSize: 14
                     font.styleName: "SemiBold"
                     tnum: true

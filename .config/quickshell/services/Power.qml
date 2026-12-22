@@ -39,7 +39,7 @@ Singleton {
         case UPowerDeviceState.Charging: return "Charging";
         case UPowerDeviceState.Discharging: return "Discharging";
         case UPowerDeviceState.FullyCharged: return "Full";
-        case UPowerDeviceState.PendingCharge: return "Not charging";
+        case UPowerDeviceState.PendingCharge: return percent >= limit ? "Plugged in, held at " + percent + "%" : "Plugged in, not charging";
         default: return "";
         }
     }

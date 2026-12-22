@@ -123,8 +123,7 @@ Btn {
             name: Audio.icon
             Tip { text: Audio.muted ? "Muted" : "Volume " + Audio.percent + "%"; block: root.pressed || root.lit }
         }
-        // The battery as a gauge: an outline filled to the charge (no tip), tinted
-        // white, amber or red when low off the charger; the number lives in the tooltip.
+        // The battery gauge; the number lives in the tooltip.
         // Drawn edge to edge, unlike the padded glyphs beside it: `inset` adds the room a glyph carries.
         Item {
             readonly property real inset: Power.present ? 3.5 : 0
@@ -132,22 +131,7 @@ Btn {
             width: Power.present ? 19.5 + inset : plug.width
             height: 16
             Icon { id: plug; visible: !Power.present; name: "plug" }
-            Rectangle {
-                visible: Power.present
-                // Phosphor's line and tight corner, drawn wide so the charge reads finely.
-                x: parent.inset; y: 3; width: 19.5; height: 10; radius: 2
-                color: "transparent"; border.width: 1; border.color: Theme.fg0
-                // On a charger a bolt sits in the middle: light on the empty part, dark where the fill covers it.
-                Icon { visible: Power.plugged; x: 5.75; y: 1; size: 8; name: "lightning-fill" }
-                Rectangle {
-                    x: 1; y: 1; height: 8
-                    width: 17.5 * Power.fill
-                    clip: true
-                    color: Power.plugged ? Theme.fg0 : root.tint(Power.level)
-                    Behavior on color { ColorAnimation { duration: Theme.fast } }
-                    Icon { visible: Power.plugged; x: 4.75; y: 0; size: 8; name: "lightning-fill-dark" }
-                }
-            }
+            Battery { visible: Power.present; x: parent.inset; y: 3 }
             Tip {
                 text: Power.present ? "Battery " + Power.percent + "%" + (Power.status ? ", " + Power.status.toLowerCase() : "") + (Power.time ? ", " + Power.time : "") : Power.status
                 block: root.pressed || root.lit
