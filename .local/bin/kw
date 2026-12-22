@@ -9,6 +9,7 @@ usage() {
   cat <<'HELP'
 kw doctor                    System, package drift, backup, pad and media checks
 kw settings [SECTION]        Open Settings (wifi, bt, audio, display or vpn)
+kw shell [edit|check|apply|undo] Change the desktop shell in a copy, swap it in only if it loads
 kw overlay                   Toggle the couch game overlay
 kw dnd 30|60|game            Pause noncritical banners temporarily
 kw power [PROFILE]           Show power state or set power-saver, balanced, performance
@@ -162,6 +163,7 @@ case $command in
   restore) (($# <= 1)) || exit 2; restore "$@" ;;
   lock) exec "$bin/kw-lock" ;;
   settings) if (($#)); then exec "$HOME/.config/quickshell/scripts/kw" section "$1"; else exec "$HOME/.config/quickshell/scripts/kw" settings; fi ;;
+  shell) exec "$HOME/.config/quickshell/scripts/shell-edit.py" "$@" ;;
   overlay|dnd|state|toggle|view|close|refresh|lockState) exec "$HOME/.config/quickshell/scripts/kw" "$command" "$@" ;;
   *) usage >&2; exit 2 ;;
 esac

@@ -52,6 +52,10 @@ conditions. Check the guard event and pending list before restarting anything.
 - The first Quickshell unlock requires a password. After successful PAM authentication,
   the two configured controllers can use hold-Home on subsequent locks. Configuration
   reloads preserve that state; a full shell restart requires a password again.
+- `kw shell edit NAME` copies the desktop shell and prints the folder to edit. `kw shell
+  apply NAME` compiles the copy, swaps it in, and puts the old files back if it fails to
+  load. It refuses while the screen is locked or a password prompt is open. `kw shell
+  undo` takes back the last apply; `kw shell help` lists the rest.
 - `kw update` runs an interactive Arch/AUR upgrade. `kw packages` checks the rebuild
   lists; `kw packages sync` regenerates them and shows the changes for review.
 - `kw backup` starts the existing Restic backup. `kw restore` lists cloud snapshots;
