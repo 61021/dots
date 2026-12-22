@@ -88,7 +88,7 @@ PanelWindow {
                     Column {
                         id: col
                         required property var modelData
-                        width: 236 * win.k
+                        width: 270 * win.k
                         spacing: 22 * win.k
                         Repeater {
                             model: col.modelData.groups
@@ -108,38 +108,51 @@ PanelWindow {
                                     Item {
                                         id: bind
                                         required property var modelData
+                                        // A second way in goes on its own line, so the label keeps its room.
+                                        readonly property var combos: {
+                                            const at = modelData.keys.indexOf("or");
+                                            return at < 0 ? [modelData.keys] : [modelData.keys.slice(0, at), modelData.keys.slice(at + 1)];
+                                        }
                                         width: group.width
-                                        height: 30 * win.k
+                                        height: (30 + (combos.length - 1) * 24) * win.k
                                         T {
                                             anchors.left: parent.left
                                             anchors.right: caps.left
                                             anchors.rightMargin: 14 * win.k
-                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 30 * win.k
+                                            verticalAlignment: Text.AlignVCenter
                                             font.pixelSize: 13 * win.k
                                             text: bind.modelData.desc
                                         }
-                                        Row {
+                                        Column {
                                             id: caps
                                             anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            spacing: 3 * win.k
+                                            y: 5 * win.k
+                                            spacing: 4 * win.k
                                             Repeater {
-                                                model: bind.modelData.keys
-                                                Rectangle {
-                                                    required property string modelData
-                                                    readonly property bool sep: modelData === "or"
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: cap.implicitWidth + (sep ? 6 : 12) * win.k
-                                                    height: 20 * win.k
-                                                    radius: 5 * win.k
-                                                    color: sep ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
-                                                    T {
-                                                        id: cap
-                                                        anchors.centerIn: parent
-                                                        text: parent.modelData
-                                                        font.pixelSize: 11 * win.k
-                                                        font.styleName: parent.sep ? "Regular" : "Medium"
-                                                        color: parent.sep ? Theme.fg1 : Theme.fg0
+                                                model: bind.combos
+                                                Row {
+                                                    id: combo
+                                                    required property var modelData
+                                                    anchors.right: parent.right
+                                                    spacing: 3 * win.k
+                                                    Repeater {
+                                                        model: combo.modelData
+                                                        Rectangle {
+                                                            required property string modelData
+                                                            width: cap.implicitWidth + 12 * win.k
+                                                            height: 20 * win.k
+                                                            radius: 5 * win.k
+                                                            color: Qt.rgba(1, 1, 1, 0.08)
+                                                            T {
+                                                                id: cap
+                                                                anchors.centerIn: parent
+                                                                text: parent.modelData
+                                                                font.pixelSize: 11 * win.k
+                                                                font.styleName: "Medium"
+                                                                color: Theme.fg0
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }

@@ -37,14 +37,15 @@ LABELS = {
     "Move window to scratchpad": "Move to scratchpad",
     "Screenshot a region to file": "Region to file",
     "Screenshot a region to clipboard": "Region to clipboard",
+    "Force close a frozen window": "Force close window",
     "Drag to move window": "Move with the mouse",
     "Drag to resize window": "Resize with the mouse",
 }
 COLUMNS = [
-    ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Quick settings", "Wi-Fi menu", "Bluetooth menu",
+    ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Quick settings", "Settings", "Wi-Fi menu", "Bluetooth menu",
               "Calendar and notifications",
-              "Clipboard history", "Pick wallpaper", "Pick a color", "Show keybinds"]),
-    ("Windows", ["Close window", "Maximize window", "Float or tile window", "Swap with master",
+              "Clipboard history", "Pick wallpaper", "Pick a color", "Dictate (hold)", "Game overlay", "Show keybinds"]),
+    ("Windows", ["Close window", "Force close window", "Maximize window", "Fullscreen window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",
                  "Move with the mouse", "Resize with the mouse"]),
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
