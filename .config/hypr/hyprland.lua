@@ -129,8 +129,7 @@ end
 hl.config({
     general = {
         gaps_in     = 9,
-        -- the scrolling layout adds gaps_in at the sides, so 9 + 9 lines windows up with the bar
-        gaps_out    = { top = 18, right = 9, bottom = 18, left = 9 },
+        gaps_out    = 18,
         border_size = 1,
         col = {
             active_border   = colors.active_border,
@@ -138,7 +137,7 @@ hl.config({
         },
         resize_on_border = true,
         allow_tearing    = false,
-        layout           = "scrolling",
+        layout           = "master",
         snap = { enabled = true },
     },
 
@@ -171,13 +170,8 @@ hl.config({
 
     animations = { enabled = true },
 
-    -- Columns on a sideways strip, niri style: a new window never shrinks the others.
-    scrolling = {
-        column_width             = 0.5,
-        fullscreen_on_one_column = true,
-        focus_fit_method         = 1, -- scroll only as far as needed
-        wrap_focus               = false, -- Super+Shift+scroll stops at the ends
-        explicit_column_widths   = "0.3333333, 0.5, 0.6666667, 0.8002813, 1.0", -- Super+R steps through these; see wide-columns for the digits
+    master = {
+        new_status = "slave",
     },
 
     misc = {
@@ -247,8 +241,7 @@ hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = 
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.2, bezier = "md3_decel" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.2, bezier = "layerOut" })
 hl.curve("snapFlat", { type = "spring", mass = 1, stiffness = 440, damping = 42 })
--- A full slide drags the strip's off-screen windows across the next workspace, so fade with a nudge
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 1.8, bezier = "md3_decel", style = "slidefade 6%" })
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 2,   spring = "snapFlat", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2,   spring = "snapFlat", style = "slidevert" })
 
 
@@ -275,47 +268,7 @@ hl.config({
 })
 
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
--- One swipe is one step: three fingers move one window along the strip, landing where
--- Super+arrows would, four fingers one workspace. The built-in actions follow the fingers, but
--- scroll_move lands by speed (skips windows, springs back) and workspace drags the strip's
--- off-screen windows into view.
-local SWIPE_STEP = 60 -- finger travel in px before it moves
-local function swipeStep(fingers, step)
-    local travel, done = 0, false
-    hl.gesture({
-        fingers = fingers,
-        direction = "horizontal",
-        action = {
-            start = function() travel, done = 0, false end,
-            update = function(e)
-                travel = travel + e.delta.x
-                if done or math.abs(travel) < SWIPE_STEP then return end
-                done = true
-                step(travel < 0)
-            end,
-        },
-    })
-end
-swipeStep(3, function(right)
-    local w = hl.get_active_window()
-    if w and not w.floating then
-        hl.dispatch(hl.dsp.layout(right and "focus r" or "focus l"))
-    else
-        hl.dispatch(hl.dsp.focus({ direction = right and "right" or "left" }))
-    end
-end)
-swipeStep(4, function(right)
-    local ws = hl.get_active_workspace()
-    -- one empty workspace at the end is enough
-    if right and ws and ws.is_empty then
-        local last = true
-        for _, o in ipairs(hl.get_workspaces()) do
-            if o.id and o.id > ws.id then last = false end
-        end
-        if last then return end
-    end
-    hl.dispatch(hl.dsp.focus({ workspace = right and "r+1" or "r-1" }))
-end)
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/

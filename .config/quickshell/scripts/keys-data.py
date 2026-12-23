@@ -30,8 +30,6 @@ FAMILIES = [
     (r"Move window (left|down|up|right)", "Move window", "Arrows"),
     (r"Make window (narrower|taller|shorter|wider)", "Resize window", "Arrows"),
     (r"(Next|Previous) workspace", "Next or previous", "Scroll"),
-    (r"Scroll to (next|previous) column", "Scroll the columns", "Scroll"),
-    (r"Stack or unstack (left|right)", "Stack or unstack", ", ."),
 ]
 LABELS = {
     "Open terminal": "Terminal",
@@ -45,8 +43,7 @@ COLUMNS = [
     ("Open", ["App launcher", "Terminal", "File manager", "Claude", "Quick settings", "Settings", "Wi-Fi menu", "Bluetooth menu",
               "Calendar and notifications",
               "Clipboard history", "Pick wallpaper", "Pick a color", "Dictate (hold)", "Game overlay", "Show keybinds"]),
-    ("Windows", ["Close window", "Force close window", "Maximize window", "Fullscreen window", "Float or tile window",
-                 "Next column width", "Center column", "Stack or unstack", "Scroll the columns",
+    ("Windows", ["Close window", "Force close window", "Maximize window", "Fullscreen window", "Float or tile window", "Swap with master",
                  "Next window", "Previous window", "Focus a neighbour", "Move window", "Resize window",
                  "Move with the mouse", "Resize with the mouse"]),
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",

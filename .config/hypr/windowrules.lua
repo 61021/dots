@@ -51,15 +51,6 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Half a column is too narrow for these on the 14" panel. Same width for both, so whichever
--- has focus fills 80% and the other shows in the rest. Widths must be whole pixels of the
--- 1422px strip (0.8 is not), or the width flickers by 1px in a swipe.
-hl.window_rule({
-    name  = "wide-columns",
-    match = { class = "^(firefox|com\\.anthropic\\.Claude)$" },
-    scrolling_width = 1138 / 1422,
-})
-
 -- ── Floating helpers ─────────────────────────────────────────
 hl.window_rule({ name = "float-pavucontrol", match = { class = "^(pavucontrol)$" },          float = true })
 hl.window_rule({ name = "float-blueman",     match = { class = "^(blueman-manager)$" },      float = true })

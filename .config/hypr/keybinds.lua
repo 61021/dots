@@ -102,36 +102,12 @@ hl.bind(mainMod .. " + SHIFT + F", function()
     hl.dispatch(hl.dsp.window.fullscreen_state({ internal = w.fullscreen == 2 and 0 or 2, client = 0 }))
 end, { description = "Fullscreen window" })
 hl.bind(mainMod .. " + G", hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile window" })
-
--- Columns of the scrolling layout
-hl.bind(mainMod .. " + R",      hl.dsp.layout("colresize +conf"), { description = "Next column width" })
-hl.bind(mainMod .. " + M",      hl.dsp.layout("center"), { description = "Center column" })
-hl.bind(mainMod .. " + comma",  hl.dsp.layout("consume_or_expel prev"), { description = "Stack or unstack left" })
-hl.bind(mainMod .. " + period", hl.dsp.layout("consume_or_expel next"), { description = "Stack or unstack right" })
-hl.bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.layout("focus r"), { description = "Scroll to next column" })
-hl.bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.layout("focus l"), { description = "Scroll to previous column" })
+hl.bind(mainMod .. " + M", hl.dsp.layout("swapwithmaster"), { description = "Swap with master" })
 
 -- Focus / move / resize with the arrows (Super+L is the lock, as on Windows)
--- A plain sideways move would stack the window into the next column, so left and right swap
--- whole columns; past the last column it is a plain move, which goes to the next screen.
-local function moveSideways(dir)
-    local w = hl.get_active_window()
-    if not w then return end
-    if not w.floating then
-        for _, o in ipairs(hl.get_windows({ workspace = w.workspace, floating = false, mapped = true })) do
-            if (dir == "left" and o.at.x < w.at.x) or (dir == "right" and o.at.x > w.at.x) then
-                hl.dispatch(hl.dsp.layout("swapcol " .. dir:sub(1, 1)))
-                return
-            end
-        end
-    end
-    hl.dispatch(hl.dsp.window.move({ direction = dir }))
-end
 for _, dir in ipairs({ "left", "down", "up", "right" }) do
-    local move = hl.dsp.window.move({ direction = dir })
-    if dir == "left" or dir == "right" then move = function() moveSideways(dir) end end
     hl.bind(mainMod .. " + " .. dir,           hl.dsp.focus({ direction = dir }), { description = "Focus " .. dir })
-    hl.bind(mainMod .. " + SHIFT + " .. dir,   move, { description = "Move window " .. dir })
+    hl.bind(mainMod .. " + SHIFT + " .. dir,   hl.dsp.window.move({ direction = dir }), { description = "Move window " .. dir })
 end
 hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true, description = "Make window narrower" })
 hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true, description = "Make window taller" })
