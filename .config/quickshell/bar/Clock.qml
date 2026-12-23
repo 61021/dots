@@ -29,8 +29,9 @@ Btn {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 10
+        spacing: 8
         T {
+            id: now
             text: root.time
             color: Theme.fgHi
             font.styleName: "SemiBold"
@@ -39,9 +40,11 @@ Btn {
         }
         T {
             text: Qt.locale("en_GB").toString(clock.date, "ddd d MMM")
+            anchors.baseline: now.baseline
             color: Theme.fg1
+            font.pixelSize: 11
             font.styleName: "Medium"
-            font.letterSpacing: 0.6
+            font.letterSpacing: 0.4
         }
         // Only while banners are paused; the switch is in the menu this opens.
         Icon {
