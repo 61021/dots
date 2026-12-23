@@ -35,8 +35,6 @@ LABELS = {
     "Open terminal": "Terminal",
     "Claude (Copilot key)": "Claude",
     "Move window to scratchpad": "Move to scratchpad",
-    "Screenshot a region to file": "Region to file",
-    "Screenshot a region to clipboard": "Region to clipboard",
     "Force close a frozen window": "Force close window",
     "Drag to move window": "Move with the mouse",
     "Drag to resize window": "Resize with the mouse",
@@ -50,7 +48,7 @@ COLUMNS = [
                  "Move with the mouse", "Resize with the mouse"]),
     ("Workspaces", ["Go to workspace", "Move window there", "Next or previous",
                     "Show or hide scratchpad", "Move to scratchpad"]),
-    ("Screen", ["Display mode", "Screenshot the screen", "Screenshot a window", "Region to file", "Region to clipboard",
+    ("Screen", ["Display mode", "Screenshot", "Quick screenshot", "Screenshot the screen",
                 "Lock screen", "Touchpad on or off", "Next power profile", "Next keyboard color", "Game mode", "TV mode on or off", "Away mode on or off", "Reload Hyprland config"]),
 ]
 

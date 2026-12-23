@@ -1,47 +1,53 @@
 #!/usr/bin/env bash
-# kw-shot region|window|output clip|file: screenshot with the screen frozen while selecting.
-# Not hyprshot --freeze: it drops the frozen layer while grim is still capturing, so live pixels get in.
+# kw-shot: screenshots, saved to ~/stuff/screenshots and the clipboard. No notification, the shutter sound is the feedback.
+#   kw-shot edit            pick a window or region, draw on it, save (the shell's overlay, ~/.config/quickshell/shot)
+#   kw-shot quick           the same picker, saved the moment something is picked
+#   kw-shot screen          the focused screen at once, without the shell
+#   kw-shot still|save|drop the shell's side of it
 set -euo pipefail
+run=${XDG_RUNTIME_DIR:?}/kw-shot
 
-mode=${1:?region|window|output} dest=${2:?clip|file}
-pgrep -x slurp >/dev/null && exit 0
+save() { # save SOURCE [WxH+X+Y]: to a PNG in the folder and the clipboard
+  local out n=1 base
+  mkdir -p ~/stuff/screenshots
+  base=~/stuff/screenshots/$(date +%F-%H%M%S) out=$base.png
+  while [[ -e $out ]]; do out=$base-$((n++)).png; done
+  if [[ $1 == *.png ]]; then mv -- "$1" "$out"
+  else magick "$1" ${2:+-crop "$2" +repage} -define png:compression-level=3 "$out"; fi
+  wl-copy --type image/png <"$out"
+  ~/.local/bin/kw-sound camera-shutter >/dev/null 2>&1 &
+}
+drop() { for f; do if [[ $f == "$run"/*.ppm ]]; then rm -f -- "$f"; fi; done; }
 
-boxes=
-if [[ $mode == window ]]; then
-  # visible windows, clipped to their monitor
-  boxes=$(jq -rn --argjson m "$(hyprctl -j monitors)" --argjson c "$(hyprctl -j clients)" '
-    $c[] | . as $w | $m[]
-    | select(.id == $w.monitor and (.activeWorkspace.id == $w.workspace.id or .specialWorkspace.id == $w.workspace.id))
-    | (if .transform % 2 == 0 then [.width, .height] else [.height, .width] end) as $px
-    | [.x, .y, .x + ($px[0] / .scale | round), .y + ($px[1] / .scale | round)] as $b
-    | ([$w.at[0], $b[0]] | max) as $x | ([$w.at[1], $b[1]] | max) as $y
-    | (([$w.at[0] + $w.size[0], $b[2]] | min) - $x) as $wd | (([$w.at[1] + $w.size[1], $b[3]] | min) - $y) as $ht
-    | select($wd > 0 and $ht > 0) | "\($x),\($y) \($wd)x\($ht)"')
-fi
-
-hyprpicker -r -z >/dev/null 2>&1 &
-freeze=$!
-trap 'kill "$freeze" 2>/dev/null || true' EXIT
-for _ in {1..40}; do
-  hyprctl layers | grep -q 'namespace: hyprpicker' && break
-  sleep 0.02
-done
-
-case $mode in
-  region) box=$(slurp -d) || exit 0 ;;
-  window) box=$(slurp -r <<<"$boxes") || exit 0 ;;
-  output) box=$(slurp -or) || exit 0 ;;
-  *) echo "kw-shot: unknown mode $mode" >&2; exit 2 ;;
+case ${1:-} in
+  edit | quick) exec qs ipc call kw shot "$1" ;;
+  screen)
+    mkdir -p "$run"
+    shot=$run/$(date +%s%N).png
+    grim -o "$(hyprctl -j activeworkspace | jq -r .monitor)" -l 3 "$shot"
+    save "$shot"
+    ;;
+  still)
+    mkdir -p "$run"
+    # a shell reload mid-shot leaves its still behind
+    find "$run" -name "*.ppm" -mmin +5 -delete
+    shot=$run/$(date +%s%N).ppm
+    grim -o "$2" -t ppm "$shot" & grab=$!
+    { read -r mon; read -r wins; read -r at; } < <(hyprctl -j monitors | jq -c .; hyprctl -j clients | jq -c .; hyprctl -j cursorpos | jq -c .)
+    wait "$grab"
+    # Windows showing on that screen, topmost first, clipped to it and in its own coordinates.
+    jq -cn --arg name "$2" --arg picture "$shot" --argjson m "$mon" --argjson c "$wins" --argjson at "$at" '
+      ($m[] | select(.name == $name)) as $s
+      | (if $s.transform % 2 == 0 then [$s.width, $s.height] else [$s.height, $s.width] end | map(. / $s.scale)) as [$sw, $sh]
+      | { picture: $picture, pointer: { x: ($at.x - $s.x), y: ($at.y - $s.y) },
+          windows: [$c[] | select(.mapped and (.hidden | not) and .monitor == $s.id
+              and (.pinned or .workspace.id == $s.activeWorkspace.id or ($s.specialWorkspace.id != 0 and .workspace.id == $s.specialWorkspace.id)))
+            | { rank: (if .workspace.id == $s.specialWorkspace.id then 0 elif .floating then 1 elif .fullscreen > 0 then 2 else 3 end), age: .focusHistoryID,
+                l: ([.at[0] - $s.x, 0] | max), t: ([.at[1] - $s.y, 0] | max),
+                r: ([.at[0] - $s.x + .size[0], $sw] | min), b: ([.at[1] - $s.y + .size[1], $sh] | min) }
+            | select(.r > .l and .b > .t)] | sort_by(.rank, .age) | map({ x: .l, y: .t, w: (.r - .l), h: (.b - .t) }) }'
+    ;;
+  save) save "$2" "${3:-}"; drop "$2" "${4:-}" ;;
+  drop) drop "$2" ;;
+  *) sed -n '2,6s/^# //p' "$0"; exit 2 ;;
 esac
-
-if [[ $dest == file ]]; then
-  out=~/stuff/screenshots/$(date +%F-%H%M%S)_hyprshot.png
-  mkdir -p "${out%/*}"
-else
-  out=$(mktemp --suffix=.png)
-  trap 'kill "$freeze" 2>/dev/null || true; rm -f "$out"' EXIT
-fi
-grim -g "$box" "$out"
-kill "$freeze" 2>/dev/null || true
-wl-copy --type image/png <"$out"
-~/.local/bin/kw-sound camera-shutter >/dev/null 2>&1 &

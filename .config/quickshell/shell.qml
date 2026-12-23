@@ -13,6 +13,7 @@ import qs.notify
 import qs.osk
 import qs.pad
 import qs.services
+import qs.shot
 
 ShellRoot {
     Variants {
@@ -27,6 +28,9 @@ ShellRoot {
     PadMenu {}
     Lock {
         id: lockScreen
+    }
+    Shot {
+        id: shotWindow
     }
     Hooks {}
 
@@ -45,6 +49,9 @@ ShellRoot {
         function unlock(): void { lockScreen.padUnlock(); }
         function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
         function set(name: string, value: string): void { Vars.set(name, value); }
+        // kw shot edit|quick|close: pick on a still of the screen, with or without the markup step.
+        function shot(mode: string): void { if (mode === "close") shotWindow.close(); else shotWindow.open(mode === "quick"); }
+        function shotState(): string { return shotWindow.state(); }
         function refresh(name: string): void { Sys.refresh(name); }
         // kw dnd on|off|toggle|get: banners paused or not; prints the state.
         function dnd(action: string): string {
@@ -63,5 +70,7 @@ ShellRoot {
     GlobalShortcut { appid: "kw"; name: "wifi"; description: "Wi-Fi menu"; onPressed: Ui.toggleView("wifi") }
     GlobalShortcut { appid: "kw"; name: "bluetooth"; description: "Bluetooth menu"; onPressed: Ui.toggleView("bt") }
     GlobalShortcut { appid: "kw"; name: "launcher"; description: "App launcher"; onPressed: Ui.toggle("run") }
+    GlobalShortcut { appid: "kw"; name: "shot"; description: "Screenshot"; onPressed: shotWindow.open(false) }
+    GlobalShortcut { appid: "kw"; name: "shotquick"; description: "Quick screenshot"; onPressed: shotWindow.open(true) }
     GlobalShortcut { appid: "kw"; name: "keys"; description: "Show keybinds"; onPressed: Ui.toggle("keys") }
 }
