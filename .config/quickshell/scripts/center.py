@@ -185,7 +185,7 @@ def action(args):
         case ['shot', 'region' | 'window' | 'output' as mode]:
             time.sleep(.3)
             shot = str(HOME / '.local/bin/kw-shot')
-            os.execl(shot, shot, mode, 'file', '--toast')
+            os.execl(shot, shot, mode, 'file')
         case ['mode', name, mode] if re.fullmatch(r'[\w-]+', name):
             display = next(item for item in monitors() if item['name'] == name and not item.get('disabled'))
             if mode in ('hdr', 'srgb') and not name.startswith('eDP'):

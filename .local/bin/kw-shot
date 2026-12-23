@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# kw-shot region|window|output clip|file [--toast]: screenshot with the screen frozen while selecting.
+# kw-shot region|window|output clip|file: screenshot with the screen frozen while selecting.
 # Not hyprshot --freeze: it drops the frozen layer while grim is still capturing, so live pixels get in.
 set -euo pipefail
 
-mode=${1:?region|window|output} dest=${2:?clip|file} toast=${3:-}
+mode=${1:?region|window|output} dest=${2:?clip|file}
 pgrep -x slurp >/dev/null && exit 0
 
 boxes=
@@ -45,6 +45,3 @@ grim -g "$box" "$out"
 kill "$freeze" 2>/dev/null || true
 wl-copy --type image/png <"$out"
 ~/.local/bin/kw-sound camera-shutter >/dev/null 2>&1 &
-if [[ $toast == --toast ]]; then
-  notify-send "Screenshot saved" "Image saved in <i>$out</i> and copied to the clipboard." -t 5000 -i "$out" -a Hyprshot
-fi
