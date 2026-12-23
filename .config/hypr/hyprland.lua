@@ -176,7 +176,7 @@ hl.config({
         column_width             = 0.5,
         fullscreen_on_one_column = true,
         focus_fit_method         = 1, -- scroll only as far as needed
-        explicit_column_widths   = "0.3333333, 0.5, 0.6666667, 1.0", -- Super+R steps through these; see wide-columns for the digits
+        explicit_column_widths   = "0.3333333, 0.5, 0.6666667, 0.8002813, 1.0", -- Super+R steps through these; see wide-columns for the digits
     },
 
     misc = {
