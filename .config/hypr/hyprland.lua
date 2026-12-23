@@ -129,7 +129,8 @@ end
 hl.config({
     general = {
         gaps_in     = 9,
-        gaps_out    = 18,
+        -- the scrolling layout adds gaps_in at the sides, so 9 + 9 lines windows up with the bar
+        gaps_out    = { top = 18, right = 9, bottom = 18, left = 9 },
         border_size = 1,
         col = {
             active_border   = colors.active_border,
