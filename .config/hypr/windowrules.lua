@@ -51,6 +51,13 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Half a column is too narrow for these on the 14" panel
+hl.window_rule({
+    name  = "wide-columns",
+    match = { class = "^(firefox|com\\.anthropic\\.Claude)$" },
+    scrolling_width = 0.667,
+})
+
 -- ── Floating helpers ─────────────────────────────────────────
 hl.window_rule({ name = "float-pavucontrol", match = { class = "^(pavucontrol)$" },          float = true })
 hl.window_rule({ name = "float-blueman",     match = { class = "^(blueman-manager)$" },      float = true })
