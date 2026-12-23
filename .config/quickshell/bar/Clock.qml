@@ -21,7 +21,6 @@ Btn {
     implicitWidth: stack.implicitWidth + 24
     implicitHeight: 38
     radius: 9
-    lit: Ui.popup === "dm"
     tip: !Notifs.paused ? "" : Notifs.deadline > 0 || Notifs.deadline === -2 ? "Notifications paused " + Center.dnd.toLowerCase() : "Notifications paused"
     pressTint: Qt.rgba(1, 1, 1, 0.13)
     onClicked: Ui.toggle("dm")

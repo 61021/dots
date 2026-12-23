@@ -7,7 +7,7 @@ Shape {
     id: root
 
     property real rise: 8
-    property real shoulder: 44
+    property real shoulder: 20
 
     height: rise + 4   // laps over the card so no seam shows
     preferredRendererType: Shape.CurveRenderer

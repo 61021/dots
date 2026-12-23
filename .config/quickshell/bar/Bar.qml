@@ -126,7 +126,7 @@ PanelWindow {
 
     Crest {
         anchors.horizontalCenter: parent.horizontalCenter
-        width: clock.width + 2 * shoulder
+        width: Ui.crestW + 2 * shoulder
     }
 
     // The strip above the chip, so a click with the pointer thrown to the top edge still lands.
@@ -142,5 +142,7 @@ PanelWindow {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
         y: 3
+        onWidthChanged: Ui.crestW = width + 92
+        Component.onCompleted: Ui.crestW = width + 92
     }
 }
