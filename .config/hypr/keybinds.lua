@@ -176,17 +176,18 @@ hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"), { 
 hl.bind(mainMod .. " + CTRL + S",   hl.dsp.window.move({ workspace = "special:magic" }), { description = "Move window to scratchpad" })
 
 -- Screen. Super+Shift+S is Windows' snip shortcut, which the F6 key also sends.
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.local/bin/kw-shot region clip"), { description = "Screenshot a region to clipboard" })
--- kw-shot freezes the screen while selecting; no toast on any of these, the shutter sound is the feedback
-hl.bind("CTRL + F12",    hl.dsp.exec_cmd("~/.local/bin/kw-shot region file"), { description = "Screenshot a region to file" })
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.global("kw:shot"), { description = "Screenshot" })
+-- Pick a window or region on a frozen screen and draw on it (the shell, ~/.config/quickshell/shot). Quick skips the drawing.
+-- Every shot goes to the clipboard and ~/stuff/screenshots; no toast, the shutter sound is the feedback.
+hl.bind("CTRL + F12",    hl.dsp.global("kw:shotquick"), { description = "Quick screenshot" })
 -- The G14 has no Print key. Its snip key (Fn+F6) sends Super+Shift+S, so modifiers on it pick
--- the other shots: Ctrl+Fn+F6 region to file, Alt+Fn+F6 the screen, Ctrl+Alt+Fn+F6 a window.
+-- the other shots: Ctrl+Fn+F6 quick, Alt+Fn+F6 the screen, Ctrl+Alt+Fn+F6 quick as well.
 -- Print and Shift+Print below stay for external keyboards.
-hl.bind("CTRL + SUPER + SHIFT + S",       hl.dsp.exec_cmd("~/.local/bin/kw-shot region file"), { description = "Screenshot a region to file" })
-hl.bind("ALT + SUPER + SHIFT + S",        hl.dsp.exec_cmd("~/.local/bin/kw-shot output file"), { description = "Screenshot the screen" })
-hl.bind("CTRL + ALT + SUPER + SHIFT + S", hl.dsp.exec_cmd("~/.local/bin/kw-shot window file"), { description = "Screenshot a window" })
-hl.bind("Print",         hl.dsp.exec_cmd("~/.local/bin/kw-shot output file"), { description = "Screenshot the screen" })
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.local/bin/kw-shot window file"), { description = "Screenshot a window" })
+hl.bind("CTRL + SUPER + SHIFT + S",       hl.dsp.global("kw:shotquick"), { description = "Quick screenshot" })
+hl.bind("ALT + SUPER + SHIFT + S",        hl.dsp.exec_cmd("~/.local/bin/kw-shot screen"), { description = "Screenshot the screen" })
+hl.bind("CTRL + ALT + SUPER + SHIFT + S", hl.dsp.global("kw:shotquick"), { description = "Quick screenshot" })
+hl.bind("Print",         hl.dsp.exec_cmd("~/.local/bin/kw-shot screen"), { description = "Screenshot the screen" })
+hl.bind("SHIFT + Print", hl.dsp.global("kw:shotquick"), { description = "Quick screenshot" })
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.local/bin/kw-lock"), { description = "Lock screen" })
 -- The Sleep key (Fn+F11 on the G14) locks: logind ignores it (/etc/systemd/logind.conf.d/20-sleep-key.conf),
 -- so a stray press never suspends the laptop.

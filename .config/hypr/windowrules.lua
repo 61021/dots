@@ -107,12 +107,11 @@ hl.window_rule({
     no_blur = true,
 })
 
--- ── Screenshot overlays (slurp, hyprpicker) ──────────────────
--- grim fires the instant slurp exits; an animated close leaves the
--- sliding overlay baked into the PNG as a gray band.
+-- ── Screenshot overlay (the shell's) and hyprpicker ──────────
+-- The overlay is a still of the screen: any slide or fade of it would show.
 hl.layer_rule({
     name    = "screenshot-overlays",
-    match   = { namespace = "^(selection|hyprpicker)$" },
+    match   = { namespace = "^(kw-shot|hyprpicker)$" },
     no_anim = true,
 })
 
