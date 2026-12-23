@@ -241,7 +241,7 @@ hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = 
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.2, bezier = "md3_decel" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.2, bezier = "layerOut" })
 hl.curve("snapFlat", { type = "spring", mass = 1, stiffness = 440, damping = 42 })
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 2,   spring = "snapFlat", style = "slide" })
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 1.6, bezier = "md3_decel", style = "slide" }) -- 160ms; the spring took too long to settle
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2,   spring = "snapFlat", style = "slidevert" })
 
 
