@@ -215,15 +215,16 @@ hl.curve("easeInOutCirc", { type = "bezier", points = { {0.85, 0},   {0.15, 1}  
 hl.curve("easeOutCirc",   { type = "bezier", points = { {0, 0.55},   {0.45, 1}    } })
 hl.curve("easeOutExpo",   { type = "bezier", points = { {0.16, 1},   {0.3, 1}     } })
 
--- Windows spring open and into place (about 200ms, a hint of overshoot). Springs time
--- themselves from stiffness and damping. 110ms from 97% read as no animation at all.
-hl.curve("snap",     { type = "spring", mass = 1, stiffness = 700, damping = 38 })
+-- Apple-style springs for the liquid glass theme: response 0.3s, damping ratio 0.85 for
+-- windows, 1.0 (no overshoot) for workspaces. Springs time themselves and ignore speed.
+-- 110ms from 97% read as no animation at all.
+hl.curve("snap",     { type = "spring", mass = 1, stiffness = 440, damping = 36 })
 hl.curve("closeOut", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
-hl.animation({ leaf = "windows",          enabled = true, speed = 2,   spring = "snap",     style = "popin 85%" })
-hl.animation({ leaf = "windowsIn",        enabled = true, speed = 2,   spring = "snap",     style = "popin 85%" })
-hl.animation({ leaf = "windowsOut",       enabled = true, speed = 1.5, bezier = "closeOut", style = "popin 88%" })
+hl.animation({ leaf = "windows",          enabled = true, speed = 2,   spring = "snap",     style = "popin 90%" })
+hl.animation({ leaf = "windowsIn",        enabled = true, speed = 2,   spring = "snap",     style = "popin 90%" })
+hl.animation({ leaf = "windowsOut",       enabled = true, speed = 1.5, bezier = "closeOut", style = "popin 94%" })
 hl.animation({ leaf = "windowsMove",      enabled = true, speed = 2,   spring = "snap" })
-hl.animation({ leaf = "fadeIn",           enabled = true, speed = 1.3, bezier = "md3_decel" })
+hl.animation({ leaf = "fadeIn",           enabled = true, speed = 1.8, bezier = "md3_decel" })
 hl.animation({ leaf = "fadeOut",          enabled = true, speed = 1.5, bezier = "closeOut" })
 hl.animation({ leaf = "border",           enabled = true, speed = 5,  bezier = "default" })
 hl.animation({ leaf = "fade",             enabled = true, speed = 1.1, bezier = "md3_decel" })
@@ -239,10 +240,9 @@ hl.animation({ leaf = "layers",           enabled = true, speed = 1.2, bezier = 
 hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = "layerOut",  style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.2, bezier = "md3_decel" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.2, bezier = "layerOut" })
--- Same stiffness as "snap", more damping: its overshoot on a full-screen slide is about 55px.
-hl.curve("snapFlat", { type = "spring", mass = 1, stiffness = 700, damping = 48 })
+hl.curve("snapFlat", { type = "spring", mass = 1, stiffness = 440, damping = 42 })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 2,   spring = "snapFlat", style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.1,   bezier = "md3_decel",   style = "slidevert" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2,   spring = "snapFlat", style = "slidevert" })
 
 
 ---------------
