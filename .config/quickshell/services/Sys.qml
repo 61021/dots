@@ -10,18 +10,7 @@ import qs
 Singleton {
     id: root
 
-    // Quick settings takes a still of the screen for its glass, which Hyprland reports as a share too.
-    // While that one starts or ends the answer holds, so the bar's chip never blinks for it.
-    property bool screenShared: false
-    readonly property bool peeking: Ui.popup === "qs"
-    onPeekingChanged: peekSettle.restart()
-    function judgeShare(): void { if (!peekSettle.running) screenShared = privacy.screen > (peeking ? 1 : 0); }
-    Timer {
-        id: peekSettle
-        interval: 500
-        onTriggered: root.judgeShare()
-    }
-    property var privacy: ({ screen: 0, cam: false, cam_app: "" })
+    property var privacy: ({ screen: false, cam: false, cam_app: "" })
     property var drives: []   // [{disk, name, sub, mount}]
     property string warp: "disconnected"   // connected | connecting | disconnecting | disconnected
     property var phone: ({ connected: false, synced: false, syncing: false, files: 0, name: "Phone", battery: -1, charging: false })   // `phone listen`: Syncthing or KDE Connect
@@ -37,7 +26,7 @@ Singleton {
 
     Listener {
         command: [Theme.script("privacy-listen.py")]
-        onLine: text => { try { root.privacy = JSON.parse(text); root.judgeShare(); } catch (e) {} }
+        onLine: text => { try { root.privacy = JSON.parse(text); } catch (e) {} }
     }
     Listener {
         command: [Theme.script("drives-listen.py")]

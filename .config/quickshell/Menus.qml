@@ -42,34 +42,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // One still of the screen, taken as Quick settings opens, for its glass to look through.
-    // Drawn through a one-pixel hole: a view nothing draws never gets its picture.
-    Item {
-        width: 1
-        height: 1
-        clip: true
-        ScreencopyView {
-            id: shot
-            width: win.screen?.width ?? 0
-            height: win.screen?.height ?? 0
-            captureSource: win.mapped && (Ui.popup === "qs" || qs.visible) ? win.screen : null
-            live: false
-        }
-    }
-    // Quick settings opens without its still rather than not at all.
-    Timer {
-        id: late
-        interval: 120
-        running: win.mapped && Ui.popup === "qs" && !shot.hasContent
-    }
-    property bool shotDue: Ui.popup === "qs" && (shot.hasContent || !late.running)
-    Backdrop {
-        id: behind
-        width: shot.width
-        height: shot.height
-        source: shot
-    }
-
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -96,9 +68,7 @@ PanelWindow {
             anchors.rightMargin: 18
             y: 6
             room: win.height - 6
-            at: Qt.point(x, y + win.screen.height - win.height)
-            backdrop: behind
-            shown: Ui.popup === "qs" && win.backingWindowVisible && win.shotDue
+            shown: Ui.popup === "qs" && win.backingWindowVisible
         }
         DateMenu {
             id: dm

@@ -32,7 +32,7 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: 14
         visible: root.ghosted
         color: Qt.rgba(1, 1, 1, 0.03)
         border.width: 1

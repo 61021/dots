@@ -45,7 +45,7 @@ ShellRoot {
         function unlock(): void { lockScreen.padUnlock(); }
         function state(): string { return (Ui.popup || "closed") + (Ui.view !== "" ? " " + Ui.view : ""); }
         function set(name: string, value: string): void { Vars.set(name, value); }
-        function refresh(name: string): void { if (name === "wall") Wall.refresh(); else Sys.refresh(name); }
+        function refresh(name: string): void { Sys.refresh(name); }
         // kw dnd on|off|toggle|get: banners paused or not; prints the state.
         function dnd(action: string): string {
             if (action === "on" || action === "off") Notifs.setPaused(action === "on");

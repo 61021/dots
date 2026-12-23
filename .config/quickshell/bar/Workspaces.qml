@@ -49,10 +49,10 @@ Rectangle {
         return x;
     }
 
-    color: "transparent"
-    radius: 15
-    implicitHeight: pillH + 2
-    implicitWidth: 2 + listW + (next > 0 ? gap + 38 : 0)
+    color: Qt.rgba(1, 1, 1, 0.04)
+    radius: 11
+    implicitHeight: pillH + 6
+    implicitWidth: 6 + listW + (next > 0 ? gap + 38 : 0)
     Behavior on implicitWidth {
         enabled: settle.done
         NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -72,11 +72,11 @@ Rectangle {
     }
 
     Rectangle {
-        x: 1 + root.pillX(root.activeId)
-        y: 1
+        x: 3 + root.pillX(root.activeId)
+        y: 3
         width: root.activeId >= 0 ? root.pillW(root.activeId) : 38
         height: root.pillH
-        radius: 14
+        radius: 8
         visible: root.activeId >= 0
         color: Theme.alpha(Theme.accent, 0.14)
         border.color: Theme.alpha(Theme.accent, 0.25)
@@ -102,11 +102,11 @@ Rectangle {
             readonly property bool active: modelData === root.activeId
             readonly property bool urgent: w.urgent && !active
 
-            x: 1 + root.pillX(modelData)
-            y: 1
+            x: 3 + root.pillX(modelData)
+            y: 3
             width: root.pillW(modelData)
             height: root.pillH
-            radius: 14
+            radius: 8
             // Every pill sits on a faint fill; the active one has the highlight instead.
             base: urgent ? Theme.alpha(Theme.error, 0.16) : active ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
             border.color: urgent ? Theme.alpha(Theme.error, 0.35) : "transparent"
@@ -146,11 +146,11 @@ Rectangle {
     // GNOME's spare workspace: hidden while this monitor already sits on an empty one.
     Btn {
         id: plus
-        x: 1 + root.listW + root.gap
-        y: 1
+        x: 3 + root.listW + root.gap
+        y: 3
         width: 38
         height: root.pillH
-        radius: 14
+        radius: 8
         visible: opacity > 0
         opacity: root.next > 0 ? 1 : 0
         hoverTint: Qt.rgba(1, 1, 1, 0.08)

@@ -63,7 +63,6 @@ done
 
 # Apply
 awww img "$WALL" --transition-type wipe --transition-fps 60 --transition-duration 1
-"$HOME/.config/quickshell/scripts/kw" refresh wall || true   # the bar's glass looks through it
 
 echo "$WALL" > "$HOME/.cache/last-wallpaper"
 ln -sfn "$WALL" "$HOME/.cache/current-wallpaper"   # stable path for hyprlock
