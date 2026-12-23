@@ -9,12 +9,10 @@ import qs.services
 Btn {
     id: root
 
-    // The bar's right end: flat on the divider, rounded into the card's end.
-    implicitWidth: row.implicitWidth + 27
+    // The bar's right end, a pill.
+    implicitWidth: row.implicitWidth + 25
     implicitHeight: 30
     radius: 15
-    topLeftRadius: 0
-    bottomLeftRadius: 0
     lit: Ui.popup === "qs"
     wheelEnabled: true
     onClicked: Ui.toggle("qs")
@@ -26,16 +24,9 @@ Btn {
         return level === "charging" ? Theme.success : level === "critical" ? Theme.error : level === "low" ? Theme.warning : Theme.fg0;
     }
 
-    Rectangle {
-        width: 1
-        height: parent.height
-        color: Theme.edge
-    }
-
     Row {
         id: row
-        // 15 from the divider matches the tray's room on the other side; 12 to the card's end.
-        x: 15
+        x: 13
         anchors.verticalCenter: parent.verticalCenter
         spacing: 13
 
