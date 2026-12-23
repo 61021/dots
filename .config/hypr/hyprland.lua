@@ -239,7 +239,9 @@ hl.animation({ leaf = "layers",           enabled = true, speed = 1.2, bezier = 
 hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = "layerOut",  style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.2, bezier = "md3_decel" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.2, bezier = "layerOut" })
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 1.3, bezier = "easeOutExpo", style = "slide" })
+-- Same stiffness as "snap", more damping: its overshoot on a full-screen slide is about 55px.
+hl.curve("snapFlat", { type = "spring", mass = 1, stiffness = 700, damping = 48 })
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 2,   spring = "snapFlat", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.1,   bezier = "md3_decel",   style = "slidevert" })
 
 
