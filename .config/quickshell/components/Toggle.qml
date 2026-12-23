@@ -18,19 +18,14 @@ Dimmable {
     property string tip: ""
     readonly property bool open: menu !== "" && Ui.view === menu
 
-    // Its open menu (components/Drawer.qml) draws one ground under both, in these colours.
-    property real joined: 0
-    readonly property color solid: on ? Qt.rgba(accent.r * 0.1, accent.g * 0.1, accent.b * 0.1, 1) : Theme.bg1
-    readonly property color line: on ? Theme.alpha(accent, 0.35) : Qt.rgba(1, 1, 1, 0.16)
-
     signal clicked
     signal rightClicked
     signal held   // a long press: Quick settings starts editing its grid
 
-    dimmed: Ui.view !== "" && !open && joined === 0
+    dimmed: Ui.view !== "" && !open
     passRight: menu !== "" ? 37 : 0   // another menu's arrow switches straight to it
     implicitHeight: 52
-    scale: joined > 0 ? 1 : (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.988 : 1
+    scale: (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.988 : 1
     Behavior on scale {
         id: give
         NumberAnimation { duration: give.targetValue < 1 ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -38,7 +33,6 @@ Dimmable {
 
     Rectangle {
         anchors.fill: parent
-        visible: root.joined === 0
         radius: 14
         color: root.on ? Theme.alpha(root.accent, 0.1) : Theme.bg1
         border.width: 1
@@ -179,7 +173,6 @@ Dimmable {
         Rectangle {
             width: 1
             height: parent.height
-            opacity: 1 - root.joined
             color: root.on ? Theme.alpha(root.accent, 0.25) : Theme.edge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }

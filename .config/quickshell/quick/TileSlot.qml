@@ -9,7 +9,6 @@ Item {
 
     property string tile: ""
     property alias sourceComponent: loader.sourceComponent
-    readonly property alias toggle: loader.item
     property bool editing: false
     property bool spare: false   // in the hidden list: faded, the badge adds it back
     property bool ghosted: false   // the tile being dragged: its place shows as an empty outline

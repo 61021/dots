@@ -28,28 +28,16 @@ Singleton {
     readonly property int menuIn: 140
     readonly property int menuOut: 110
     readonly property int expand: 220
-    // A Quick settings menu sliding out from under its button, and back.
-    readonly property int drawerIn: 320
-    readonly property int drawerOut: 200
     // cubic-bezier(0.23, 1, 0.32, 1): quick start, long settle.
     readonly property list<real> out: [0.23, 1, 0.32, 1, 1, 1]
     // cubic-bezier(0.4, 0, 0.2, 1)
     readonly property list<real> inOut: [0.4, 0, 0.2, 1, 1, 1]
 
-    // Runs about 3% past its end and settles back.
-    readonly property list<real> springy: [0.3, 1.25, 0.5, 1, 1, 1]
-
-    function mix(a: real, b: real, t: real): real {
-        return a + (b - a) * t;
-    }
     function alpha(c: color, a: real): color {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
     function icon(name: string): string {
         return name === "" ? "" : Quickshell.shellDir + "/icons/" + name + ".svg";
-    }
-    function shader(name: string): string {
-        return Quickshell.shellDir + "/shaders/" + name + ".frag.qsb";
     }
     function script(name: string): string {
         return Quickshell.shellDir + "/scripts/" + name;
