@@ -5,8 +5,8 @@ import qs.components
 import qs.services
 
 // One pill per workspace up to the highest used one, with its windows' icons. A
-// single highlight slides and resizes to the active one; a faint plus at the
-// end opens the next free workspace.
+// single highlight slides and resizes to the active one; the last pill is the next
+// free workspace, empty, unless this monitor already sits on an empty one.
 Rectangle {
     id: root
 
@@ -20,6 +20,7 @@ Rectangle {
     readonly property var ids: {
         const used = mine.map(w => w.id);
         if (activeId > 0 && !used.includes(activeId)) used.push(activeId);
+        if (next > 0 && !used.includes(next)) used.push(next);
         if (used.length === 0) return [];
         const top = Math.max(...used);
         const others = Hypr.ws.filter(w => w.monitor !== monitor).map(w => w.id);
@@ -52,7 +53,7 @@ Rectangle {
     color: "transparent"
     radius: 15
     implicitHeight: pillH + 2
-    implicitWidth: 2 + listW + (next > 0 ? gap + 38 : 0)
+    implicitWidth: 2 + listW
     Behavior on implicitWidth {
         enabled: settle.done
         NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
@@ -140,36 +141,6 @@ Rectangle {
                     }
                 }
             }
-        }
-    }
-
-    // GNOME's spare workspace: hidden while this monitor already sits on an empty one.
-    Btn {
-        id: plus
-        x: 1 + root.listW + root.gap
-        y: 1
-        width: 38
-        height: root.pillH
-        radius: 14
-        visible: opacity > 0
-        opacity: root.next > 0 ? 1 : 0
-        hoverTint: Qt.rgba(1, 1, 1, 0.08)
-        tip: "New workspace"
-        onClicked: {
-            Ui.close();
-            if (root.next > 0) Hypr.focus(root.next);
-        }
-        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-        Behavior on x {
-            enabled: settle.done
-            NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
-        }
-        Icon {
-            anchors.centerIn: parent
-            name: "plus"
-            size: 11
-            opacity: plus.hovered ? 0.85 : 0.3
-            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
     }
 }
