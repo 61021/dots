@@ -51,11 +51,17 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Half a column is too narrow for these on the 14" panel
+-- Half a column is too narrow for these on the 14" panel. Widths must be whole pixels of the
+-- 1422px strip (0.667 is not), or the width flickers by 1px in a swipe.
 hl.window_rule({
     name  = "wide-columns",
-    match = { class = "^(firefox|com\\.anthropic\\.Claude)$" },
-    scrolling_width = 2 / 3, -- exact: 0.667 lands on half pixels, so the width flickers by 1px in a swipe
+    match = { class = "^com\\.anthropic\\.Claude$" },
+    scrolling_width = 2 / 3,
+})
+hl.window_rule({
+    name  = "firefox-column",
+    match = { class = "^firefox$" },
+    scrolling_width = 853 / 1422,
 })
 
 -- ── Floating helpers ─────────────────────────────────────────
