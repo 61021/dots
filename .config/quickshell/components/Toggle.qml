@@ -2,7 +2,7 @@ import QtQuick
 import qs
 
 // GNOME quick toggle: the main part switches, and for toggles with a menu a
-// separate arrow opens it: the toggle itself grows into the menu's card. `icon` is a name in icons/; the on
+// separate arrow opens it under the row. `icon` is a name in icons/; the on
 // state fades to its green -active twin.
 Dimmable {
     id: root
@@ -18,36 +18,31 @@ Dimmable {
     property string tip: ""
     readonly property bool open: menu !== "" && Ui.view === menu
 
-    // Growing into its menu (quick/TileSlot.qml drives both): how far along, and the height under the toggle.
-    property real morph: 0
-    property real extra: 0
+    // The toggle's own colours as solid ones, for the menu that pours out of it.
+    readonly property color solid: on ? Qt.rgba(accent.r * 0.1, accent.g * 0.1, accent.b * 0.1, 1) : Theme.bg1
+    readonly property color edge: on ? Theme.alpha(accent, 0.55) : Qt.rgba(1, 1, 1, 0.28)
 
     signal clicked
     signal rightClicked
     signal held   // a long press: Quick settings starts editing its grid
 
-    // Not while it still shrinks back: dimming draws it through a layer cut to the toggle's own height.
-    dimmed: Ui.view !== "" && !open && morph === 0
-    overflows: morph > 0
+    dimmed: Ui.view !== "" && !open
     passRight: menu !== "" ? 37 : 0   // another menu's arrow switches straight to it
     implicitHeight: 52
-    scale: morph > 0 ? 1 : (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.988 : 1
+    scale: (mainArea.pressed && mainArea.containsMouse) || (arrowArea.pressed && arrowArea.containsMouse) ? 0.988 : 1
     Behavior on scale {
         id: give
         NumberAnimation { duration: give.targetValue < 1 ? 100 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
     }
 
     Rectangle {
-        property color rest: root.on ? Theme.alpha(root.accent, 0.1) : Theme.bg1
-        property color edge: root.on ? Theme.alpha(root.accent, 0.3) : Theme.edge
-        Behavior on rest { ColorAnimation { duration: Theme.fast } }
-        Behavior on edge { ColorAnimation { duration: Theme.fast } }
-        width: parent.width
-        height: parent.height + root.extra
-        radius: 14 + 2 * root.morph
-        color: Theme.mixColor(rest, Theme.bg1, root.morph)
+        anchors.fill: parent
+        radius: 14
+        color: root.on ? Theme.alpha(root.accent, 0.1) : Theme.bg1
         border.width: 1
-        border.color: edge
+        border.color: root.open ? (root.on ? Theme.alpha(root.accent, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(root.accent, 0.3) : Theme.edge
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
     }
 
     // Main part.
@@ -58,7 +53,7 @@ Dimmable {
         width: parent.width - 2 - (root.menu !== "" ? arrow.width : 0)
         height: parent.height - 2
         topLeftRadius: 13
-        bottomLeftRadius: 13 * (1 - root.morph)
+        bottomLeftRadius: 13
         topRightRadius: root.menu !== "" ? 0 : 13
         bottomRightRadius: root.menu !== "" ? 0 : 13
         color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
@@ -159,7 +154,7 @@ Dimmable {
         width: 36
         height: parent.height - 2
         topRightRadius: 13
-        bottomRightRadius: 13 * (1 - root.morph)
+        bottomRightRadius: 13
         color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -182,7 +177,6 @@ Dimmable {
         Rectangle {
             width: 1
             height: parent.height
-            opacity: 1 - root.morph
             color: root.on ? Theme.alpha(root.accent, 0.25) : Theme.edge
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
@@ -194,7 +188,7 @@ Dimmable {
             opacity: 0.75
             rotation: root.open ? 90 : 0
             Behavior on rotation {
-                NumberAnimation { duration: Theme.morphIn; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.morph }
+                NumberAnimation { duration: Theme.expand; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.out }
             }
         }
         HoverHandler {

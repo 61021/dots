@@ -28,31 +28,28 @@ Singleton {
     readonly property int menuIn: 140
     readonly property int menuOut: 110
     readonly property int expand: 220
-    // A Quick settings menu growing out of its button, and shrinking back.
-    readonly property int morphIn: 320
-    readonly property int morphOut: 200
+    // A Quick settings menu pouring out of its button, and drawn back in.
+    readonly property int pourIn: 360
+    readonly property int pourOut: 220
     // cubic-bezier(0.23, 1, 0.32, 1): quick start, long settle.
     readonly property list<real> out: [0.23, 1, 0.32, 1, 1, 1]
     // cubic-bezier(0.4, 0, 0.2, 1)
     readonly property list<real> inOut: [0.4, 0, 0.2, 1, 1, 1]
 
-    // cubic-bezier(0.32, 0.72, 0, 1): iOS's sheet curve.
-    readonly property list<real> morph: [0.32, 0.72, 0, 1, 1, 1]
+    // Starts moving at once, but slower than `out`: the neck has to be seen.
+    readonly property list<real> pour: [0.3, 0.45, 0.15, 1, 1, 1]
 
     function mix(a: real, b: real, t: real): real {
         return a + (b - a) * t;
-    }
-    // Weighted by alpha, so a faint tint fading into a solid colour never flashes bright on the way.
-    function mixColor(a: color, b: color, t: real): color {
-        const o = mix(a.a, b.a, t);
-        if (o === 0) return Qt.rgba(b.r, b.g, b.b, 0);
-        return Qt.rgba(mix(a.r * a.a, b.r * b.a, t) / o, mix(a.g * a.a, b.g * b.a, t) / o, mix(a.b * a.a, b.b * b.a, t) / o, o);
     }
     function alpha(c: color, a: real): color {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
     function icon(name: string): string {
         return name === "" ? "" : Quickshell.shellDir + "/icons/" + name + ".svg";
+    }
+    function shader(name: string): string {
+        return Quickshell.shellDir + "/shaders/" + name + ".frag.qsb";
     }
     function script(name: string): string {
         return Quickshell.shellDir + "/scripts/" + name;
