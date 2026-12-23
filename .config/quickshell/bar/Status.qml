@@ -9,12 +9,10 @@ import qs.services
 Btn {
     id: root
 
-    // The bar's right end: flat on the divider, rounded into the card's corner.
+    // The bar's right end: a pill, with the divider at its left while it rests.
     implicitWidth: row.implicitWidth + 27
-    implicitHeight: 34
-    radius: 11
-    topLeftRadius: 0
-    bottomLeftRadius: 0
+    implicitHeight: 30
+    radius: 15
     lit: Ui.popup === "qs"
     wheelEnabled: true
     onClicked: Ui.toggle("qs")
@@ -29,6 +27,7 @@ Btn {
     Rectangle {
         width: 1
         height: parent.height
+        visible: !root.lit
         color: Theme.edge
     }
 

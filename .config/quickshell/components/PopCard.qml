@@ -14,10 +14,10 @@ Rectangle {
     opacity: 0
     visible: opacity > 0
     transform: Translate { y: root.offset }
-    radius: 22
+    radius: 26
     color: Qt.rgba(0, 0, 0, 0.8)
-    border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.1)
+
+    Rim {}
 
     states: State {
         name: "in"

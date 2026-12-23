@@ -34,13 +34,15 @@ PanelWindow {
         y: 8
         width: parent.width - 36
         height: 36
-        radius: 12
+        radius: 18
         color: Theme.bg0
+
+        Rim {}
 
         Workspaces {
             id: workspaces
             anchors.left: parent.left
-            anchors.leftMargin: 1
+            anchors.leftMargin: 3
             anchors.verticalCenter: parent.verticalCenter
             monitor: bar.modelData.name
         }
@@ -52,7 +54,7 @@ PanelWindow {
 
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: 1
+            anchors.rightMargin: 3
             anchors.verticalCenter: parent.verticalCenter
 
             // Right of the clock, before the tray (his pick 2026-12-20; it sat beside the workspaces).

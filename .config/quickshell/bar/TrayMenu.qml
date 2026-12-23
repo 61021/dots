@@ -39,7 +39,7 @@ PopCard {
 
     width: 264
     height: scroll.height + 16
-    radius: 16
+    radius: 20
 
     Scroller {
         id: scroll
