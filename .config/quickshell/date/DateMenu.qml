@@ -10,7 +10,7 @@ import qs.services
 // notifications land in the list instead of a banner over it. A click on one
 // runs its app's default action (open the chat, focus the window) and clears
 // it; the cross only clears it.
-// It grows out of the bar's raised middle and stays joined to the bar.
+// It grows out of the bar from under the clock and stays joined to it.
 Item {
     id: root
 
@@ -100,7 +100,7 @@ Item {
     Item {
         id: body
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Ui.crestW + (root.width - Ui.crestW) * root.grow
+        width: Ui.clockW + (root.width - Ui.clockW) * root.grow
         height: root.height * root.grow
         clip: root.grow < 1
 

@@ -5,8 +5,8 @@ import qs
 import qs.components
 import qs.services
 
-// The floating top bar, one per monitor: workspaces left, clock centre (where
-// the card rises to the screen edge), tray and status right. A click anywhere on it closes an open menu.
+// The floating top bar, one per monitor: workspaces left, clock centre,
+// tray and status right. A click anywhere on it closes an open menu.
 PanelWindow {
     id: bar
 
@@ -29,6 +29,18 @@ PanelWindow {
         onPressed: Ui.close()
     }
 
+    // The two wires the bar hangs from, screen edge to card. Grey: black is lost on a dark wallpaper.
+    Repeater {
+        model: [58, bar.width - 58 - 2]
+        Rectangle {
+            required property real modelData
+            x: modelData
+            width: 2
+            height: 8
+            color: Theme.fg1
+        }
+    }
+
     Rectangle {
         x: 18
         y: 8
@@ -43,6 +55,13 @@ PanelWindow {
             anchors.leftMargin: 1
             anchors.verticalCenter: parent.verticalCenter
             monitor: bar.modelData.name
+        }
+
+        Clock {
+            id: clock
+            anchors.centerIn: parent
+            onWidthChanged: Ui.clockW = width
+            Component.onCompleted: Ui.clockW = width
         }
 
         Row {
@@ -122,27 +141,5 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
-    }
-
-    Crest {
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: Ui.crestW + 2 * shoulder
-    }
-
-    // The strip above the chip, so a click with the pointer thrown to the top edge still lands.
-    MouseArea {
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: clock.width
-        height: clock.y
-        cursorShape: Qt.PointingHandCursor
-        onClicked: clock.clicked()
-    }
-
-    Clock {
-        id: clock
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 3
-        onWidthChanged: Ui.crestW = width + 92
-        Component.onCompleted: Ui.crestW = width + 92
     }
 }
