@@ -137,7 +137,7 @@ hl.config({
         },
         resize_on_border = true,
         allow_tearing    = false,
-        layout           = "master",
+        layout           = "scrolling",
         snap = { enabled = true },
     },
 
@@ -170,8 +170,12 @@ hl.config({
 
     animations = { enabled = true },
 
-    master = {
-        new_status = "slave",
+    -- Columns on a sideways strip, niri style: a new window never shrinks the others.
+    scrolling = {
+        column_width             = 0.5,
+        fullscreen_on_one_column = true,
+        focus_fit_method         = 1, -- scroll only as far as needed
+        explicit_column_widths   = "0.333, 0.5, 0.667, 1.0", -- Super+R steps through these
     },
 
     misc = {
@@ -268,7 +272,8 @@ hl.config({
 })
 
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "horizontal", action = "scroll_move" })
+hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/
