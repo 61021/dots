@@ -10,7 +10,7 @@ Item {
 
     readonly property int steps: Math.max(1, Math.round(Power.fill * 5))
 
-    width: Power.plugged ? 25.5 : 19
+    width: Power.plugged ? 26.5 : 19
     height: 10
 
     Rectangle {
@@ -27,6 +27,6 @@ Item {
             color: Power.plugged ? Theme.fg0 : Power.level === "critical" ? Theme.error : Power.level === "low" ? Theme.warning : Theme.fg0
         }
     }
-    // Its ink is inset 1.15 px on the left: 1.65 px of air after the outline.
-    Icon { visible: Power.plugged; x: 19.5; y: 1.5; size: 7; name: "lightning-fill" }
+    // Its ink is inset 1.15 px on the left: 2.65 px of air after the outline.
+    Icon { visible: Power.plugged; x: 20.5; y: 1.5; size: 7; name: "lightning-fill" }
 }
