@@ -7,7 +7,7 @@ import qs.services
 
 // Quick settings, the GNOME-style system menu under the bar's status button:
 // battery and power on top, a grid of toggles, volume and brightness, drives.
-// A toggle's menu opens in place under its row and the rest steps back.
+// A toggle grows into its own menu, over its row, and the rest steps back.
 PopCard {
     id: root
 
@@ -130,6 +130,7 @@ PopCard {
                 }
             }
             Btn {
+                id: battery
                 anchors.left: parent.left
                 anchors.right: root.editing ? edit.left : settings.left
                 height: parent.height
@@ -188,18 +189,20 @@ PopCard {
                 Icon { anchors.centerIn: parent; name: "power"; size: 16 }
             }
         }
-        Collapsible {
+        MorphMenu {
             open: Ui.view === "power"
+            from: power
             gap: 10
-            PowerMenu {}
+            PowerMenu { bare: true }
         }
-        Collapsible {
+        MorphMenu {
             id: batteryPanel
+            from: battery
             open: Ui.view === "battery"
-            Loader { width: parent.width; active: batteryPanel.open || batteryPanel.progress > 0; sourceComponent: CenterPage { page: "battery" } }
+            Loader { width: parent.width; active: batteryPanel.open || batteryPanel.progress > 0; sourceComponent: CenterPage { bare: true; page: "battery" } }
         }
 
-        // The toggles, two to a row, each row's menus unfolding under it.
+        // The toggles, two to a row; an open one takes the whole row.
         Item { id: gridStart; width: 1; height: 10 }
         Repeater {
             model: root.rows
@@ -209,42 +212,43 @@ PopCard {
                 readonly property var ids: root.order.slice(index * 2, index * 2 + 2)
                 width: col.width
                 topPadding: index > 0 ? 8 : 0
-                Row {
+                Item {
+                    id: tiles
+                    property var slots: []
                     width: parent.width
-                    spacing: 8
+                    height: root.tileH + slots.reduce((most, slot) => Math.max(most, slot.extra), 0)
                     Repeater {
                         model: rowBox.ids
+                        onItemAdded: (index, item) => tiles.slots = tiles.slots.concat([item])
+                        onItemRemoved: (index, item) => tiles.slots = tiles.slots.filter(slot => slot !== item)
                         delegate: TileSlot {
+                            id: slot
                             required property string modelData
+                            required property int index
+                            readonly property string view: root.menus[modelData] ?? (Center.extras[modelData] ? modelData : "")
+                            // How far the tile beside it has grown over this one.
+                            readonly property real covered: Math.max(0, tiles.slots.reduce((most, other) => other === slot ? most : Math.max(most, other.morph), 0) - morph)
                             tile: modelData
+                            x: Theme.mix(index * (root.tileW + 8), 0, morph)
+                            z: open ? 2 : morph > 0 ? 1 : 0
                             height: root.tileH
-                            width: root.tileW
+                            width: Theme.mix(root.tileW, col.width, morph)
+                            fullWidth: col.width
+                            opacity: Math.max(0, 1 - 2 * covered)
                             sourceComponent: root.tileComp(modelData)
+                            open: !root.editing && view !== "" && Ui.view === view
+                            menu: view !== "" ? root.menuComp(modelData) : null
+                            menuReady: !!root.menus[modelData]
                             editing: root.editing
                             ghosted: root.dragId === modelData
+                            onMorphChanged: if (open && morph === 1) {
+                                const start = mapToItem(scroll.contentItem, 0, 0).y;
+                                scroll.contentY = Math.max(0, Math.min(start, Math.max(scroll.contentY, start + height + extra + 8 - scroll.height)));
+                            }
                             onHeld: {
                                 Ui.view = "";
                                 root.editing = true;
                             }
-                        }
-                    }
-                }
-                Repeater {
-                    model: rowBox.ids
-                    delegate: Collapsible {
-                        id: menuBox
-                        required property string modelData
-                        readonly property string menu: root.menus[modelData] ?? (Center.extras[modelData] ? modelData : "")
-                        open: !root.editing && menu !== "" && Ui.view === menu
-                        onProgressChanged: if (open && progress === 1) {
-                            const start = mapToItem(scroll.contentItem, 0, 0).y - root.tileH;
-                            scroll.contentY = Math.max(0, Math.min(start, Math.max(scroll.contentY, start + height + root.tileH + 8 - scroll.height)));
-                        }
-                        Loader {
-                            readonly property string tileId: menuBox.modelData
-                            width: menuBox.width
-                            active: !!root.menus[menuBox.modelData] || menuBox.open || menuBox.progress > 0
-                            sourceComponent: root.menuComp(menuBox.modelData)
                         }
                     }
                 }
@@ -337,9 +341,10 @@ PopCard {
                 }
             }
         }
-        Collapsible {
+        MorphMenu {
             open: Ui.view === "audio"
-            AudioMenu {}
+            from: outputs
+            AudioMenu { bare: true }
         }
 
         Collapsible {
@@ -472,7 +477,7 @@ PopCard {
     }
 
     Component { id: extraTile; ExtraTile { tileId: parent?.tileId ?? "" } }
-    Component { id: extraMenu; CenterPage { page: parent?.tileId ?? "" } }
+    Component { id: extraMenu; CenterPage { bare: true; page: parent?.tileId ?? "" } }
 
     Component {
         id: wifiTile
@@ -566,9 +571,9 @@ PopCard {
             onClicked: Sys.toggleTv()
         }
     }
-    Component { id: wifiMenu; WifiMenu { cap: root.listRoom - 136 } }
-    Component { id: btMenu; BtMenu { cap: root.listRoom - 80 } }
-    Component { id: profileMenu; ProfileMenu {} }
-    Component { id: eyeMenu; EyeMenu {} }
-    Component { id: vpnMenu; VpnMenu {} }
+    Component { id: wifiMenu; WifiMenu { bare: true; cap: root.listRoom - 136 } }
+    Component { id: btMenu; BtMenu { bare: true; cap: root.listRoom - 80 } }
+    Component { id: profileMenu; ProfileMenu { bare: true } }
+    Component { id: eyeMenu; EyeMenu { bare: true } }
+    Component { id: vpnMenu; VpnMenu { bare: true } }
 }

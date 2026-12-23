@@ -2,10 +2,11 @@ import QtQuick
 import qs
 
 // An inset card for a menu that opens under its row. No header: the toggle
-// above already names it.
+// above already names it. `bare`: whatever holds it draws the card.
 Rectangle {
     id: root
 
+    property bool bare: false
     default property alias content: col.data
     property alias spacing: col.spacing
 
@@ -13,8 +14,8 @@ Rectangle {
     implicitHeight: col.implicitHeight + 16
     height: implicitHeight
     radius: 16
-    color: Theme.bg1
-    border.width: 1
+    color: bare ? "transparent" : Theme.bg1
+    border.width: bare ? 0 : 1
     border.color: Theme.borderSoft
 
     // Clicks between rows stay in the menu.

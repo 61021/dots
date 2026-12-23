@@ -9,6 +9,7 @@ Item {
 
     property bool dimmed: false
     property real passRight: 0   // a strip on the right that stays clickable (a toggle's arrow)
+    property bool overflows: false   // draws past its own bounds, which the blur's layer would cut off
     default property alias content: holder.data
 
     property real dim: dimmed ? 1 : 0
@@ -21,7 +22,7 @@ Item {
         id: holder
         anchors.fill: parent
         opacity: 1 - 0.55 * root.dim
-        layer.enabled: root.dim > 0
+        layer.enabled: root.dim > 0 && !root.overflows
         layer.effect: MultiEffect {
             blurEnabled: true
             blur: root.dim
