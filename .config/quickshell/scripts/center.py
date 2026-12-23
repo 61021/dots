@@ -184,9 +184,8 @@ def action(args):
             run('systemctl', '--user', 'stop', '--no-block', 'kw-record.service')
         case ['shot', 'region' | 'window' | 'output' as mode]:
             time.sleep(.3)
-            folder = HOME / 'stuff/screenshots'
-            folder.mkdir(parents=True, exist_ok=True)
-            os.execlp('hyprshot', 'hyprshot', '-m', mode, '-o', str(folder))
+            shot = str(HOME / '.local/bin/kw-shot')
+            os.execl(shot, shot, mode, 'file', '--toast')
         case ['mode', name, mode] if re.fullmatch(r'[\w-]+', name):
             display = next(item for item in monitors() if item['name'] == name and not item.get('disabled'))
             if mode in ('hdr', 'srgb') and not name.startswith('eDP'):

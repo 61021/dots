@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# kw-shot region|window|output clip|file [--toast]: screenshot with the screen frozen while selecting.
+# Not hyprshot --freeze: it drops the frozen layer while grim is still capturing, so live pixels get in.
+set -euo pipefail
+
+mode=${1:?region|window|output} dest=${2:?clip|file} toast=${3:-}
+pgrep -x slurp >/dev/null && exit 0
+
+boxes=
+if [[ $mode == window ]]; then
+  # visible windows, clipped to their monitor
+  boxes=$(jq -rn --argjson m "$(hyprctl -j monitors)" --argjson c "$(hyprctl -j clients)" '
+    $c[] | . as $w | $m[]
+    | select(.id == $w.monitor and (.activeWorkspace.id == $w.workspace.id or .specialWorkspace.id == $w.workspace.id))
+    | (if .transform % 2 == 0 then [.width, .height] else [.height, .width] end) as $px
+    | [.x, .y, .x + ($px[0] / .scale | round), .y + ($px[1] / .scale | round)] as $b
+    | ([$w.at[0], $b[0]] | max) as $x | ([$w.at[1], $b[1]] | max) as $y
+    | (([$w.at[0] + $w.size[0], $b[2]] | min) - $x) as $wd | (([$w.at[1] + $w.size[1], $b[3]] | min) - $y) as $ht
+    | select($wd > 0 and $ht > 0) | "\($x),\($y) \($wd)x\($ht)"')
+fi
+
+hyprpicker -r -z >/dev/null 2>&1 &
+freeze=$!
+trap 'kill "$freeze" 2>/dev/null || true' EXIT
+for _ in {1..40}; do
+  hyprctl layers | grep -q 'namespace: hyprpicker' && break
+  sleep 0.02
+done
+
+case $mode in
+  region) box=$(slurp -d) || exit 0 ;;
+  window) box=$(slurp -r <<<"$boxes") || exit 0 ;;
+  output) box=$(slurp -or) || exit 0 ;;
+  *) echo "kw-shot: unknown mode $mode" >&2; exit 2 ;;
+esac
+
+if [[ $dest == file ]]; then
+  out=~/stuff/screenshots/$(date +%F-%H%M%S)_hyprshot.png
+  mkdir -p "${out%/*}"
+else
+  out=$(mktemp --suffix=.png)
+  trap 'kill "$freeze" 2>/dev/null || true; rm -f "$out"' EXIT
+fi
+grim -g "$box" "$out"
+kill "$freeze" 2>/dev/null || true
+wl-copy --type image/png <"$out"
+~/.local/bin/kw-sound camera-shutter >/dev/null 2>&1 &
+if [[ $toast == --toast ]]; then
+  notify-send "Screenshot saved" "Image saved in <i>$out</i> and copied to the clipboard." -t 5000 -i "$out" -a Hyprshot
+fi
