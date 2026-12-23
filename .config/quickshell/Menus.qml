@@ -18,8 +18,6 @@ PanelWindow {
 
     readonly property bool want: ["qs", "dm", "tray", "run", "settings"].includes(Ui.popup)
     property bool mapped: false
-    // A fullscreen window hides the bar, so nothing is there for the date menu to hang from.
-    readonly property bool covered: ToplevelManager.activeToplevel?.fullscreen ?? false
     // Closing is instant: the layer goes the moment nothing is open.
     onWantChanged: {
         mapped = want;
@@ -75,8 +73,7 @@ PanelWindow {
         DateMenu {
             id: dm
             anchors.horizontalCenter: parent.horizontalCenter
-            joined: !win.covered
-            y: joined ? 0 : 6
+            y: 6
             shown: Ui.popup === "dm" && win.backingWindowVisible
         }
         Launcher {

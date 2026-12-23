@@ -23,8 +23,6 @@ Singleton {
     }
     // Where the tray caret sits on the bar (popup "tray" opens under it; bar/Tray.qml sets it).
     property real trayX: 0
-    // Width of the clock chip; the date menu grows out from under it (bar/Bar.qml sets it).
-    property real clockW: 146
 
     function open(name: string, v: string): void {
         if (popup === "") screen = Hypr.focusedScreen();

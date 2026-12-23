@@ -29,18 +29,6 @@ PanelWindow {
         onPressed: Ui.close()
     }
 
-    // The two wires the bar hangs from, screen edge to card. Grey: black is lost on a dark wallpaper.
-    Repeater {
-        model: [58, bar.width - 58 - 2]
-        Rectangle {
-            required property real modelData
-            x: modelData
-            width: 2
-            height: 8
-            color: Theme.fg1
-        }
-    }
-
     Rectangle {
         x: 18
         y: 8
@@ -60,8 +48,6 @@ PanelWindow {
         Clock {
             id: clock
             anchors.centerIn: parent
-            onWidthChanged: Ui.clockW = width
-            Component.onCompleted: Ui.clockW = width
         }
 
         Row {
