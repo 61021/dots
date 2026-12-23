@@ -142,7 +142,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 24,
+        rounding       = 18,
         rounding_power = 2,
 
         active_opacity   = 1.0,
