@@ -18,6 +18,9 @@ Btn {
         return String(h).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     }
 
+    // The middle of the time alone: the bar centres on this, and the date hangs to its right.
+    readonly property real middle: row.x + now.width / 2
+
     implicitWidth: row.implicitWidth + 24
     implicitHeight: 26
     radius: 13

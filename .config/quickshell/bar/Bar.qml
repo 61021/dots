@@ -49,7 +49,8 @@ PanelWindow {
 
         Clock {
             id: clock
-            anchors.centerIn: parent
+            x: Math.round((parent.width / 2 - middle) * 2) / 2
+            anchors.verticalCenter: parent.verticalCenter
         }
 
         Row {
