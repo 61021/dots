@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Streams what is watching or recording, for the bar's privacy chip.
 
-One JSON object per change: {"screen": bool, "cam": bool, "cam_app": "firefox"}.
-`screen` follows Hyprland's screencast event (a window or output is being
-shared); it starts false, since Hyprland has no query for it. `cam` is true
+One JSON object per change: {"screen": int, "cam": bool, "cam_app": "firefox"}.
+`screen` counts Hyprland's screencast events (a window or output is being
+shared), the shell's own snapshot included; it starts at 0, since Hyprland has no query for it. `cam` is true
 while any process holds a /dev/video* node open: inotify reports the open and
 close, /proc says who. The microphone is not here: audio.sh already reports it.
 """
@@ -55,7 +55,7 @@ def main() -> None:
     hypr.connect(os.path.join(os.environ["XDG_RUNTIME_DIR"], "hypr",
                               os.environ["HYPRLAND_INSTANCE_SIGNATURE"], ".socket2.sock"))
 
-    screen, last, buf = False, None, b""
+    screen, last, buf = 0, None, b""
     while True:
         app = camera_user()
         state = {"screen": screen, "cam": bool(app), "cam_app": app}
@@ -74,7 +74,7 @@ def main() -> None:
             for line in lines.split(b"\n"):
                 name, _, payload = line.partition(b">>")
                 if name == b"screencast":
-                    screen = payload.split(b",")[0] == b"1"
+                    screen = max(0, screen + (1 if payload.split(b",")[0] == b"1" else -1))
         if ino in ready:
             # Let an open/close burst settle, then drain it.
             select.select([], [], [], 0.3)
