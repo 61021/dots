@@ -55,7 +55,7 @@ hl.window_rule({
 hl.window_rule({
     name  = "wide-columns",
     match = { class = "^(firefox|com\\.anthropic\\.Claude)$" },
-    scrolling_width = 0.667,
+    scrolling_width = 2 / 3, -- exact: 0.667 lands on half pixels, so the width flickers by 1px in a swipe
 })
 
 -- ── Floating helpers ─────────────────────────────────────────
