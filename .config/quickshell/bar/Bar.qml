@@ -5,8 +5,8 @@ import qs
 import qs.components
 import qs.services
 
-// The floating top bar, one per monitor: workspaces left, clock centre,
-// tray and status right. A click anywhere on it closes an open menu.
+// The floating top bar, one per monitor: workspaces left, clock centre (where
+// the card rises to the screen edge), tray and status right. A click anywhere on it closes an open menu.
 PanelWindow {
     id: bar
 
@@ -43,11 +43,6 @@ PanelWindow {
             anchors.leftMargin: 1
             anchors.verticalCenter: parent.verticalCenter
             monitor: bar.modelData.name
-        }
-
-        Clock {
-            id: clock
-            anchors.centerIn: parent
         }
 
         Row {
@@ -127,5 +122,25 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
+    }
+
+    Crest {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: clock.width + 2 * shoulder
+    }
+
+    // The strip above the chip, so a click with the pointer thrown to the top edge still lands.
+    MouseArea {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: clock.width
+        height: clock.y
+        cursorShape: Qt.PointingHandCursor
+        onClicked: clock.clicked()
+    }
+
+    Clock {
+        id: clock
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 3
     }
 }
