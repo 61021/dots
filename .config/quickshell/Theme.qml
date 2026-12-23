@@ -28,8 +28,11 @@ Singleton {
     readonly property int menuIn: 140
     readonly property int menuOut: 110
     readonly property int expand: 220
+    readonly property int morph: 280
     // cubic-bezier(0.23, 1, 0.32, 1): quick start, long settle.
     readonly property list<real> out: [0.23, 1, 0.32, 1, 1, 1]
+    // cubic-bezier(0.32, 0.72, 0, 1): softer start than `out`, so a shape change can be followed.
+    readonly property list<real> flow: [0.32, 0.72, 0, 1, 1, 1]
     // cubic-bezier(0.4, 0, 0.2, 1)
     readonly property list<real> inOut: [0.4, 0, 0.2, 1, 1, 1]
 
