@@ -7,7 +7,7 @@ import qs.services
 
 // Quick settings, the GNOME-style system menu under the bar's status button:
 // battery and power on top, a grid of toggles, volume and brightness, drives.
-// A toggle's menu pours out of it, under its row, and the rest steps back.
+// A toggle's menu slides out of it, joined to it, and the rest steps back.
 PopCard {
     id: root
 
@@ -172,15 +172,15 @@ PopCard {
             Btn {
                 id: power
                 anchors.right: parent.right
-                anchors.rightMargin: 2
                 width: 38
                 height: 38
                 radius: 12
                 readonly property bool open: Ui.view === "power"
-                base: open || hovered ? Theme.bg2 : Theme.bg1
+                readonly property bool joined: powerPanel.joined > 0   // the panel draws its ground
+                base: joined ? "transparent" : open || hovered ? Theme.bg2 : Theme.bg1
                 hoverTint: "transparent"
-                pressTint: Qt.rgba(1, 1, 1, 0.05)
-                border.width: 1
+                pressTint: joined ? "transparent" : Qt.rgba(1, 1, 1, 0.05)
+                border.width: joined ? 0 : 1
                 border.color: open ? Qt.rgba(1, 1, 1, 0.22) : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.edge
                 lit: open
                 onClicked: Ui.setView("power")
@@ -189,25 +189,24 @@ PopCard {
                 Icon { anchors.centerIn: parent; name: "power"; size: 16 }
             }
         }
-        Pour {
+        Drawer {
+            id: powerPanel
             open: Ui.view === "power"
             from: power
             fromFill: Theme.bg2
-            fromEdge: Qt.rgba(1, 1, 1, 0.22)
             fromRadius: power.radius
             gap: 10
             PowerMenu { bare: true }
         }
-        Pour {
+        Drawer {
             id: batteryPanel
             from: battery
-            fromEdge: Theme.borderSoft
             fromRadius: battery.radius
             open: Ui.view === "battery"
             Loader { width: parent.width; active: batteryPanel.open || batteryPanel.progress > 0; sourceComponent: CenterPage { bare: true; page: "battery" } }
         }
 
-        // The toggles, two to a row, each row's menus pouring out under it.
+        // The toggles, two to a row, each row's menus sliding out under it.
         Item { id: gridStart; width: 1; height: 10 }
         Repeater {
             model: root.rows
@@ -238,27 +237,35 @@ PopCard {
                         }
                     }
                 }
-                Repeater {
-                    model: rowBox.ids
-                    delegate: Pour {
-                        id: menuBox
-                        required property string modelData
-                        required property int index
-                        readonly property TileSlot slot: slots.count > index ? slots.itemAt(index) : null
-                        from: slot
-                        fromFill: slot?.toggle?.solid ?? Theme.bg1
-                        fromEdge: slot?.toggle?.edge ?? Theme.edge
-                        readonly property string menu: root.menus[modelData] ?? (Center.extras[modelData] ? modelData : "")
-                        open: !root.editing && menu !== "" && Ui.view === menu
-                        onProgressChanged: if (open && progress === 1) {
-                            const start = mapToItem(scroll.contentItem, 0, 0).y - root.tileH;
-                            scroll.contentY = Math.max(0, Math.min(start, Math.max(scroll.contentY, start + height + root.tileH + 8 - scroll.height)));
-                        }
-                        Loader {
-                            readonly property string tileId: menuBox.modelData
-                            width: menuBox.width
-                            active: !!root.menus[menuBox.modelData] || menuBox.open || menuBox.progress > 0
-                            sourceComponent: root.menuComp(menuBox.modelData)
+                // Both menus of a row share one place, so one can leave as the other arrives.
+                Item {
+                    width: parent.width
+                    height: childrenRect.height
+                    z: -1
+                    Repeater {
+                        model: rowBox.ids
+                        delegate: Drawer {
+                            z: open ? 1 : 0
+                            id: menuBox
+                            required property string modelData
+                            required property int index
+                            readonly property TileSlot slot: slots.count > index ? slots.itemAt(index) : null
+                            from: slot
+                            fromFill: slot?.toggle?.solid ?? Theme.bg1
+                            line: slot?.toggle?.line ?? Theme.edge
+                            Binding { target: menuBox.slot?.toggle ?? null; property: "joined"; value: menuBox.joined; when: !!menuBox.slot?.toggle }
+                            readonly property string menu: root.menus[modelData] ?? (Center.extras[modelData] ? modelData : "")
+                            open: !root.editing && menu !== "" && Ui.view === menu
+                            onProgressChanged: if (open && progress === 1) {
+                                const start = mapToItem(scroll.contentItem, 0, 0).y - root.tileH;
+                                scroll.contentY = Math.max(0, Math.min(start, Math.max(scroll.contentY, start + height + root.tileH + 8 - scroll.height)));
+                            }
+                            Loader {
+                                readonly property string tileId: menuBox.modelData
+                                width: menuBox.width
+                                active: !!root.menus[menuBox.modelData] || menuBox.open || menuBox.progress > 0
+                                sourceComponent: root.menuComp(menuBox.modelData)
+                            }
                         }
                     }
                 }
@@ -332,9 +339,11 @@ PopCard {
                 height: 40
                 radius: 14
                 readonly property bool open: Ui.view === "audio"
-                border.width: 1
+                readonly property bool joined: audioPanel.joined > 0
+                border.width: joined ? 0 : 1
                 border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.edge
                 hoverTint: Qt.rgba(1, 1, 1, 0.05)
+                pressTint: joined ? "transparent" : Qt.rgba(1, 1, 1, 0.1)
                 tip: "Sound output"
                 lit: open
                 onClicked: Ui.setView("audio")
@@ -351,7 +360,8 @@ PopCard {
                 }
             }
         }
-        Pour {
+        Drawer {
+            id: audioPanel
             open: Ui.view === "audio"
             from: outputs
             AudioMenu { bare: true }

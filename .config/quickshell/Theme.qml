@@ -28,16 +28,16 @@ Singleton {
     readonly property int menuIn: 140
     readonly property int menuOut: 110
     readonly property int expand: 220
-    // A Quick settings menu pouring out of its button, and drawn back in.
-    readonly property int pourIn: 360
-    readonly property int pourOut: 220
+    // A Quick settings menu sliding out from under its button, and back.
+    readonly property int drawerIn: 320
+    readonly property int drawerOut: 200
     // cubic-bezier(0.23, 1, 0.32, 1): quick start, long settle.
     readonly property list<real> out: [0.23, 1, 0.32, 1, 1, 1]
     // cubic-bezier(0.4, 0, 0.2, 1)
     readonly property list<real> inOut: [0.4, 0, 0.2, 1, 1, 1]
 
-    // Starts moving at once, but slower than `out`: the neck has to be seen.
-    readonly property list<real> pour: [0.3, 0.45, 0.15, 1, 1, 1]
+    // Runs about 3% past its end and settles back.
+    readonly property list<real> springy: [0.3, 1.25, 0.5, 1, 1, 1]
 
     function mix(a: real, b: real, t: real): real {
         return a + (b - a) * t;
