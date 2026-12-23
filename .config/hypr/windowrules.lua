@@ -9,11 +9,11 @@
 -- ── "Smart gaps": no gaps/border when only one tiled window ─
 -- hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
 -- hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
-hl.window_rule({
-    name  = "smart-gaps-wtv1-border",
-    match = { float = false, workspace = "w[tv1]" },
-    border_size = 0,
-})
+-- hl.window_rule({
+--     name  = "smart-gaps-wtv1-border",
+--     match = { float = false, workspace = "w[tv1]" },
+--     border_size = 0,
+-- })
 -- hl.window_rule({
 --     name  = "smart-gaps-wtv1-rounding",
 --     match = { float = false, workspace = "w[tv1]" },

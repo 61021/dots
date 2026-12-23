@@ -142,13 +142,13 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 16,
+        rounding       = 24,
         rounding_power = 2,
 
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
 
-        -- Soft drop shadow; the 1px border above is a 6% white hairline on every window.
+        -- Soft drop shadow; the 1px border above is lit at two corners (colors/hypr.lua).
         shadow = {
             enabled      = true,
             range        = 44,
