@@ -274,29 +274,30 @@ hl.config({
 })
 
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
-hl.gesture({ fingers = 3, direction = "horizontal", action = "scroll_move" })
+-- One swipe moves exactly one window, landing where Super+arrows would. The built-in
+-- scroll_move follows the fingers but lands by speed: it skipped windows, sprang back, or
+-- parked the last one with empty screen after it.
+local SWIPE_STEP = 60 -- finger travel in px before it moves
+local swiped, stepped = 0, false
+hl.gesture({
+    fingers = 3,
+    direction = "horizontal",
+    action = {
+        start = function() swiped, stepped = 0, false end,
+        update = function(e)
+            swiped = swiped + e.delta.x
+            if stepped or math.abs(swiped) < SWIPE_STEP then return end
+            stepped = true
+            local w = hl.get_active_window()
+            if w and not w.floating then
+                hl.dispatch(hl.dsp.layout(swiped < 0 and "focus r" or "focus l"))
+            else
+                hl.dispatch(hl.dsp.focus({ direction = swiped < 0 and "right" or "left" }))
+            end
+        end,
+    },
+})
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
-
--- A longer swipe can land the last column at the left edge with empty screen after it, hiding
--- the one before. Hyprland has no option for that, so once focus lands, pull the strip back.
-local function closeEndGap()
-    local w = hl.get_active_window()
-    if not w or w.floating or w.fullscreen ~= 0 then return end
-    local first, last = math.huge, -math.huge
-    for _, o in ipairs(hl.get_windows({ workspace = w.workspace, floating = false, mapped = true })) do
-        first = math.min(first, o.at.x)
-        last = math.max(last, o.at.x + o.size.x)
-    end
-    local m = w.monitor
-    local edge = hl.get_config("general.gaps_out").right + hl.get_config("general.gaps_in").right + hl.get_config("general.border_size")
-    local gap = m.x + m.width / m.scale - edge - last
-    local hidden = m.x + edge - first
-    local pull = math.floor(math.min(gap, hidden) + 0.5)
-    if pull > 0 then hl.dispatch(hl.dsp.layout("move +" .. pull)) end
-end
-hl.on("window.active", function()
-    hl.timer(closeEndGap, { timeout = 1, type = "oneshot" })
-end)
 
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/
