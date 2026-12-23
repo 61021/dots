@@ -215,7 +215,16 @@ hl.curve("easeInOutCirc", { type = "bezier", points = { {0.85, 0},   {0.15, 1}  
 hl.curve("easeOutCirc",   { type = "bezier", points = { {0, 0.55},   {0.45, 1}    } })
 hl.curve("easeOutExpo",   { type = "bezier", points = { {0.16, 1},   {0.3, 1}     } })
 
-hl.animation({ leaf = "windows",          enabled = true, speed = 1.1,   bezier = "md3_decel",   style = "popin 97%" })
+-- Windows spring open and into place (about 200ms, a hint of overshoot). Springs time
+-- themselves from stiffness and damping. 110ms from 97% read as no animation at all.
+hl.curve("snap",     { type = "spring", mass = 1, stiffness = 700, damping = 38 })
+hl.curve("closeOut", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
+hl.animation({ leaf = "windows",          enabled = true, speed = 2,   spring = "snap",     style = "popin 85%" })
+hl.animation({ leaf = "windowsIn",        enabled = true, speed = 2,   spring = "snap",     style = "popin 85%" })
+hl.animation({ leaf = "windowsOut",       enabled = true, speed = 1.5, bezier = "closeOut", style = "popin 88%" })
+hl.animation({ leaf = "windowsMove",      enabled = true, speed = 2,   spring = "snap" })
+hl.animation({ leaf = "fadeIn",           enabled = true, speed = 1.3, bezier = "md3_decel" })
+hl.animation({ leaf = "fadeOut",          enabled = true, speed = 1.5, bezier = "closeOut" })
 hl.animation({ leaf = "border",           enabled = true, speed = 5,  bezier = "default" })
 hl.animation({ leaf = "fade",             enabled = true, speed = 1.1, bezier = "md3_decel" })
 -- Layers only fade (Khaled, 2026-12-09: "I don't like much travel in my enter or
