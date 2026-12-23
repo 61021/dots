@@ -12,8 +12,8 @@ Rectangle {
     width: parent ? parent.width : 0
     implicitHeight: col.implicitHeight + 16
     height: implicitHeight
-    radius: 16
-    color: Theme.bg1
+    radius: 18
+    color: Qt.rgba(0, 0, 0, 0.28)
     border.width: 1
     border.color: Theme.borderSoft
 

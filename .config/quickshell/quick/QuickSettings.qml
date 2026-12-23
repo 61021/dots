@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import qs
@@ -12,6 +13,31 @@ PopCard {
     id: root
 
     property real room: 800   // height this screen gives the card
+    required property Backdrop backdrop
+    property point at          // where the card sits on the backdrop
+
+    radius: 30
+    color: "transparent"
+    border.width: 0
+
+    RectangularShadow {
+        z: -2
+        anchors.fill: parent
+        radius: root.radius
+        blur: 36
+        offset.y: 10
+        color: Qt.rgba(0, 0, 0, 0.35)
+    }
+    Glass {
+        z: -1
+        anchors.fill: parent
+        backdrop: root.backdrop
+        at: root.at
+        radius: root.radius
+        bezel: 30
+        depth: 60
+        tint: 0.18
+    }
 
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.
@@ -126,7 +152,7 @@ PopCard {
                     width: parent.width
                     text: Power.time || Power.status
                     font.pixelSize: 11
-                    color: Theme.fg1
+                    color: Theme.fgGlass
                 }
             }
             Btn {
@@ -142,7 +168,7 @@ PopCard {
                 visible: !root.editing
                 anchors.right: power.left
                 anchors.rightMargin: 8
-                width: 38; height: 38; radius: 12
+                width: 38; height: 38; radius: 19
                 tip: "Settings · Super+I"
                 onClicked: Center.open(Center.page)
                 Icon { anchors.centerIn: parent; name: "gear-six"; size: 17 }
@@ -156,8 +182,8 @@ PopCard {
                 anchors.rightMargin: 8
                 width: 38
                 height: 38
-                radius: 12
-                base: hovered ? Theme.bg2 : Theme.bg1
+                radius: 19
+                base: hovered ? Theme.fillHi : Theme.fill
                 hoverTint: "transparent"
                 pressTint: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
@@ -174,9 +200,9 @@ PopCard {
                 anchors.rightMargin: 2
                 width: 38
                 height: 38
-                radius: 12
+                radius: 19
                 readonly property bool open: Ui.view === "power"
-                base: open || hovered ? Theme.bg2 : Theme.bg1
+                base: open || hovered ? Theme.fillHi : Theme.fill
                 hoverTint: "transparent"
                 pressTint: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
@@ -262,7 +288,7 @@ PopCard {
                     x: 4
                     text: root.hidden.length ? "Hidden" : "Every tile is showing"
                     font.pixelSize: 11
-                    color: Theme.fg1
+                    color: Theme.fgGlass
                 }
                 Flow {
                     width: parent.width
@@ -287,7 +313,7 @@ PopCard {
                     wrapMode: Text.WordWrap
                     text: "Drag tiles to move them. Changes save as you go."
                     font.pixelSize: 11
-                    color: Theme.fg1
+                    color: Theme.fgGlass
                 }
             }
         }
@@ -316,7 +342,8 @@ PopCard {
                 anchors.right: parent.right
                 width: 40
                 height: 40
-                radius: 14
+                radius: 20
+                base: Theme.fill
                 readonly property bool open: Ui.view === "audio"
                 border.width: 1
                 border.color: open ? Qt.rgba(1, 1, 1, 0.28) : Theme.edge

@@ -8,6 +8,10 @@ Singleton {
     readonly property color bg0: "#000000"
     readonly property color bg1: "#171717"
     readonly property color bg2: "#262626"
+    // Fills for controls that sit on glass; over black they read as bg1 and bg2.
+    readonly property color fgGlass: Qt.rgba(1, 1, 1, 0.72)
+    readonly property color fill: Qt.rgba(1, 1, 1, 0.1)
+    readonly property color fillHi: Qt.rgba(1, 1, 1, 0.17)
     readonly property color fg0: "#e5e5e5"
     readonly property color fg1: "#a1a1a1"
     readonly property color fgHi: "#fafafa"

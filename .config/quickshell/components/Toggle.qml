@@ -33,8 +33,8 @@ Dimmable {
 
     Rectangle {
         anchors.fill: parent
-        radius: 14
-        color: root.on ? Theme.alpha(root.accent, 0.1) : Theme.bg1
+        radius: 18
+        color: root.on ? Theme.alpha(root.accent, 0.26) : Theme.fill
         border.width: 1
         border.color: root.open ? (root.on ? Theme.alpha(root.accent, 0.55) : Qt.rgba(1, 1, 1, 0.28)) : root.on ? Theme.alpha(root.accent, 0.3) : Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -48,10 +48,10 @@ Dimmable {
         y: 1
         width: parent.width - 2 - (root.menu !== "" ? arrow.width : 0)
         height: parent.height - 2
-        topLeftRadius: 13
-        bottomLeftRadius: 13
-        topRightRadius: root.menu !== "" ? 0 : 13
-        bottomRightRadius: root.menu !== "" ? 0 : 13
+        topLeftRadius: 17
+        bottomLeftRadius: 17
+        topRightRadius: root.menu !== "" ? 0 : 17
+        bottomRightRadius: root.menu !== "" ? 0 : 17
         color: mainArea.pressed ? Qt.rgba(1, 1, 1, 0.09) : mainHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -127,7 +127,7 @@ Dimmable {
                 width: parent.width
                 text: root.sub
                 font.pixelSize: 11
-                color: root.busy ? Theme.fgHi : root.on ? root.accent : Theme.fg1
+                color: root.busy ? Theme.fgHi : root.on ? Qt.tint(root.accent, Qt.rgba(1, 1, 1, 0.5)) : Theme.fgGlass
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 SequentialAnimation on opacity {
                     running: root.busy
@@ -149,8 +149,8 @@ Dimmable {
         y: 1
         width: 36
         height: parent.height - 2
-        topRightRadius: 13
-        bottomRightRadius: 13
+        topRightRadius: 17
+        bottomRightRadius: 17
         color: arrowArea.pressed ? Qt.rgba(1, 1, 1, 0.11) : arrowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -162,8 +162,8 @@ Dimmable {
         Keys.onSpacePressed: Ui.setView(root.menu)
         Rectangle {
             anchors.fill: parent
-            topRightRadius: 13
-            bottomRightRadius: 13
+            topRightRadius: 17
+            bottomRightRadius: 17
             color: "transparent"
             border.width: 2
             border.color: Theme.alpha(Theme.accent, 0.75)

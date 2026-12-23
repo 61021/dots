@@ -23,7 +23,7 @@ Item {
     signal moved(real v)
     signal iconClicked
 
-    readonly property real r: inset ? 8 : 14
+    readonly property real r: inset ? 8 : 20
     property real dragValue: 0
     // No easing on outside changes: they come from volume keys and arrow keys.
     property real shown: area.pressed ? dragValue : value
@@ -42,7 +42,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.r
-        color: root.inset ? (area.containsMouse || area.pressed ? "#0b0b0b" : "#0e0e0e") : area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0)
+        color: root.inset ? (area.containsMouse || area.pressed ? "#0b0b0b" : "#0e0e0e") : area.containsMouse || area.pressed ? Theme.alpha(Theme.accent, 0.14) : Theme.fill
         border.width: root.inset ? 0 : 1
         border.color: Theme.edge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -53,7 +53,7 @@ Item {
         height: parent.height - 2
         width: Math.max(0, root.shown * (parent.width - 2))
         radius: root.r - 1
-        color: area.containsMouse || area.pressed ? "#484848" : "#353535"
+        color: area.containsMouse || area.pressed ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(1, 1, 1, 0.34)
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
     // Inside a menu the icon and name sit on the rows' own columns.

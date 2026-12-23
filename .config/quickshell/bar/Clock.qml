@@ -20,7 +20,7 @@ Btn {
 
     implicitWidth: row.implicitWidth + 24
     implicitHeight: 26
-    radius: 9
+    radius: 13
     lit: Ui.popup === "dm"
     tip: !Notifs.paused ? "" : Notifs.deadline > 0 || Notifs.deadline === -2 ? "Notifications paused " + Center.dnd.toLowerCase() : "Notifications paused"
     pressTint: Qt.rgba(1, 1, 1, 0.13)
@@ -39,7 +39,7 @@ Btn {
         }
         T {
             text: Qt.locale("en_GB").toString(clock.date, "ddd d MMM")
-            color: Theme.fg1
+            color: Theme.fgGlass
             font.styleName: "Medium"
             font.letterSpacing: 0.6
         }
