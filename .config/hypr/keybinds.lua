@@ -108,8 +108,8 @@ hl.bind(mainMod .. " + R",      hl.dsp.layout("colresize +conf"), { description 
 hl.bind(mainMod .. " + M",      hl.dsp.layout("center"), { description = "Center column" })
 hl.bind(mainMod .. " + comma",  hl.dsp.layout("consume_or_expel prev"), { description = "Stack or unstack left" })
 hl.bind(mainMod .. " + period", hl.dsp.layout("consume_or_expel next"), { description = "Stack or unstack right" })
-hl.bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.layout("move +col"), { description = "Scroll to next column" })
-hl.bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.layout("move -col"), { description = "Scroll to previous column" })
+hl.bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.layout("focus r"), { description = "Scroll to next column" })
+hl.bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.layout("focus l"), { description = "Scroll to previous column" })
 
 -- Focus / move / resize with the arrows (Super+L is the lock, as on Windows)
 -- A plain sideways move would stack the window into the next column, so left and right swap

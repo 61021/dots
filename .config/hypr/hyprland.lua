@@ -176,6 +176,7 @@ hl.config({
         column_width             = 0.5,
         fullscreen_on_one_column = true,
         focus_fit_method         = 1, -- scroll only as far as needed
+        wrap_focus               = false, -- Super+Shift+scroll stops at the ends
         explicit_column_widths   = "0.3333333, 0.5, 0.6666667, 0.8002813, 1.0", -- Super+R steps through these; see wide-columns for the digits
     },
 
@@ -275,6 +276,27 @@ hl.config({
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
 hl.gesture({ fingers = 3, direction = "horizontal", action = "scroll_move" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
+
+-- A longer swipe can land the last column at the left edge with empty screen after it, hiding
+-- the one before. Hyprland has no option for that, so once focus lands, pull the strip back.
+local function closeEndGap()
+    local w = hl.get_active_window()
+    if not w or w.floating or w.fullscreen ~= 0 then return end
+    local first, last = math.huge, -math.huge
+    for _, o in ipairs(hl.get_windows({ workspace = w.workspace, floating = false, mapped = true })) do
+        first = math.min(first, o.at.x)
+        last = math.max(last, o.at.x + o.size.x)
+    end
+    local m = w.monitor
+    local edge = hl.get_config("general.gaps_out").right + hl.get_config("general.gaps_in").right + hl.get_config("general.border_size")
+    local gap = m.x + m.width / m.scale - edge - last
+    local hidden = m.x + edge - first
+    local pull = math.floor(math.min(gap, hidden) + 0.5)
+    if pull > 0 then hl.dispatch(hl.dsp.layout("move +" .. pull)) end
+end
+hl.on("window.active", function()
+    hl.timer(closeEndGap, { timeout = 1, type = "oneshot" })
+end)
 
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/
