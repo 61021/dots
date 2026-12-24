@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 
-// One drag: a box glued to the pointer over a field of dots. The dots answer a
-// softer box on a spring, and letting go sends a ripple out from the pointer.
+// One drag: an elastic pane of light. Its corner is glued to the pointer, its moving
+// sides trail on a spring, and letting go snaps it shut into the pointer.
 Item {
     id: root
 
@@ -16,9 +16,12 @@ Item {
     property real age: 0
     property real sinceDrop: 0
     property real span: 0
+    readonly property real snap: 0.24
 
-    readonly property real life: 0.55 + Math.min(0.45, span / 3000)
-    readonly property real t: Math.min(1, sinceDrop / life)
+    readonly property real life: 0.75 + Math.min(0.35, span / 3000)
+    readonly property real t: Math.max(0, Math.min(1, (sinceDrop - snap * 0.7) / (life - snap * 0.7)))
+    readonly property real ring: (1 - Math.pow(1 - t, 2.2)) * (span + reach)
+    readonly property real ripple: held || t === 0 ? 0 : 1 - t
 
     function press(x: real, y: real): void {
         from = tip = soft = Qt.point(x, y);
@@ -36,7 +39,7 @@ Item {
         held = false;
     }
     function step(dt: real): void {
-        const stiff = 260, drag = 19;
+        const stiff = 300, drag = 12;
         const vx = speed.x + ((tip.x - soft.x) * stiff - speed.x * drag) * dt;
         const vy = speed.y + ((tip.y - soft.y) * stiff - speed.y * drag) * dt;
         speed = Qt.point(vx, vy);
@@ -57,25 +60,25 @@ Item {
     }
 
     ShaderEffect {
-        readonly property real x0: Math.floor(Math.min(root.from.x, root.tip.x, root.soft.x) - root.reach)
-        readonly property real y0: Math.floor(Math.min(root.from.y, root.tip.y, root.soft.y) - root.reach)
-
         readonly property real texel: 1 / Screen.devicePixelRatio
         readonly property size size: Qt.size(width, height)
-        readonly property point origin: Qt.point(x, y)
+        readonly property real shut: Math.min(1, root.sinceDrop / root.snap)
+        // Slow to leave, fast to arrive, like a stretched band let go.
+        readonly property real pull: shut * shut * shut
         readonly property point tip: root.tip
-        readonly property vector4d box: Qt.vector4d(root.from.x, root.from.y, root.tip.x, root.tip.y)
-        readonly property vector4d soft: Qt.vector4d(root.from.x, root.from.y, root.soft.x, root.soft.y)
-        readonly property real show: Math.min(1, root.age / 0.12)
-        readonly property real frame: Math.max(0, 1 - root.sinceDrop / 0.16)
-        readonly property real ring: (1 - Math.pow(1 - root.t, 2.2)) * (root.span + root.reach)
-        readonly property real ripple: root.held ? 0 : 1 - root.t
+        readonly property point from: Qt.point(root.from.x + (tip.x - root.from.x) * pull, root.from.y + (tip.y - root.from.y) * pull)
+        readonly property point bend: Qt.point(bow(root.soft.x - tip.x, tip.x - from.x), bow(root.soft.y - tip.y, tip.y - from.y))
+        readonly property real frame: Math.min(1, root.age / 0.08) * (1 - pull * pull)
+        readonly property real dim: Math.min(1, Math.hypot(tip.x - from.x, tip.y - from.y) / 260)
+        readonly property real flash: root.held ? 0 : Math.max(0, shut < 1 ? pull : 1 - (root.sinceDrop - root.snap) / 0.3)
 
+        function bow(lag: real, side: real): real {
+            const most = Math.min(46, Math.abs(side) * 0.3);
+            return most < 1 ? 0 : most * Math.tanh(lag / 60);
+        }
+
+        anchors.fill: parent
         visible: root.active
-        x: x0
-        y: y0
-        width: Math.ceil(Math.max(root.from.x, root.tip.x, root.soft.x) + root.reach) - x0
-        height: Math.ceil(Math.max(root.from.y, root.tip.y, root.soft.y) + root.reach) - y0
-        fragmentShader: Quickshell.shellDir + "/shaders/desk.frag.qsb"
+        fragmentShader: Quickshell.shellDir + "/shaders/pane.frag.qsb"
     }
 }

@@ -19,11 +19,13 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // Taken in turns, so a new drag never cuts off the last one's ripple.
+    // Taken in turns, so a new drag never cuts off the last one.
     Repeater {
         id: pool
         model: 3
-        Selection {}
+        Selection {
+            anchors.fill: parent
+        }
     }
 
     MouseArea {
