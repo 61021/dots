@@ -16,9 +16,9 @@ Item {
     property real age: 0
     property real sinceDrop: 0
     property real span: 0
-    readonly property real snap: 0.24
+    readonly property real snap: 0.13
 
-    readonly property real life: 0.75 + Math.min(0.35, span / 3000)
+    readonly property real life: 0.45 + Math.min(0.2, span / 5000)
     readonly property real t: Math.max(0, Math.min(1, (sinceDrop - snap * 0.7) / (life - snap * 0.7)))
     readonly property real ring: (1 - Math.pow(1 - t, 2.2)) * (span + reach)
     readonly property real ripple: held || t === 0 ? 0 : 1 - t
@@ -39,7 +39,7 @@ Item {
         held = false;
     }
     function step(dt: real): void {
-        const stiff = 300, drag = 12;
+        const stiff = 800, drag = 22;
         const vx = speed.x + ((tip.x - soft.x) * stiff - speed.x * drag) * dt;
         const vy = speed.y + ((tip.y - soft.y) * stiff - speed.y * drag) * dt;
         speed = Qt.point(vx, vy);
@@ -68,13 +68,13 @@ Item {
         readonly property point tip: root.tip
         readonly property point from: Qt.point(root.from.x + (tip.x - root.from.x) * pull, root.from.y + (tip.y - root.from.y) * pull)
         readonly property point bend: Qt.point(bow(root.soft.x - tip.x, tip.x - from.x), bow(root.soft.y - tip.y, tip.y - from.y))
-        readonly property real frame: Math.min(1, root.age / 0.08) * (1 - pull * pull)
+        readonly property real frame: Math.min(1, root.age / 0.05) * (1 - pull * pull)
         readonly property real dim: Math.min(1, Math.hypot(tip.x - from.x, tip.y - from.y) / 260)
-        readonly property real flash: root.held ? 0 : Math.max(0, shut < 1 ? pull : 1 - (root.sinceDrop - root.snap) / 0.3)
+        readonly property real flash: root.held ? 0 : Math.max(0, shut < 1 ? pull : 1 - (root.sinceDrop - root.snap) / 0.16)
 
         function bow(lag: real, side: real): real {
             const most = Math.min(46, Math.abs(side) * 0.3);
-            return most < 1 ? 0 : most * Math.tanh(lag / 60);
+            return most < 1 ? 0 : most * Math.tanh(lag / 40);
         }
 
         anchors.fill: parent
