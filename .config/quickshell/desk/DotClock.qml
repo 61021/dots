@@ -3,7 +3,7 @@ import Quickshell
 import qs
 
 // The time, set in dots. A minute change sends each
-// digit's dots to their new places; a drag brightens and parts them, its ripple throws them.
+// digit's dots to their new places; a drag brightens the ones it takes in.
 Item {
     id: root
 
@@ -124,7 +124,8 @@ Item {
         property real grow: 0
         // Uneven springs, so a digit pours over instead of sliding as a block.
         required property int index
-        readonly property real stiff: 60 + (index * 37 % 17) * 5
+        readonly property real stiff: 90 + (index * 37 % 17) * 8
+        readonly property real drag: 2 * Math.sqrt(stiff)
 
         function send(p: point, on: bool, jump: bool): void {
             home = p;
@@ -137,17 +138,8 @@ Item {
             draw();
         }
         function step(dt: real, live: var): void {
-            let ax = (home.x - px) * stiff - vx * 11;
-            let ay = (home.y - py) * stiff - vy * 11;
-            for (const s of live) {
-                const dx = px - s.tip.x, dy = py - s.tip.y;
-                const far = Math.max(1, Math.hypot(dx, dy));
-                let push = 0;
-                if (s.held) push = 5200 * Math.exp(-far * far / 5000);
-                else push = 9000 * s.ripple * Math.exp(-(far - s.ring) * (far - s.ring) / 1400);
-                ax += dx / far * push;
-                ay += dy / far * push;
-            }
+            const ax = (home.x - px) * stiff - vx * drag;
+            const ay = (home.y - py) * stiff - vy * drag;
             vx += ax * dt;
             vy += ay * dt;
             px += vx * dt;

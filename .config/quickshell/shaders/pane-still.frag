@@ -11,7 +11,6 @@ layout(std140, binding = 0) uniform buf {
     vec2 bend;
     float frame;
     float dim;
-    float flash;
 };
 
 // The box with its two moving sides bowed by `bend`; its corners stay put.
@@ -39,7 +38,6 @@ void main() {
     float inner = exp(min(edge, 0.0) / 22.0) * inside;
 
     float light = (inside * (0.02 + 0.05 * near) + inner * (0.03 + 0.12 * near) + line * (0.2 + 0.7 * near)) * frame;
-    light += flash * (0.5 * exp(-toTip * toTip / 160.0) + 0.16 * exp(-toTip / 34.0));
     light = min(light, 1.0);
     // The rest of the desktop falls back, most of all right around the pane.
     float shade = (1.0 - inside) * dim * (0.3 + 0.22 * exp(-max(edge, 0.0) / 46.0));
