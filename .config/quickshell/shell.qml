@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs
 import qs.auth
 import qs.bar
+import qs.desk
 import qs.keys
 import qs.lock
 import qs.notify
@@ -16,6 +17,10 @@ import qs.services
 import qs.shot
 
 ShellRoot {
+    Variants {
+        model: Quickshell.screens
+        Desktop {}
+    }
     Variants {
         model: Quickshell.screens
         Bar {}
