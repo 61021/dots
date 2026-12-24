@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// The empty desktop: the time and the year in dots, and a drag on the wallpaper that selects nothing at all.
+// The empty desktop: drag on the wallpaper to select nothing at all.
 PanelWindow {
     required property var modelData
 
@@ -28,20 +28,7 @@ PanelWindow {
         }
     }
 
-    DotClock {
-        id: time
-        anchors.fill: parent
-        drags: pool
-        awake: mouse.containsMouse
-    }
-    YearDots {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 32
-    }
-
     MouseArea {
-        id: mouse
         property int turn: 0
         property Selection held: null
 
@@ -51,12 +38,10 @@ PanelWindow {
         }
 
         anchors.fill: parent
-        hoverEnabled: true
         onPressed: mouse => {
             turn = (turn + 1) % pool.count;
             held = pool.itemAt(turn) as Selection;
             held.press(mouse.x, mouse.y);
-            time.wake();
         }
         onPositionChanged: mouse => {
             if (held) held.move(mouse.x, mouse.y);
