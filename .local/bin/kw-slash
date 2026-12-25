@@ -13,6 +13,7 @@ The highest active layer wins: flash > busy > charging > music > profile.
 Edit LOOKS to restyle a layer; slash modes come from `asusctl slash list`.
 The keyboard keeps the Aura key's colour (Fn+F4, keybinds.lua) and only pulses red
 for a danger flash: critical notifications (low battery, full disk, a failed service).
+The saved colour is put back whenever asusd starts, in case a shutdown left the pulse on.
 """
 
 import json
@@ -202,6 +203,11 @@ class Daemon:
                 subprocess.run(["asusctl", "leds", "set", level], capture_output=True, timeout=5)
             self.red = red
 
+    def on_asusd(self, *_args) -> None:
+        """asusd saves a danger pulse cut short by a shutdown and loads it at the next boot."""
+        if not self.red:
+            subprocess.run(["asusctl", "aura", "effect", "static", "-c", kbd_colour()], capture_output=True, timeout=5)
+
     def end_flash(self) -> bool:
         self.flash, self.flash_timer = None, 0
         self.apply()
@@ -275,6 +281,8 @@ class Daemon:
 
         self.read_players()
         self.read_power()
+        Gio.bus_watch_name_on_connection(self.sys, "xyz.ljones.Asusd", Gio.BusNameWatcherFlags.NONE,
+                                         self.on_asusd, None)
         self.loop = GLib.MainLoop()
         self.loop.run()
 
