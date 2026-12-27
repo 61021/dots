@@ -8,6 +8,7 @@ Rectangle {
 
     property bool shown: false
     property real offset: -8
+    property real rimTight: 4
     property int inMs: Theme.menuIn
     property int outMs: Theme.menuOut
 
@@ -17,7 +18,7 @@ Rectangle {
     radius: 26
     color: Qt.rgba(0, 0, 0, 0.8)
 
-    Rim {}
+    Rim { tight: root.rimTight }
 
     states: State {
         name: "in"

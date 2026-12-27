@@ -12,6 +12,7 @@ PopCard {
     id: root
 
     property real room: 800   // height this screen gives the card
+    rimTight: 14
 
     // What the card takes with every menu folded, so the Wi-Fi and Bluetooth
     // lists know how tall they may grow before they scroll.

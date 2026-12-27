@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float radius;
     float texel;
+    float tight;
     vec2 size;
 };
 
@@ -21,7 +22,7 @@ void main() {
     vec2 n = vec2(box(p + e.xy) - box(p - e.xy), box(p + e.yx) - box(p - e.yx));
     n /= max(length(n), 0.001);
     float facing = dot(n, vec2(-0.7071, -0.7071));
-    float lit = 0.07 + 0.55 * pow(max(facing, 0.0), 4.0) + 0.34 * pow(max(-facing, 0.0), 4.0);
+    float lit = 0.07 + 0.55 * pow(max(facing, 0.0), tight) + 0.34 * pow(max(-facing, 0.0), tight);
     float a = clamp(0.5 - d / texel, 0.0, 1.0) * smoothstep(-1.5, -0.4, d) * lit;
     fragColor = vec4(a) * qt_Opacity;
 }
