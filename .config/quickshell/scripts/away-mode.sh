@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Away mode: leave the laptop working (Claude sessions, downloads) with the lid
 # shut, at home or in the car. Screen off and locked, sleep and lid-suspend
-# blocked, keyboard light, the lid's Slash LED bar, Bluetooth and toasts off,
+# and the power button blocked (a press on the dark laptop shut it down, 2026-12-26), keyboard light, the lid's Slash LED bar, Bluetooth and toasts off,
 # the power-saver profile (quiet platform profile) even on AC, which also keeps
 # a closed lid cooler. A cable plugged or pulled while on switches the screens off again.
 # Everything but the lock is restored on exit.
 # A watcher runs suspend-then-hibernate once nothing is left to run: downloads done and
-# imported (or nothing came in for STALL_LIMIT) and no Claude session working
+# imported (or, on battery, nothing came in for STALL_LIMIT) and no Claude session working
 # for IDLE minutes. At BATTERY_MIN% on battery it hibernates instead, before
 # UPower's 2% action, so a battery that runs flat loses nothing.
 #
@@ -132,7 +132,7 @@ watch() {
             continue
         elif [ "$done_checks" -ge 3 ]; then
             reason="Nothing left to run"
-        elif [ "$state" = stalled ] && [ $(( $(date +%s) - last_flow )) -ge "$STALL_LIMIT" ]; then
+        elif on_battery && [ "$state" = stalled ] && [ $(( $(date +%s) - last_flow )) -ge "$STALL_LIMIT" ]; then
             reason="Claude is idle and no download moved for 2 hours"
         else
             continue
@@ -156,7 +156,7 @@ on() {
     is_on && return
     [ -f "${XDG_RUNTIME_DIR:-/tmp}/tv-mode/state" ] && ~/.config/quickshell/scripts/tv-mode.sh off
 
-    systemd-inhibit --what=idle:sleep:handle-lid-switch --who=away-mode \
+    systemd-inhibit --what=idle:sleep:handle-lid-switch:handle-power-key --who=away-mode \
         --why="Working with the lid shut" --mode=block sleep infinity >/dev/null 2>&1 &
     echo $! > "$DIR/inhibit.pid"
     disown
