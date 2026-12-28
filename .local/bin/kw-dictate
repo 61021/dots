@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# kw-dictate: speech to text, typed into the focused window. Local Whisper (whisper.cpp on the GPU through
-# Vulkan), English and Arabic detected per clip. Hold-to-talk: `start` on press, `stop` on release; `toggle`
-# for a single button. Triggers: Super+D (keybinds.lua), Back+X on the controller (kw-pad-desktop), the
-# keyboard's mic key. The shell's activity chip reads the state file: listening, then writing.
+# kw-dictate: speech to text, typed into the focused window. Local, on the GPU through Vulkan: Cohere
+# Transcribe (kw-cohere), Arabic and English mixed; Whisper takes over when it fails. Hold-to-talk: `start` on
+# press, `stop` on release; `toggle` for a single button. Triggers: Super+D (keybinds.lua), Back+X on the
+# controller (kw-pad-desktop), the keyboard's mic key. The shell's activity chip reads the state file:
+# listening, then writing.
 set -u
 run=${XDG_RUNTIME_DIR:-/run/user/$UID}
 wav=$run/kw-dictate.wav pidf=$run/kw-dictate.pid state=$run/kw-dictate.state
@@ -10,12 +11,14 @@ model=${KW_DICTATE_MODEL:-$HOME/.local/share/whisper/ggml-large-v3-turbo.bin}
 
 recording() { [[ -s $pidf ]] && kill -0 "$(<"$pidf")" 2>/dev/null; }
 
+whisper() {
+    whisper-cli -m "$model" -f "$1" -l auto -nt -np \
+        --prompt "Hello, how are you? This is a message with proper punctuation." 2>/dev/null |
+        sed -E 's/\[[^]]*\]|\([^)]*\)//g'
+}
+
 start() {
     recording && return
-    if [[ ! -s $model ]]; then
-        notify-send -a kw-notify "Dictation isn't ready" "The speech model is still downloading."
-        return
-    fi
     rm -f "$wav"
     pw-record --rate 16000 --channels 1 --format s16 "$wav" &
     echo $! >"$pidf"
@@ -30,9 +33,11 @@ stop() {
     # Under half a second of audio is a tap, not speech.
     if (( $(stat -c %s "$wav" 2>/dev/null || echo 0) < 16000 )); then rm -f "$wav"; : >"$state"; return; fi
     echo writing >"$state"
-    text=$(whisper-cli -m "$model" -f "$wav" -l auto -nt -np \
-        --prompt "Hello, how are you? This is a message with proper punctuation." 2>/dev/null |
-        tr '\n' ' ' | sed -E 's/\[[^]]*\]|\([^)]*\)//g; s/ +/ /g; s/^ //; s/ $//')
+    if ! text=$(timeout 30 "${KW_COHERE:-$HOME/.local/bin/kw-cohere}" "$wav" 2>/dev/null); then
+        logger -t kw-dictate "kw-cohere failed, using Whisper"
+        text=$(whisper "$wav")
+    fi
+    text=$(tr '\n' ' ' <<<"$text" | sed -E 's/ +/ /g; s/^ //; s/ $//')
     rm -f "$wav"
     : >"$state"
     [[ -n $text ]] || return

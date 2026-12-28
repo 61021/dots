@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+"""kw-cohere FILE.wav: print the speech in a 16 kHz mono clip, Arabic and English mixed (Cohere Transcribe 2.0).
+Used by kw-dictate. Any failure exits non-zero, so the caller can fall back to Whisper."""
+import array, os, sys, wave
+from pathlib import Path
+
+D = Path.home() / ".local/share/cohere"
+sys.path.insert(0, str(D / "app/py"))
+os.environ["TRANSCRIBE_LIBRARY"] = str(D / "app/transcribe-native-linux-x86_64-cpu-vulkan/libtranscribe.so")
+import transcribe_cpp
+
+with wave.open(sys.argv[1]) as w:
+    pcm = array.array("f", (s / 32768 for s in array.array("h", w.readframes(w.getnframes()))))
+with transcribe_cpp.Model(str(D / "cohere-transcribe-2.0-Q4_K_M.gguf")) as model, model.session() as session:
+    # "ar" still writes English as English; auto-detect drops whatever follows a switch of language.
+    text = session.run(pcm, language="ar").text
+print(text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
