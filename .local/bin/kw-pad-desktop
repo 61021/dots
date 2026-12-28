@@ -547,6 +547,11 @@ def scan() -> tuple[bool, bool, bool]:
         return state["game"], state["bp"], state["bp_open"]
     bp_open = any(c.get("title") == BIG_PICTURE for c in clients)
     bp = win.get("class") == "steam" and win.get("title") == BIG_PICTURE
+    # Another window taking focus while it opens drops it to a tile (misc:on_focus_under_fullscreen).
+    if bp and win.get("fullscreen") != 2:
+        log(f"Big Picture was not full screen ({win.get('fullscreen')}, {win.get('size')}), restoring it")
+        subprocess.run(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 2, client = 2, "
+                        f"window = 'address:{win['address']}' }}))"], capture_output=True, timeout=3)
     # Only the game's own window holds the pad: a game left running behind the desktop, Discord or a
     # dead game's leftovers no longer lock the controller out (2026-12-20, The Witcher 3 crash window).
     game = bool(reapers) and under(win.get("pid", 0), reapers) and (win.get("title") or "").lower() not in MOUSE_GAMES
