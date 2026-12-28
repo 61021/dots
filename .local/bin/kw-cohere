@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""kw-cohere FILE.wav: print the speech in a 16 kHz mono clip, Arabic and English mixed (Cohere Transcribe 2.0).
+"""kw-cohere FILE.wav: print the English speech in a 16 kHz mono clip (Cohere Transcribe 2.0).
 Used by kw-dictate. Any failure exits non-zero, so the caller can fall back to Whisper."""
 import array, os, re, sys, wave
 from pathlib import Path
@@ -9,13 +9,10 @@ sys.path.insert(0, str(D / "app/py"))
 os.environ["TRANSCRIBE_LIBRARY"] = str(D / "app/transcribe-native-linux-x86_64-cpu-vulkan/libtranscribe.so")
 import transcribe_cpp
 
-# Names it mishears. "cloud" and "flow" alone, "الكلاود" and "كلاود فلير" (Cloudflare) are real words: left as they are.
+# Names it mishears. "cloud" and "flow" alone are real words: left as they are.
 FIXES = [
     (r"\bcloud[ -]?desktop\b", "Claude desktop"),
     (r"\bcloud[ -]?code\b", "Claude Code"),
-    (r"\b([وبلف]?)كلاود (?:ديسكتوب|دسكتوب|desktop)\b", r"\1 Claude desktop"),
-    (r"\b([وبلف]?)كلاود (?:كود|code)\b", r"\1 Claude Code"),
-    (r"\b([وبلف]?)كلاود\b(?! ?(?:فلير|فلاير|flare))", r"\1 Claude"),
 ]
 
 
@@ -28,6 +25,8 @@ def fix(text):
 with wave.open(sys.argv[1]) as w:
     pcm = array.array("f", (s / 32768 for s in array.array("h", w.readframes(w.getnframes()))))
 with transcribe_cpp.Model(str(D / "cohere-transcribe-2.0-Q4_K_M.gguf")) as model, model.session() as session:
-    # "ar" still writes English as English; auto-detect drops whatever follows a switch of language.
-    text = session.run(pcm, language="ar").text
-print(fix(text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))))
+    text = session.run(pcm, language="en").text
+# The language is only a hint: it can still write Arabic.
+if re.search("[\u0600-\u06ff]", text):
+    sys.exit("wrote Arabic")
+print(fix(text))

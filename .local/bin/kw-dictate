@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # kw-dictate: speech to text, typed into the focused window. Local, on the GPU through Vulkan: Cohere
-# Transcribe (kw-cohere), Arabic and English mixed; Whisper takes over when it fails. Hold-to-talk: `start` on
+# Transcribe (kw-cohere), English only; Whisper takes over when it fails or writes Arabic. Hold-to-talk: `start` on
 # press, `stop` on release; `toggle` for a single button. Triggers: Super+D (keybinds.lua), Back+X on the
 # controller (kw-pad-desktop), the keyboard's mic key. The shell's activity chip reads the state file:
 # listening, then writing.
@@ -12,7 +12,7 @@ model=${KW_DICTATE_MODEL:-$HOME/.local/share/whisper/ggml-large-v3-turbo.bin}
 recording() { [[ -s $pidf ]] && kill -0 "$(<"$pidf")" 2>/dev/null; }
 
 whisper() {
-    whisper-cli -m "$model" -f "$1" -l auto -nt -np \
+    whisper-cli -m "$model" -f "$1" -l en -nt -np \
         --prompt "Hello, how are you? This is a message with proper punctuation." 2>/dev/null |
         sed -E 's/\[[^]]*\]|\([^)]*\)//g'
 }
@@ -34,7 +34,7 @@ stop() {
     if (( $(stat -c %s "$wav" 2>/dev/null || echo 0) < 16000 )); then rm -f "$wav"; : >"$state"; return; fi
     echo writing >"$state"
     if ! text=$(timeout 30 "${KW_COHERE:-$HOME/.local/bin/kw-cohere}" "$wav" 2>/dev/null); then
-        logger -t kw-dictate "kw-cohere failed, using Whisper"
+        logger -t kw-dictate "kw-cohere failed or wrote Arabic, using Whisper"
         text=$(whisper "$wav")
     fi
     text=$(tr '\n' ' ' <<<"$text" | sed -E 's/ +/ /g; s/^ //; s/ $//')
