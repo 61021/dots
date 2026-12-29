@@ -19,6 +19,10 @@ Back+B closes the focused window; Back+X held is dictation (kw-dictate). Two com
   Back + Home      take the desktop from a running game (a crash dialog, a frozen game); again to hand it back
 Back and Start alone act when released. SIGUSR1 turns pointer control off or on (the menu's tile); SIGUSR2 takes the desktop from a game or hands it back (the game overlay's tile).
 
+In a mouse-only game (MOUSE_GAMES) the stick still points and A clicks, and:
+  D-pad  walk or move through choices, then A picks (Enter) until the stick moves again
+  B  back   LB (hold)  show what can be clicked   RB (hold)  fast-forward text
+
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
   X  space   Start  Enter   LB  shift   RB  take the first suggestion   Y  close
@@ -72,7 +76,7 @@ mouse = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
                name="kw-pad-desktop mouse")
 keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
     e.KEY_ESC, e.KEY_ENTER, e.KEY_LEFTMETA, e.KEY_PLAYPAUSE, e.KEY_VOLUMEDOWN, e.KEY_VOLUMEUP, e.KEY_LEFT,
-    e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE})},
+    e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_PAGEUP, e.KEY_PAGEDOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE})},
               name="kw-pad-desktop keyboard")
 
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
@@ -81,7 +85,7 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
          "combo": set(), "combo_used": False, "dictating": False, "back_down": 0.0, "takeover": False,
-         "released": {}, "bounced": set()}
+         "released": {}, "bounced": set(), "mouse_game": False, "game_keys": {}}
 pushes: asyncio.Queue | None = None
 
 
@@ -98,6 +102,9 @@ LAUNCHER_MARKER = MENU_MARKER.with_name("kw-launcher")  # the shell's launcher i
 ENTER_APPS = {"file-manager"}
 # Games he plays with the pad as a mouse: they never take it from the desktop. Window titles, lower case.
 MOUSE_GAMES = {"treasure of nadia"}
+# Inside those games the buttons are held keys: RPG Maker reads the keyboard once a frame and misses a tap.
+# LB shows what can be clicked (KW_Gamepad.js in the game), RB fast-forwards text.
+GAME_KEYS = {e.BTN_EAST: e.KEY_ESC, e.BTN_TL: e.KEY_PAGEUP, e.BTN_TR: e.KEY_PAGEDOWN}
 state['manual'] = not POINTER_OFF.exists()
 
 
@@ -320,7 +327,26 @@ def dpad(dx: int, dy: int) -> None:
         state["aim"] = "dpad"
 
 
+def game_key(source: object, key: int | None) -> None:
+    """Hold `key` for a pad control until it lets go (None)."""
+    if key is not None and state["game_keys"].get(source) == key:
+        return
+    old = state["game_keys"].pop(source, None)
+    if old is not None:
+        keys.write(e.EV_KEY, old, 0)
+    if key is not None:
+        keys.write(e.EV_KEY, key, 1)
+        state["game_keys"][source] = key
+    keys.syn()
+
+
+def playing_with_mouse() -> bool:
+    return state["mouse_game"] and active() and not (kb.open or menu_open() or launcher_open() or locked())
+
+
 def release_all() -> None:
+    for source in list(state["game_keys"]):
+        game_key(source, None)
     for c in (e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE):
         mouse.write(e.EV_KEY, c, 0)
     mouse.syn()
@@ -423,8 +449,18 @@ async def read_pad(dev: evdev.InputDevice) -> None:
             if ev.type == e.EV_ABS and ev.code in (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY):
                 sticks[ev.code] = axis(dev, ev.code, ev.value)
                 continue
+            if ev.type == e.EV_KEY and ev.value == 0 and ev.code in state["game_keys"]:
+                game_key(ev.code, None)
+                continue
             if not active():
                 continue
+            if playing_with_mouse() and ev.type == e.EV_KEY and ev.value == 1:
+                key = GAME_KEYS.get(ev.code)
+                if ev.code == e.BTN_SOUTH and state.get("aim") == "dpad":
+                    key = e.KEY_ENTER
+                if key:
+                    game_key(ev.code, key)
+                    continue
             if ev.type == e.EV_KEY and ev.value in (0, 1):
                 if kb.open and osk_button(ev.code, ev.value):
                     continue
@@ -468,6 +504,11 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 if ev.value == 0:
                     hat = (0, hy) if ev.code == e.ABS_HAT0X else (hx, 0)
                 state["hat"] = hat if hat in ARROWS else (0, 0)
+                if playing_with_mouse() or "hat" in state["game_keys"]:
+                    game_key("hat", ARROWS.get(state["hat"]) if playing_with_mouse() else None)
+                    if state["hat"] != (0, 0):
+                        state["aim"] = "dpad"
+                    continue
                 if state["hat"] != (0, 0):
                     dpad(*state["hat"])
                     state["hat_next"] = time.monotonic() + REPEAT_DELAY
@@ -490,7 +531,7 @@ async def motion() -> None:
             state["alt_down"] = False
         if not active():
             continue
-        if state["hat"] != (0, 0) and now >= state["hat_next"]:
+        if state["hat"] != (0, 0) and "hat" not in state["game_keys"] and now >= state["hat_next"]:
             dpad(*state["hat"])
             state["hat_next"] = now + REPEAT_EVERY
         if state["held"] and kb.open and now >= state["held_next"]:
@@ -554,7 +595,13 @@ def scan() -> tuple[bool, bool, bool]:
                         f"window = 'address:{win['address']}' }}))"], capture_output=True, timeout=3)
     # Only the game's own window holds the pad: a game left running behind the desktop, Discord or a
     # dead game's leftovers no longer lock the controller out (2026-12-20, The Witcher 3 crash window).
-    game = bool(reapers) and under(win.get("pid", 0), reapers) and (win.get("title") or "").lower() not in MOUSE_GAMES
+    ours = bool(reapers) and under(win.get("pid", 0), reapers)
+    mouse_game = ours and (win.get("title") or "").lower() in MOUSE_GAMES
+    if mouse_game != state["mouse_game"]:
+        release_all()
+        state["mouse_game"], state["aim"] = mouse_game, "stick"
+        log(f"mouse_game={mouse_game}")
+    game = ours and not mouse_game
     state["focus"] = (win.get("class") or "").lower()
     return game or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
