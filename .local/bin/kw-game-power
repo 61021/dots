@@ -65,7 +65,28 @@ game_profile() {
   echo "$best"
 }
 
+# The RTX sometimes reports an impossible power draw (428 or 433 W) and then locks itself at 180 MHz.
+gpu_watts() {
+  local watts
+  watts=$(timeout 10 nvidia-smi --query-gpu=power.draw --format=csv,noheader,nounits 2>/dev/null)
+  watts=${watts%%.*}
+  [[ $watts =~ ^[0-9]+$ ]] && echo "$watts"
+}
+
+warn_if_gpu_stuck() {
+  local watts
+  watts=$(gpu_watts) && ((watts > 200)) || return
+  echo "GPU stuck: reports $watts W"
+  notify-send -u critical -a kw-game-power -i "$HOME/.config/quickshell/icons/notify/warning.svg" \
+    'Graphics card is stuck in slow mode' \
+    'Games will crawl. Shut down, unplug the charger and screen, hold power for 40 seconds, then start on battery.'
+}
+
 case ${1:-watch} in
+  gpu)
+    watts=$(gpu_watts) || { echo 'No GPU power reading'; exit 2; }
+    if ((watts > 200)); then echo "Stuck: reports $watts W"; exit 1; fi
+    echo "OK: $watts W"; exit ;;
   profile)
     shift
     [[ $# -gt 0 && $* =~ ^[0-9]+(\ [0-9]+)*$ ]] || exit 2
@@ -192,6 +213,8 @@ while :; do
       if [[ $(hyprctl repl 'hl.get_config("animations.enabled")') == true ]]; then
         "$gamemode" on && effects_owned=1
       fi
+      # light games run on the AMD chip
+      if [[ $(game_profile "${games[@]}") != power-saver ]]; then warn_if_gpu_stuck & fi
     fi
     hold_hdr
     fullscreen_games
