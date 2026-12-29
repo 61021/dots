@@ -41,10 +41,10 @@ hotspot() {
         if [ "$mb" -ge 1000 ]; then
             touch "$STATE/$TODAY-hotspot-500"
             once "$STATE/$TODAY-hotspot-1g" cell-signal-high critical \
-                "Hotspot: 1 GB used today" "That's over the ~800 MB a day the 24 GB plan allows. Check what's downloading."
+                "Hotspot: 1 GB used today" "That's about a full day's share of the 32 GB plan. Check what's downloading."
         elif [ "$mb" -ge 500 ]; then
             once "$STATE/$TODAY-hotspot-500" cell-signal-high normal \
-                "Hotspot: 500 MB used today" "The 24 GB plan allows about 800 MB a day."
+                "Hotspot: 500 MB used today" "That's about half a day's share of the 32 GB plan."
         fi
     done
     # Every link's counter, so joining the hotspot counts from the last check only.
