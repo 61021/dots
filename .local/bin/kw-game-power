@@ -79,7 +79,7 @@ warn_if_gpu_stuck() {
   echo "GPU stuck: reports $watts W"
   notify-send -u critical -a kw-game-power -i "$HOME/.config/quickshell/icons/notify/warning.svg" \
     'Graphics card is stuck in slow mode' \
-    'Games will crawl. Shut down, unplug the charger and screen, hold power for 40 seconds, then start on battery.'
+    'Shut down, unplug the charger and screen, hold power 40 seconds, start on battery.'
 }
 
 case ${1:-watch} in
