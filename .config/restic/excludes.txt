@@ -12,3 +12,6 @@ target
 .DS_Store
 /home/khaled/stuff/photos
 /home/khaled/stuff/archives/*/device-backup
+.venv
+.wrangler
+/home/khaled/stuff/media/videos

@@ -1,5 +1,5 @@
 [Unit]
-Description=restic backup of ~/stuff, ~/.claude, machine state + system config to Cloudflare R2 (kw-restic)
+Description=restic backup of ~/stuff, ~/.claude, Firefox, ~/.config, machine state + system config to Cloudflare R2 (kw-restic)
 # Repo password (~/.config/restic/password) and R2 keys (~/.config/restic/r2.env) are 0600; never commit them to dots.
 
 [Service]
@@ -25,6 +25,18 @@ ExecStart=/usr/bin/restic --password-file %h/.config/restic/password backup %h/.
   --exclude %h/.claude/cache --exclude %h/.claude/plugins/cache --exclude %h/.claude/plugins/marketplaces \
   --exclude %h/.claude/telemetry --exclude %h/.claude/debug --exclude %h/.claude/shell-snapshots \
   --exclude %h/.claude/session-env --exclude %h/.claude/file-history --exclude %h/.claude/.credentials.json
+# Firefox profiles and app settings, minus caches. Exit 3 (a file vanished while an open app was writing) still saves
+# the snapshot, so it must not stop the prune below.
+ExecStart=/bin/sh -c '/usr/bin/restic --password-file %h/.config/restic/password backup %h/.mozilla %h/.config \
+  --one-file-system --tag firefox-config --iexclude cache --iexclude "code cache" --iexclude gpucache \
+  --iexclude cacheddata --iexclude cachestorage --iexclude cachedextensionvsixs --iexclude cache2 \
+  --iexclude dawnwebgpucache --iexclude dawngraphitecache --iexclude "Singleton*" || [ $$? -eq 3 ]'
+# Small things nothing else holds: app passwords, GPG, Steam saves, Anki, Codex, Claude Code settings, shell history,
+# kw-pad, the Android debug key. Exit 3 is allowed for the same reason as above.
+ExecStart=/bin/sh -c '/usr/bin/restic --password-file %h/.config/restic/password backup --tag home-extras \
+  %h/.local/share/keyrings %h/.gnupg %h/.local/share/Steam/userdata %h/.local/share/Anki2 %h/.codex %h/.claude.json \
+  %h/.local/share/fish %h/.local/share/kw-pad %h/.android/debug.keystore \
+  --exclude %h/.codex/.tmp --exclude %h/.codex/auth.json || [ $$? -eq 3 ]'
 ExecStartPost=/usr/bin/restic --password-file %h/.config/restic/password forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
 # kw-notify-check reads this for the "back up" reminder.
 ExecStartPost=/usr/bin/mkdir -p %S/kw-notify
