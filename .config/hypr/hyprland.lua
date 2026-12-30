@@ -289,3 +289,11 @@ require("keybinds")
 
 -- Window/workspace/layer rules live in their own file.
 require("windowrules")
+
+
+------------------
+---- SETTINGS ----
+------------------
+
+-- What the Settings window changed (mouse, keyboard, animations). Last, so it wins; absent until something is changed.
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/settings.lua")
