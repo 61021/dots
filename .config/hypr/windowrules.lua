@@ -72,6 +72,7 @@ hl.window_rule({
     float  = true,
     size   = {980, 700},
     center = true,
+    border_size = 0,
 })
 
 -- Generic floating kitty (used by bar buttons, e.g. nmtui)

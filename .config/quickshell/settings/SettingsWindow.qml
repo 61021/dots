@@ -297,6 +297,9 @@ LazyLoader {
 
             Dropdown { anchors.fill: parent }
 
+            // Quick settings' small corner light; windowrules.lua turns Hyprland's longer one off here.
+            Rim { z: 1; radius: 18; tight: 14 }
+
             // The line that says what went wrong, or what just happened.
             Rectangle {
                 readonly property string line: Prefs.message || Center.feedback
