@@ -11,13 +11,12 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property var prefs: preferences
     property var data: ({})
-    property string page: "wifi"
     property string feedback: ""
     property bool failed: false
     property double now: Date.now()
     property double baseline: -1
     readonly property string network: Net.d.metered.conn + ":" + Net.d.conn.uuid
-    readonly property bool visible: ["settings", "qs", "overlay", "padmenu"].includes(Ui.popup)
+    readonly property bool visible: ["qs", "overlay", "padmenu"].includes(Ui.popup) || Prefs.shown
     readonly property var games: data.games ?? []
     readonly property var playing: games.find(item => item.running) ?? null
     readonly property var displays: data.displays ?? []
@@ -69,11 +68,7 @@ Singleton {
         return value === undefined ? "" : label + " " + value + "°";
     }
     function device(item: var): string { return item.name + (item.bat >= 0 ? " · " + item.bat + "%" : ""); }
-    function open(name: string): void {
-        if (!sections.includes(name)) return;
-        page = name;
-        Ui.open("settings", "");
-    }
+    function open(name: string): void { Prefs.open(name); }
     function flash(message: string, error: bool): void {
         feedback = message;
         failed = error;

@@ -147,7 +147,7 @@ PopCard {
                 anchors.rightMargin: 8
                 width: 38; height: 38; radius: 12
                 tip: "Settings · Super+I"
-                onClicked: Center.open(Center.page)
+                onClicked: Prefs.open(Prefs.page)
                 Icon { anchors.centerIn: parent; name: "gear-six"; size: 17 }
             }
             Btn {

@@ -14,6 +14,7 @@ import qs.notify
 import qs.osk
 import qs.pad
 import qs.services
+import qs.settings
 import qs.shot
 
 ShellRoot {
@@ -38,13 +39,14 @@ ShellRoot {
         id: shotWindow
     }
     Hooks {}
+    SettingsWindow {}
 
     // scripts/kw <function> [args]
     IpcHandler {
         target: "kw"
-        function settings(): void { Center.open(Center.page); }
+        function settings(): void { Prefs.open(Prefs.page); }
         function overlay(): void { Ui.toggle("overlay"); }
-        function section(name: string): void { Center.open(name); }
+        function section(name: string): void { Prefs.open(name); }
         function toggle(what: string): void { Ui.toggle(what); }
         function view(name: string): void { Ui.toggleView(name); }
         function close(): void { Ui.close(); }
@@ -68,7 +70,7 @@ ShellRoot {
         }
     }
 
-    GlobalShortcut { appid: "kw"; name: "settings"; description: "Settings"; onPressed: Ui.toggle("settings") }
+    GlobalShortcut { appid: "kw"; name: "settings"; description: "Settings"; onPressed: Prefs.toggle() }
     GlobalShortcut { appid: "kw"; name: "overlay"; description: "Game overlay"; onPressed: Ui.toggle("overlay") }
     GlobalShortcut { appid: "kw"; name: "quicksettings"; description: "Quick settings"; onPressed: Ui.toggle("qs") }
     GlobalShortcut { appid: "kw"; name: "datemenu"; description: "Calendar and notifications"; onPressed: Ui.toggle("dm") }

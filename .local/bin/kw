@@ -8,7 +8,7 @@ media=(qbittorrent-nox prowlarr flaresolverr sonarr radarr lidarr bazarr)
 usage() {
   cat <<'HELP'
 kw doctor                    System, package drift, backup, pad and media checks
-kw settings [SECTION]        Open Settings (wifi, bt, audio, display or vpn)
+kw settings [SECTION]        Open Settings, on a page: wifi, network, bt, display, audio, power, ...
 kw shell [edit|check|apply|undo] Change the desktop shell in a copy, swap it in only if it loads
 kw overlay                   Toggle the couch game overlay
 kw dnd 30|60|game            Pause noncritical banners temporarily

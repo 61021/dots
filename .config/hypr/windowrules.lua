@@ -65,6 +65,15 @@ hl.window_rule({
     center = true,
 })
 
+-- Settings (Super+I, ~/.config/quickshell/settings)
+hl.window_rule({
+    name   = "float-settings",
+    match  = { class = "^(org.quickshell)$", title = "^(Settings)$" },
+    float  = true,
+    size   = {980, 700},
+    center = true,
+})
+
 -- Generic floating kitty (used by bar buttons, e.g. nmtui)
 hl.window_rule({
     name   = "float-dotfiles-floating",
