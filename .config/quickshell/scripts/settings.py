@@ -72,7 +72,7 @@ def output(*args, timeout=4):
 
 
 def atomic(path, value):
-    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as handle:
+    with tempfile.NamedTemporaryFile('w', prefix='.kw-041640964002-', dir=path.parent, delete=False) as handle:
         handle.write(value)
     if path.exists():
         shutil.copymode(path, handle.name)
