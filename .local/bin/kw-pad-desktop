@@ -23,6 +23,10 @@ In a mouse-only game (MOUSE_GAMES) the stick still points and A clicks, and:
   D-pad  walk or move through choices, then A picks (Enter) until the stick moves again
   B  back   LB (hold)  show what can be clicked   RB (hold)  fast-forward text
 
+In Anki's main window (its other windows keep the normal map):
+  A  show the answer, then Good (after moving the stick, one click)   B  Again   X  Hard   Y  Easy
+  D-pad left  undo   D-pad right  the deck list   Start  study the deck
+
 With the keyboard open (kw_pad_osk.py, drawn by ~/.config/quickshell/osk/Osk.qml):
   D-pad  move key by key, up past the numbers to the suggestions   A  type it   B  backspace
   X  space   Start  Enter   LB  shift   RB  take the first suggestion   Y  close
@@ -76,7 +80,8 @@ mouse = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
                name="kw-pad-desktop mouse")
 keys = UInput({e.EV_KEY: sorted(set(KEY_CODES) | {
     e.KEY_ESC, e.KEY_ENTER, e.KEY_LEFTMETA, e.KEY_PLAYPAUSE, e.KEY_VOLUMEDOWN, e.KEY_VOLUMEUP, e.KEY_LEFT,
-    e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_PAGEUP, e.KEY_PAGEDOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE})},
+    e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN, e.KEY_PAGEUP, e.KEY_PAGEDOWN, e.KEY_LEFTALT, e.KEY_LEFTSHIFT, e.KEY_TAB, e.KEY_BACKSPACE, e.KEY_SPACE,
+    e.KEY_1, e.KEY_2, e.KEY_4, e.KEY_D, e.KEY_S, e.KEY_Z, e.KEY_LEFTCTRL})},
               name="kw-pad-desktop keyboard")
 
 kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
@@ -85,7 +90,8 @@ kb = Keyboard(lambda *codes: tap(*codes), lambda payload: osk_push(payload),
 state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks": {}, "alt_until": 0.0, "alt_down": False,
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
          "combo": set(), "combo_used": False, "dictating": False, "back_down": 0.0, "takeover": False,
-         "released": {}, "bounced": set(), "mouse_game": False, "game_keys": {}}
+         "released": {}, "bounced": set(), "mouse_game": False, "game_keys": {},
+         "anki": False}
 pushes: asyncio.Queue | None = None
 
 
@@ -105,6 +111,9 @@ MOUSE_GAMES = {"treasure of nadia"}
 # Inside those games the buttons are held keys: RPG Maker reads the keyboard once a frame and misses a tap.
 # LB shows what can be clicked (KW_Gamepad.js in the game), RB fast-forwards text.
 GAME_KEYS = {e.BTN_EAST: e.KEY_ESC, e.BTN_TL: e.KEY_PAGEUP, e.BTN_TR: e.KEY_PAGEDOWN}
+# Anki (his ask 2026-12-30). A is Space, which shows the answer and then rates it Good.
+ANKI_KEYS = {e.BTN_EAST: [e.KEY_1], e.BTN_WEST: [e.KEY_2], e.BTN_NORTH: [e.KEY_4]}
+ANKI_HAT = {(-1, 0): [e.KEY_LEFTCTRL, e.KEY_Z], (1, 0): [e.KEY_D]}
 state['manual'] = not POINTER_OFF.exists()
 
 
@@ -237,6 +246,8 @@ def back_start(code: int, value: int) -> None:
         return
     if kb.open and code == e.BTN_START:
         kb.enter()
+    elif code == e.BTN_START and in_anki():
+        tap(e.KEY_S)
     else:
         tap(*BUTTON_KEYS[code])
 
@@ -342,6 +353,27 @@ def game_key(source: object, key: int | None) -> None:
 
 def playing_with_mouse() -> bool:
     return state["mouse_game"] and active() and not (kb.open or menu_open() or launcher_open() or locked())
+
+
+def in_anki() -> bool:
+    return state["anki"] and active() and not (kb.open or menu_open() or launcher_open() or locked())
+
+
+def anki_button(code: int, value: int) -> bool:
+    """Buttons that answer cards; True when handled."""
+    if value == 0:
+        state["released"][code] = time.monotonic()
+        if code == e.BTN_SOUTH and state.get("aim") == "stick":
+            state["aim"] = "clicked"  # the next A answers again, unless the stick moves first
+        return False  # a click held as Anki took focus still lets go
+    if code != e.BTN_SOUTH and code not in ANKI_KEYS:
+        return False
+    if time.monotonic() - state["released"].get(code, 0.0) < BOUNCE:
+        return True  # a bounce would rate the card A only just turned over
+    if code == e.BTN_SOUTH and state.get("aim") == "stick":
+        return False
+    tap(*ANKI_KEYS.get(code, [e.KEY_SPACE]))
+    return True
 
 
 def release_all() -> None:
@@ -462,6 +494,8 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     game_key(ev.code, key)
                     continue
             if ev.type == e.EV_KEY and ev.value in (0, 1):
+                if in_anki() and anki_button(ev.code, ev.value):
+                    continue
                 if kb.open and osk_button(ev.code, ev.value):
                     continue
                 if launcher_open():
@@ -508,6 +542,10 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                     game_key("hat", ARROWS.get(state["hat"]) if playing_with_mouse() else None)
                     if state["hat"] != (0, 0):
                         state["aim"] = "dpad"
+                    continue
+                if in_anki() and state["hat"] in ANKI_HAT:
+                    tap(*ANKI_HAT[state["hat"]])
+                    state["hat"], state["aim"] = (0, 0), "dpad"  # once a press: undo must not repeat
                     continue
                 if state["hat"] != (0, 0):
                     dpad(*state["hat"])
@@ -603,6 +641,10 @@ def scan() -> tuple[bool, bool, bool]:
         log(f"mouse_game={mouse_game}")
     game = ours and not mouse_game
     state["focus"] = (win.get("class") or "").lower()
+    anki = state["focus"] == "anki" and (win.get("title") or "").endswith(" - Anki")
+    if anki != state["anki"]:
+        state["anki"], state["aim"] = anki, "dpad" if anki else "stick"
+        log(f"anki={anki}")
     return game or (win.get("class") or "").lower() in EMULATORS, bp, bp_open
 
 
