@@ -38,6 +38,7 @@ import os
 import signal
 import subprocess
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import evdev
@@ -72,6 +73,10 @@ BUTTON_KEYS = {
 }
 BUTTON_MOUSE = {e.BTN_SOUTH: e.BTN_LEFT, e.BTN_WEST: e.BTN_RIGHT, e.BTN_THUMBR: e.BTN_MIDDLE}
 TRIGGER_KEYS = {e.BTN_TL2: e.KEY_VOLUMEDOWN, e.BTN_TR2: e.KEY_VOLUMEUP}
+# The xpad driver (Xbox mode) reports X and Y under each other's position codes, and LT/RT only as axes.
+XPAD_SWAP = {e.BTN_NORTH: e.BTN_WEST, e.BTN_WEST: e.BTN_NORTH}
+XPAD_TRIGGERS = {e.ABS_Z: e.BTN_TL2, e.ABS_RZ: e.BTN_TR2}
+TRIGGER_ON, TRIGGER_OFF = 0.5, 0.3  # share of the trigger's travel
 ARROWS = {(-1, 0): e.KEY_LEFT, (1, 0): e.KEY_RIGHT, (0, -1): e.KEY_UP, (0, 1): e.KEY_DOWN}
 
 
@@ -431,12 +436,30 @@ def osk_repeat(code: int) -> None:
     {e.BTN_SOUTH: kb.press, e.BTN_EAST: kb.backspace, e.BTN_WEST: kb.space}[code]()
 
 
+async def pad_events(dev: evdev.InputDevice) -> AsyncIterator[evdev.InputEvent]:
+    """The pad's events, with an Xbox-mode pad's buttons reported the way the other pads report them."""
+    xpad = e.BTN_TL2 not in dev.capabilities().get(e.EV_KEY, [])
+    pulled: set[int] = set()
+    async for ev in dev.async_read_loop():
+        if xpad and ev.type == e.EV_KEY:
+            ev.code = XPAD_SWAP.get(ev.code, ev.code)
+        elif xpad and ev.type == e.EV_ABS and ev.code in XPAD_TRIGGERS:
+            share = ev.value / (dev.absinfo(ev.code).max or 1)
+            down = share >= (TRIGGER_OFF if ev.code in pulled else TRIGGER_ON)
+            if down == (ev.code in pulled):
+                continue
+            pulled ^= {ev.code}
+            yield evdev.InputEvent(ev.sec, ev.usec, e.EV_KEY, XPAD_TRIGGERS[ev.code], int(down))
+            continue
+        yield ev
+
+
 async def read_pad(dev: evdev.InputDevice) -> None:
     sticks = state["sticks"].setdefault(dev.path, {})
     connected = time.monotonic()
     home_down = 0.0
     try:
-        async for ev in dev.async_read_loop():
+        async for ev in pad_events(dev):
             # Back+X held = dictation: speak, let go of X and the words are typed (kw-dictate). Desktop only, never
             # on the lock screen.
             if ev.type == e.EV_KEY and ev.code == e.BTN_WEST and (state["dictating"] or (e.BTN_SELECT in state["combo"] and active() and not locked())):
