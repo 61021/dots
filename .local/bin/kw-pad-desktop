@@ -96,7 +96,7 @@ state = {"manual": True, "game": False, "bp": False, "bp_open": False, "sticks":
          "hat": (0, 0), "hat_next": 0.0, "held": 0, "held_next": 0.0, "held_every": REPEAT_EVERY,
          "combo": set(), "combo_used": False, "dictating": False, "back_down": 0.0, "takeover": False,
          "released": {}, "bounced": set(), "mouse_game": False, "game_keys": {},
-         "anki": False}
+         "anki": False, "bp_left": False}
 pushes: asyncio.Queue | None = None
 
 
@@ -141,7 +141,7 @@ def active() -> bool:
     # Locked, the pad always drives: it is the way back in, whatever a game or Big Picture was doing.
     if locked() or menu_open():
         return True
-    return state["manual"] and (not state["game"] or state["takeover"]) and not state["bp"]
+    return state["manual"] and (state["takeover"] or not (state["game"] or state["bp"]))
 
 
 def hypr(*args: str) -> object:
@@ -161,6 +161,7 @@ def open_big_picture() -> None:
     release_all()
     if kb.open:
         osk_set(False)
+    set_takeover(False, "opening Big Picture")
     state["bp"] = True  # hand the pad to Steam now, not at the next poll
     steam("steam://open/bigpicture")
 
@@ -282,10 +283,11 @@ def set_takeover(on: bool, why: str) -> None:
     if on == state["takeover"]:
         return
     state["takeover"] = on
+    state["bp_left"] = not state["bp"]
     log(f"takeover {on} ({why}, game={state['game']}, manual={state['manual']})")
     TAKEOVER_MARKER.touch() if on else TAKEOVER_MARKER.unlink(missing_ok=True)
     release_all()
-    if on and state["bp_open"]:
+    if on and state["bp_open"] and state["game"]:
         # Big Picture behind the game still takes the stick and plays its navigation sounds (2026-12-20,
         # The Witcher 3): close it; the game keeps running and Home brings it back.
         steam("steam://close/bigpicture")
@@ -297,7 +299,11 @@ def toggle_takeover() -> None:
     if state["takeover"] and not state["manual"]:
         toggle_pointer()  # pointer control was off: taking the desktop means wanting it
     qs("close")
-    notify("Controller took the desktop" if state["takeover"] else "Controller handed back to the game")
+    notify("Controller took the desktop" if state["takeover"] else handed_back())
+
+
+def handed_back() -> str:
+    return f"Controller handed back to {'the game' if state['game'] else 'Steam'}"
 
 
 def notify(title: str) -> None:
@@ -482,7 +488,7 @@ async def read_pad(dev: evdev.InputDevice) -> None:
                 if ev.value == 1:
                     state["combo_used"] = True
                     set_takeover(not state["takeover"], f"Back+Home on {dev.name}")
-                    notify("Controller took the desktop" if state["takeover"] else "Controller handed back to the game")
+                    notify("Controller took the desktop" if state["takeover"] else handed_back())
                 continue
             if ev.type == e.EV_KEY and ev.code == e.BTN_MODE:
                 # The Home hold that turns the pad on arrives as it connects: not a press.
@@ -642,13 +648,17 @@ def scan() -> tuple[bool, bool, bool]:
     """(a game owns the pad, Big Picture is in front, Big Picture is open)."""
     out = subprocess.run(["pgrep", "-x", "reaper"], capture_output=True, text=True).stdout
     reapers = {int(x) for x in out.split()}
-    if not reapers:
-        set_takeover(False, "no game running")
     win, clients = hypr("activewindow"), hypr("clients")
     if not isinstance(win, dict) or not isinstance(clients, list):
         return state["game"], state["bp"], state["bp_open"]
     bp_open = any(c.get("title") == BIG_PICTURE for c in clients)
     bp = win.get("class") == "steam" and win.get("title") == BIG_PICTURE
+    if not reapers and not bp_open:
+        set_takeover(False, "nothing to take over from")
+    elif not bp:
+        state["bp_left"] = True
+    elif state["bp_left"]:
+        set_takeover(False, "back in Big Picture")
     # Another window taking focus while it opens drops it to a tile (misc:on_focus_under_fullscreen).
     if bp and win.get("fullscreen") != 2:
         log(f"Big Picture was not full screen ({win.get('fullscreen')}, {win.get('size')}), restoring it")
