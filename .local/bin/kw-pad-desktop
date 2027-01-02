@@ -68,7 +68,7 @@ UNLOCK_PADS = {"d0:56:80:b8:fb:ea", "d0:56:80:64:2f:53"}
 # The ring around Home, per pad. The pad keeps its body colour itself but forgets the ring on every Bluetooth
 # connect, and Steam sends its own colour whenever it sets its controllers up again (any pad coming or going),
 # so it is sent again all the time the pad is connected.
-RING_COLOURS = {"d0:56:80:64:2f:53": (0xFF, 0x14, 0x64)}
+RING_COLOURS = {"d0:56:80:b8:fb:ea": (0x00, 0x20, 0xFF), "d0:56:80:64:2f:53": (0xFF, 0x14, 0x64)}
 RING_EVERY = 3.0  # seconds
 
 BUTTON_KEYS = {
