@@ -85,6 +85,12 @@ PAD = [
     [("When something holds the pad", [
         ("Display mode", ["Back", "Start 1s"]),
         ("Take over from a game", ["Back", "Home"]),
+    ]), ("File manager", [
+        ("Select a file", ["D-pad"]),
+        ("Move it to the trash", ["X"]),
+        ("Open the trash, go back", ["Start"]),
+        ("In the trash: delete for good", ["Hold X"]),
+        ("In the trash: empty it", ["Hold Start"]),
     ]), ("Lock screen", [
         ("Unlock, no password", ["Hold Home"]),
         ("Type the password instead", ["Y"]),
