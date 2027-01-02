@@ -38,6 +38,7 @@ import os
 import signal
 import subprocess
 import time
+import zlib
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -64,6 +65,10 @@ BIG_PICTURE = "Steam Big Picture Mode"
 # Only these pads unlock the lock screen with a held Home (Bluetooth addresses, as evdev's `uniq` gives them):
 # his and Rania's (his call 2026-12-20). Any other pad, or a pad on a cable with no address, needs the password.
 UNLOCK_PADS = {"d0:56:80:b8:fb:ea", "d0:56:80:64:2f:53"}
+# The ring around Home, per pad. The pad keeps its body colour itself but forgets the ring on every Bluetooth
+# connect, and the kernel and Steam each send their own colour shortly after one, so it is sent more than once.
+RING_COLOURS = {"d0:56:80:64:2f:53": (0xFF, 0x14, 0x64)}
+RING_SEND_AT = (1, 4, 10)  # seconds after connecting
 
 BUTTON_KEYS = {
     e.BTN_EAST: [e.KEY_ESC],
@@ -460,6 +465,36 @@ async def pad_events(dev: evdev.InputDevice) -> AsyncIterator[evdev.InputEvent]:
         yield ev
 
 
+def ring_report(red: int, green: int, blue: int) -> bytes:
+    """A DS4 Bluetooth output report that changes the light and nothing else."""
+    report = bytearray(78)
+    report[0], report[1], report[3] = 0x11, 0xC0, 0x02
+    report[8:11] = red, green, blue
+    report[74:] = zlib.crc32(b"\xa2" + bytes(report[:74])).to_bytes(4, "little")
+    return bytes(report)
+
+
+async def light_ring(path: str, uniq: str) -> None:
+    sent = 0
+    for wait in (b - a for a, b in zip((0, *RING_SEND_AT), RING_SEND_AT)):
+        await asyncio.sleep(wait)
+        device = Path("/sys/class/input") / Path(path).name / "device"
+        try:
+            if (device / "uniq").read_text().strip().lower() != uniq:
+                return
+            for node in (device / "device/hidraw").iterdir():
+                fd = os.open(f"/dev/{node.name}", os.O_RDWR | os.O_NONBLOCK)
+                try:
+                    os.write(fd, ring_report(*RING_COLOURS[uniq]))
+                    sent += 1
+                finally:
+                    os.close(fd)
+        except OSError as error:
+            log(f"ring light: {error}")
+            return
+    log(f"ring light: sent {sent} times to {path}")
+
+
 async def read_pad(dev: evdev.InputDevice) -> None:
     sticks = state["sticks"].setdefault(dev.path, {})
     connected = time.monotonic()
@@ -683,6 +718,7 @@ def scan() -> tuple[bool, bool, bool]:
 
 async def watch() -> None:
     reading: dict[str, asyncio.Task] = {}
+    lights: dict[str, asyncio.Task] = {}  # kept so a running task isn't garbage collected
     was_locked = locked()
     while True:
         now_locked = locked()
@@ -714,6 +750,9 @@ async def watch() -> None:
                 dev.close()
                 continue
             reading[path] = asyncio.create_task(read_pad(dev))
+            uniq = (dev.uniq or "").lower()
+            if uniq in RING_COLOURS and dev.info.bustype == e.BUS_BLUETOOTH:
+                lights[path] = asyncio.create_task(light_ring(path, uniq))
         await asyncio.sleep(1.5)
 
 
