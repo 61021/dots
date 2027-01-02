@@ -66,9 +66,10 @@ BIG_PICTURE = "Steam Big Picture Mode"
 # his and Rania's (his call 2026-12-20). Any other pad, or a pad on a cable with no address, needs the password.
 UNLOCK_PADS = {"d0:56:80:b8:fb:ea", "d0:56:80:64:2f:53"}
 # The ring around Home, per pad. The pad keeps its body colour itself but forgets the ring on every Bluetooth
-# connect, and the kernel and Steam each send their own colour shortly after one, so it is sent more than once.
+# connect, and Steam sends its own colour whenever it sets its controllers up again (any pad coming or going),
+# so it is sent again all the time the pad is connected.
 RING_COLOURS = {"d0:56:80:64:2f:53": (0xFF, 0x14, 0x64)}
-RING_SEND_AT = (1, 4, 10)  # seconds after connecting
+RING_EVERY = 3.0  # seconds
 
 BUTTON_KEYS = {
     e.BTN_EAST: [e.KEY_ESC],
@@ -475,24 +476,22 @@ def ring_report(red: int, green: int, blue: int) -> bytes:
 
 
 async def light_ring(path: str, uniq: str) -> None:
-    sent = 0
-    for wait in (b - a for a, b in zip((0, *RING_SEND_AT), RING_SEND_AT)):
-        await asyncio.sleep(wait)
-        device = Path("/sys/class/input") / Path(path).name / "device"
-        try:
+    device = Path("/sys/class/input") / Path(path).name / "device"
+    report = ring_report(*RING_COLOURS[uniq])
+    log(f"ring light: on for {path}")
+    try:
+        while True:
+            await asyncio.sleep(RING_EVERY)
             if (device / "uniq").read_text().strip().lower() != uniq:
-                return
+                break
             for node in (device / "device/hidraw").iterdir():
                 fd = os.open(f"/dev/{node.name}", os.O_RDWR | os.O_NONBLOCK)
                 try:
-                    os.write(fd, ring_report(*RING_COLOURS[uniq]))
-                    sent += 1
+                    os.write(fd, report)
                 finally:
                     os.close(fd)
-        except OSError as error:
-            log(f"ring light: {error}")
-            return
-    log(f"ring light: sent {sent} times to {path}")
+    except OSError as error:
+        log(f"ring light: stopped for {path} ({error})")
 
 
 async def read_pad(dev: evdev.InputDevice) -> None:
